@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/jpeg" href="/logo.jpeg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ISSEA Data Management</title>
+
+    <!--
+      POLICES
+      - Inter        : police d'interface (repli officiel de Geist ; rend parfaitement).
+      - JetBrains Mono : chiffres, statistiques, noms de variables (chiffres tabulaires).
+      Geist pourra être ajouté plus tard via npm (@fontsource/geist-sans) ; en attendant,
+      la pile de polices commence par "Geist" puis retombe sur Inter, donc rien à changer
+      le jour où vous l'installerez.
+      Plus de serif (Instrument Serif) : direction éditoriale abandonnée.
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <!--
+      ANTI-FLASH DE THÈME
+      Ce petit script s'exécute AVANT React : il pose la classe "dark" sur <html> tout de
+      suite si le thème enregistré (ou la préférence système) est sombre. Cela évite le
+      "flash" blanc au chargement quand on est en mode sombre. Il n'y a rien à maintenir ici.
+    -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('issea-theme');
+          // Clair par défaut : la préférence système n'est volontairement PAS
+          // consultée, le thème clair étant la direction retenue au démarrage.
+          if (saved === 'dark') document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

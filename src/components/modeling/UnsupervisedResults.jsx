@@ -1,0 +1,615 @@
+/* =============================================================================
+   UnsupervisedResults — lecture d'un partitionnement ou d'une détection
+   -----------------------------------------------------------------------------
+   Deux rendus, un par sous-module. L'ordre des blocs suit celui dans lequel on
+   lit réellement un résultat non supervisé :
+
+     1. combien de groupes, de quelle taille ;
+     2. sont-ils réellement séparés (silhouette, indices) ;
+     3. à quoi ressemblent-ils (PROFILS : la seule partie interprétable) ;
+     4. à quoi ça ressemble vu de haut (projection ACP, avec sa part de variance).
+
+   La projection vient volontairement APRÈS les profils : une belle image ne
+   prouve rien, et deux groupes superposés à l'écran peuvent être parfaitement
+   distincts dans l'espace complet.
+   ========================================================================== */
+
+import { useMemo, useState } from 'react'
+import { AlertTriangle, ScatterChart as ScatterIcon, Table2 } from 'lucide-react'
+import {
+  Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Scatter,
+  ScatterChart, Tooltip, XAxis, YAxis, ZAxis,
+} from 'recharts'
+import { Alert, Badge, Card, CardBody, Panel, PanelBody, PanelHeader, cn } from '../ui.jsx'
+import { ChartTooltip, useRechartsTheme } from '../charts/RechartsTheme.jsx'
+import { seriesColor } from '../../lib/seriesColors.js'
+
+export default function UnsupervisedResults({ result }) {
+  if (!result) return null
+  return result.kind === 'anomaly'
+    ? <AnomalyResults result={result} />
+    : <ClusteringResults result={result} />
+}
+
+/* ---------------------------------------------------------------------------
+   Partitionnement
+--------------------------------------------------------------------------- */
+
+function ClusteringResults({ result }) {
+  const { sizes = [], quality = {}, profiles = {}, projection = {}, dendrogram = null } = result
+
+  return (
+    <div className="space-y-8">
+      <Alert tone="neutral">{result.message_fr}</Alert>
+
+      {/* 1. Taille des groupes */}
+      <Panel>
+        <PanelHeader aside={<span className="font-mono text-[11px] text-subtle">{result.n_obs} observations</span>}>
+          Groupes obtenus
+        </PanelHeader>
+        <PanelBody className="space-y-4">
+          <div className="flex flex-wrap gap-3">
+            {sizes.map((s, i) => (
+              <div
+                key={s.cluster}
+                className="rounded-token-md border border-border bg-surface px-4 py-3 min-w-[140px]"
+                style={s.cluster >= 0 ? { borderLeft: `3px solid ${seriesColor(s.cluster)}` } : undefined}
+              >
+                <div className="text-[12px] text-muted">{s.label_fr}</div>
+                <div className="text-[20px] font-semibold text-fg tabular-nums">{s.count}</div>
+                <div className="text-[11.5px] text-subtle tabular-nums">{s.share} % de l'effectif</div>
+              </div>
+            ))}
+          </div>
+          <SizeBalanceNote sizes={sizes} />
+        </PanelBody>
+      </Panel>
+
+      {/* 2. Qualité */}
+      <Panel>
+        <PanelHeader>Qualité de la partition</PanelHeader>
+        <PanelBody className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <IndexTile label="Silhouette" value={quality.silhouette} digits={3}
+                       hint="de -1 à 1 · plus haut = mieux" />
+            <IndexTile label="Davies-Bouldin" value={quality.davies_bouldin} digits={3}
+                       hint="plus bas = mieux" />
+            <IndexTile label="Calinski-Harabasz" value={quality.calinski_harabasz} digits={0}
+                       hint="plus haut = mieux" />
+          </div>
+
+          <p className="text-[13px] text-fg leading-relaxed">{quality.verdict_fr}</p>
+
+          {quality.per_cluster?.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-[13px] border-collapse">
+                <thead>
+                  <tr className="text-left text-subtle border-b border-border">
+                    <th className="py-2 px-3 font-medium">Groupe</th>
+                    <th className="py-2 px-3 font-medium text-right">Effectif</th>
+                    <th className="py-2 px-3 font-medium text-right">Silhouette</th>
+                    <th className="py-2 px-3 font-medium">Lecture</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {quality.per_cluster.map((c) => (
+                    <tr key={c.cluster} className="border-b border-border last:border-0">
+                      <td className="py-2 px-3">
+                        <span className="inline-flex items-center gap-2 text-fg">
+                          <span className="w-2.5 h-2.5 rounded-full shrink-0"
+                                style={{ background: seriesColor(c.cluster) }} />
+                          {c.label_fr}
+                        </span>
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono tabular-nums text-muted">{c.count}</td>
+                      <td className="py-2 px-3 text-right font-mono tabular-nums text-fg">{num(c.silhouette, 3)}</td>
+                      <td className="py-2 px-3 text-muted text-[12.5px]">{silhouetteWord(c.silhouette)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </PanelBody>
+      </Panel>
+
+      {/* 3. Profils — le cœur de l'interprétation */}
+      <ProfilesPanel profiles={profiles} sizes={sizes} />
+
+      {/* Dendrogramme (CAH) */}
+      {dendrogram && <DendrogramPanel dendrogram={dendrogram} />}
+
+      {/* 4. Projection */}
+      <ProjectionPanel projection={projection} sizes={sizes} />
+    </div>
+  )
+}
+
+function SizeBalanceNote({ sizes }) {
+  const real = sizes.filter((s) => s.cluster >= 0)
+  if (real.length < 2) return null
+  const shares = real.map((s) => s.share)
+  const smallest = Math.min(...shares)
+  if (smallest >= 5) return null
+  return (
+    <p className="text-[12.5px] text-muted leading-relaxed">
+      Un groupe ne rassemble que {smallest} % des observations. Un groupe minuscule est souvent
+      un paquet de valeurs extrêmes plutôt qu'un profil : vérifiez-le dans les profils avant de
+      lui donner un nom, et regardez si la détection d'anomalies ne serait pas plus adaptée.
+    </p>
+  )
+}
+
+/* ---------------------------------------------------------------------------
+   Profils des groupes
+--------------------------------------------------------------------------- */
+
+function ProfilesPanel({ profiles, sizes }) {
+  const { numeric = [], categorical = [], clusters = [], highlights = [] } = profiles || {}
+  const [tab, setTab] = useState('numeric')
+
+  if (numeric.length === 0 && categorical.length === 0) return null
+
+  return (
+    <Panel>
+      <PanelHeader aside={
+        (numeric.length > 0 && categorical.length > 0) && (
+          <div className="flex gap-1">
+            {[['numeric', 'Numériques'], ['categorical', 'Qualitatives']].map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setTab(id)}
+                className={cn(
+                  'px-2.5 py-1 rounded-token text-[12px] border transition-all duration-token',
+                  tab === id
+                    ? 'border-[var(--accent)] bg-accent-weak text-accent'
+                    : 'border-border bg-surface text-muted hover:text-fg',
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )
+      }>
+        Profils des groupes
+      </PanelHeader>
+
+      <PanelBody className="space-y-5">
+        {highlights.length > 0 && (
+          <ul className="space-y-1.5">
+            {highlights.map((h) => (
+              <li key={h.cluster} className="flex gap-2 text-[13px] text-fg leading-relaxed">
+                <span className="w-2.5 h-2.5 rounded-full shrink-0 mt-[5px]"
+                      style={{ background: seriesColor(h.cluster) }} />
+                {h.message_fr}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {(tab === 'numeric' || categorical.length === 0) && numeric.length > 0 && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-[13px] border-collapse">
+              <thead>
+                <tr className="text-left text-subtle border-b border-border">
+                  <th className="py-2 px-3 font-medium">Variable</th>
+                  <th className="py-2 px-3 font-medium text-right">Ensemble</th>
+                  {clusters.map((c) => (
+                    <th key={c} className="py-2 px-3 font-medium text-right whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full" style={{ background: seriesColor(c) }} />
+                        Groupe {c + 1}
+                      </span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {numeric.map((row) => (
+                  <tr key={row.variable} className="border-b border-border last:border-0">
+                    <td className="py-2 px-3 text-fg font-medium">{row.variable}</td>
+                    <td className="py-2 px-3 text-right font-mono tabular-nums text-subtle">
+                      {num(row.overall_mean, 4)}
+                    </td>
+                    {clusters.map((c) => {
+                      const cell = row.by_cluster.find((b) => b.cluster === c)
+                      return <ProfileCell key={c} cell={cell} />
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {tab === 'categorical' && categorical.length > 0 && (
+          <div className="space-y-5">
+            {categorical.map((row) => (
+              <div key={row.variable}>
+                <h4 className="text-[13px] font-semibold text-fg mb-2">{row.variable}</h4>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-[12.5px] border-collapse">
+                    <thead>
+                      <tr className="text-left text-subtle border-b border-border">
+                        <th className="py-1.5 px-3 font-medium">Modalité</th>
+                        <th className="py-1.5 px-3 font-medium text-right">Ensemble</th>
+                        {clusters.map((c) => (
+                          <th key={c} className="py-1.5 px-3 font-medium text-right whitespace-nowrap">
+                            Groupe {c + 1}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {row.modalities.map((m, i) => (
+                        <tr key={m} className="border-b border-border last:border-0">
+                          <td className="py-1.5 px-3 text-fg">{m}</td>
+                          <td className="py-1.5 px-3 text-right font-mono tabular-nums text-subtle">
+                            {row.overall_share[i]} %
+                          </td>
+                          {clusters.map((c) => {
+                            const cell = row.by_cluster.find((b) => b.cluster === c)
+                            const share = cell?.shares?.[i]
+                            const gap = share !== undefined ? share - row.overall_share[i] : null
+                            return (
+                              <td key={c} className="py-1.5 px-3 text-right font-mono tabular-nums">
+                                <span className={cn(gap !== null && Math.abs(gap) >= 10 ? 'text-fg font-semibold' : 'text-muted')}>
+                                  {share === undefined ? 'n. d.' : `${share} %`}
+                                </span>
+                              </td>
+                            )
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <p className="text-[12px] text-muted leading-relaxed border-t border-border pt-4">
+          {profiles.note_fr}
+        </p>
+      </PanelBody>
+    </Panel>
+  )
+}
+
+function ProfileCell({ cell }) {
+  if (!cell || cell.mean === null || cell.mean === undefined) {
+    return <td className="py-2 px-3 text-right font-mono text-subtle">n. d.</td>
+  }
+  const z = cell.z
+  const strong = z !== null && z !== undefined && Math.abs(z) >= 0.5
+  return (
+    <td className="py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap">
+      <span className={strong ? 'text-fg font-semibold' : 'text-muted'}>{num(cell.mean, 4)}</span>
+      {z !== null && z !== undefined && (
+        <span className={cn('block text-[10.5px]', strong ? 'text-accent' : 'text-subtle')}>
+          {z > 0 ? '+' : ''}{num(z, 2)} écart-type
+        </span>
+      )}
+    </td>
+  )
+}
+
+/* ---------------------------------------------------------------------------
+   Dendrogramme — tracé en SVG à partir des coordonnées de scipy
+--------------------------------------------------------------------------- */
+
+function DendrogramPanel({ dendrogram }) {
+  const { icoord = [], dcoord = [], labels = [] } = dendrogram
+  const geometry = useMemo(() => {
+    const xs = icoord.flat()
+    const ys = dcoord.flat()
+    if (xs.length === 0) return null
+    return {
+      xMin: Math.min(...xs), xMax: Math.max(...xs),
+      yMax: Math.max(...ys),
+    }
+  }, [icoord, dcoord])
+
+  if (!geometry) return null
+
+  const W = 760
+  const H = 260
+  const padX = 12
+  const padTop = 12
+  const padBottom = 34
+  const sx = (x) => padX + ((x - geometry.xMin) / Math.max(geometry.xMax - geometry.xMin, 1)) * (W - 2 * padX)
+  const sy = (y) => H - padBottom - (y / Math.max(geometry.yMax, 1e-9)) * (H - padTop - padBottom)
+
+  return (
+    <Panel>
+      <PanelHeader aside={
+        dendrogram.suggested_clusters
+          ? <Badge tone="accent">saut le plus net : {dendrogram.suggested_clusters} groupes</Badge>
+          : null
+      }>
+        Dendrogramme
+      </PanelHeader>
+      <PanelBody className="space-y-3">
+        <div className="overflow-x-auto">
+          <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img"
+               aria-label="Dendrogramme des dernières fusions">
+            {/* Axe des hauteurs de fusion */}
+            <line x1={padX} y1={H - padBottom} x2={W - padX} y2={H - padBottom}
+                  stroke="var(--border)" strokeWidth="1" />
+            {icoord.map((xs, i) => {
+              const ys = dcoord[i] || []
+              const points = xs.map((x, j) => `${sx(x)},${sy(ys[j] ?? 0)}`).join(' ')
+              return (
+                <polyline key={i} points={points} fill="none"
+                          stroke="var(--fg-muted)" strokeWidth="1.4" strokeLinejoin="round" />
+              )
+            })}
+            {labels.map((lab, i) => {
+              const step = (W - 2 * padX) / Math.max(labels.length, 1)
+              const x = padX + step * (i + 0.5)
+              return (
+                <text key={i} x={x} y={H - padBottom + 14} textAnchor="middle"
+                      fontSize="9" fill="var(--fg-subtle)">
+                  {lab}
+                </text>
+              )
+            })}
+          </svg>
+        </div>
+        <p className="text-[12.5px] text-muted leading-relaxed">{dendrogram.message_fr}</p>
+        <p className="text-[11.5px] text-subtle">
+          Arbre tronqué aux dernières fusions ; les étiquettes entre parenthèses indiquent le nombre
+          d'observations réunies sous chaque branche.
+        </p>
+      </PanelBody>
+    </Panel>
+  )
+}
+
+/* ---------------------------------------------------------------------------
+   Projection ACP
+--------------------------------------------------------------------------- */
+
+function ProjectionPanel({ projection, sizes = [], anomalyMode = false }) {
+  const t = useRechartsTheme()
+
+  /* Un Scatter par groupe : c'est ce qui donne une couleur et une entrée de
+     légende par groupe. Le regroupement précède le retour anticipé pour ne pas
+     appeler les hooks de façon conditionnelle. */
+  const groups = useMemo(() => {
+    const byCluster = new Map()
+    for (const p of projection?.points || []) {
+      if (!byCluster.has(p.cluster)) byCluster.set(p.cluster, [])
+      byCluster.get(p.cluster).push(p)
+    }
+    return [...byCluster.entries()].sort((a, b) => a[0] - b[0])
+  }, [projection])
+
+  if (!projection?.available) return null
+
+  const nameOf = (cluster) => {
+    if (projection.label_names?.[String(cluster)]) return projection.label_names[String(cluster)]
+    if (cluster < 0) return 'Bruit'
+    return sizes.find((s) => s.cluster === cluster)?.label_fr || `Groupe ${cluster + 1}`
+  }
+
+  return (
+    <Panel>
+      <PanelHeader aside={
+        <span className="font-mono text-[11px] text-subtle">
+          {projection.n_shown} / {projection.n_total} points
+        </span>
+      }>
+        <span className="inline-flex items-center gap-2">
+          <ScatterIcon size={15} className="text-subtle" aria-hidden="true" />
+          Projection du nuage (ACP)
+        </span>
+      </PanelHeader>
+      <PanelBody className="space-y-3">
+        <div style={{ height: 380 }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <ScatterChart margin={{ top: 12, right: 16, bottom: 8, left: 4 }}>
+              <CartesianGrid stroke={t.grid.stroke} />
+              <XAxis type="number" dataKey="x" name="Axe 1" domain={['auto', 'auto']}
+                     tick={t.xAxis.tick} axisLine={t.xAxis.axisLine} tickLine={false}
+                     label={{ value: `Axe 1 (${projection.explained_variance?.[0]} %)`,
+                              position: 'insideBottom', offset: -4,
+                              fill: 'var(--fg-subtle)', fontSize: 11 }} />
+              <YAxis type="number" dataKey="y" name="Axe 2" domain={['auto', 'auto']}
+                     tick={t.yAxis.tick} axisLine={false} tickLine={false} width={56}
+                     label={{ value: `Axe 2 (${projection.explained_variance?.[1]} %)`,
+                              angle: -90, position: 'insideLeft',
+                              fill: 'var(--fg-subtle)', fontSize: 11 }} />
+              <ZAxis range={[24, 24]} />
+              <Tooltip cursor={t.cursorLine}
+                       content={<ChartTooltip rows={(p) => [
+                         { key: 'g', label: 'Groupe', value: nameOf(p.cluster) },
+                         { key: 'i', label: 'Observation', value: p.index },
+                       ]} />} />
+              {groups.map(([cluster, points]) => (
+                <Scatter
+                  key={cluster}
+                  name={nameOf(cluster)}
+                  data={points}
+                  fill={cluster < 0 ? 'var(--fg-subtle)'
+                    : anomalyMode && cluster === 1 ? 'var(--danger)'
+                      : anomalyMode ? 'var(--fg-subtle)' : seriesColor(cluster)}
+                  fillOpacity={cluster < 0 ? 0.35 : 0.6}
+                />
+              ))}
+            </ScatterChart>
+          </ResponsiveContainer>
+        </div>
+
+        <div className="flex flex-wrap gap-3">
+          {groups.map(([cluster]) => (
+            <span key={cluster} className="inline-flex items-center gap-1.5 text-[12px] text-muted">
+              <span className="w-2.5 h-2.5 rounded-full"
+                    style={{
+                      background: cluster < 0 ? 'var(--fg-subtle)'
+                        : anomalyMode && cluster === 1 ? 'var(--danger)'
+                          : anomalyMode ? 'var(--fg-subtle)' : seriesColor(cluster),
+                    }} />
+              {nameOf(cluster)}
+            </span>
+          ))}
+        </div>
+
+        <p className="text-[12.5px] text-muted leading-relaxed">{projection.message_fr}</p>
+      </PanelBody>
+    </Panel>
+  )
+}
+
+/* ---------------------------------------------------------------------------
+   Détection d'anomalies
+--------------------------------------------------------------------------- */
+
+function AnomalyResults({ result }) {
+  const t = useRechartsTheme()
+  const { histogram = [], top_anomalies: top = [], projection = {} } = result
+  const columns = top.length > 0 ? Object.keys(top[0].values) : []
+
+  return (
+    <div className="space-y-8">
+      <Alert tone="neutral">{result.message_fr}</Alert>
+
+      <Panel>
+        <PanelHeader aside={<span className="font-mono text-[11px] text-subtle">{result.n_obs} observations</span>}>
+          Observations signalées
+        </PanelHeader>
+        <PanelBody className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <IndexTile label="Signalées" value={result.n_anomalies} digits={0} hint="observations" />
+            <IndexTile label="Part de l'effectif" value={result.share} digits={2} hint="%" />
+            <IndexTile label="Seuil de score" value={result.threshold} digits={3}
+                       hint="au-delà = signalée" />
+          </div>
+
+          <div>
+            <h4 className="text-[13px] font-semibold text-fg mb-2">Distribution des scores</h4>
+            <div style={{ height: 220 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={histogram} margin={{ top: 8, right: 16, bottom: 8, left: 4 }}>
+                  <CartesianGrid stroke={t.grid.stroke} vertical={false} />
+                  <XAxis dataKey="center" tickFormatter={(v) => num(v, 2)}
+                         tick={t.xAxis.tick} axisLine={t.xAxis.axisLine} tickLine={false} />
+                  <YAxis tick={t.yAxis.tick} axisLine={false} tickLine={false} width={44} />
+                  <Tooltip cursor={{ fill: t.cursorFill }}
+                           content={<ChartTooltip rows={(p) => [
+                             { key: 'c', label: 'Score', value: num(p.center, 3) },
+                             { key: 'n', label: 'Observations', value: p.count },
+                           ]} />} />
+                  {result.threshold !== null && result.threshold !== undefined && (
+                    <ReferenceLine x={result.threshold} stroke="var(--danger)" strokeDasharray="4 4"
+                                   label={{ value: 'seuil', position: 'top',
+                                            fill: 'var(--danger)', fontSize: 10 }} />
+                  )}
+                  <Bar dataKey="count" name="Observations" radius={[3, 3, 0, 0]}>
+                    {histogram.map((h, i) => (
+                      <Cell key={i}
+                            fill={result.threshold !== null && h.center >= result.threshold
+                              ? 'var(--danger)' : 'var(--accent)'} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <p className="text-[12px] text-muted leading-relaxed mt-2">
+              Un creux net juste avant le seuil signe une séparation franche entre le gros de la
+              population et les cas atypiques. Un seuil planté au milieu d'un tas continu signale
+              au contraire une coupure arbitraire, imposée par la part que vous avez annoncée.
+            </p>
+          </div>
+        </PanelBody>
+      </Panel>
+
+      <Panel>
+        <PanelHeader aside={<span className="font-mono text-[11px] text-subtle">{top.length} lignes</span>}>
+          <span className="inline-flex items-center gap-2">
+            <Table2 size={15} className="text-subtle" aria-hidden="true" />
+            Observations les plus atypiques
+          </span>
+        </PanelHeader>
+        <PanelBody className="p-0">
+          <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
+            <table className="w-full text-[12.5px] border-collapse">
+              <thead className="sticky top-0 bg-surface-2">
+                <tr className="text-left text-subtle border-b border-border">
+                  <th className="py-2 px-3 font-medium">Ligne</th>
+                  <th className="py-2 px-3 font-medium text-right">Score</th>
+                  <th className="py-2 px-3 font-medium">Statut</th>
+                  {columns.map((c) => (
+                    <th key={c} className="py-2 px-3 font-medium text-right whitespace-nowrap">{c}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {top.map((row, i) => (
+                  <tr key={i} className="border-b border-border last:border-0">
+                    <td className="py-2 px-3 font-mono text-subtle">{String(row.index)}</td>
+                    <td className="py-2 px-3 text-right font-mono tabular-nums text-fg">{num(row.score, 3)}</td>
+                    <td className="py-2 px-3">
+                      {row.is_anomaly
+                        ? <Badge tone="danger"><AlertTriangle size={11} className="inline -mt-px mr-0.5" />signalée</Badge>
+                        : <Badge tone="neutral">sous le seuil</Badge>}
+                    </td>
+                    {columns.map((c) => (
+                      <td key={c} className="py-2 px-3 text-right font-mono tabular-nums text-muted whitespace-nowrap">
+                        {row.values[c] === null || row.values[c] === undefined
+                          ? 'n. d.'
+                          : typeof row.values[c] === 'number' ? num(row.values[c], 4) : String(row.values[c])}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="px-4 py-3 border-t border-border text-[12px] text-muted leading-relaxed">
+            {result.note_fr}
+          </div>
+        </PanelBody>
+      </Panel>
+
+      <ProjectionPanel projection={projection} anomalyMode />
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------------------
+   Éléments partagés
+--------------------------------------------------------------------------- */
+
+function IndexTile({ label, value, digits = 3, hint }) {
+  return (
+    <Card>
+      <CardBody className="py-3">
+        <div className="text-[12px] text-muted">{label}</div>
+        <div className="text-[20px] font-semibold text-fg tabular-nums font-mono">{num(value, digits)}</div>
+        {hint && <div className="text-[11px] text-subtle">{hint}</div>}
+      </CardBody>
+    </Card>
+  )
+}
+
+function silhouetteWord(value) {
+  if (value === null || value === undefined) return 'non calculée'
+  if (value >= 0.5) return 'groupe nettement séparé'
+  if (value >= 0.25) return 'groupe plausible, avec recouvrement'
+  if (value >= 0) return 'groupe très mêlé aux autres'
+  return 'observations plus proches d’un autre groupe'
+}
+
+export function num(v, digits = 3) {
+  if (v === null || v === undefined) return 'n. d.'
+  const n = Number(v)
+  if (!Number.isFinite(n)) return 'n. d.'
+  if (digits === 0) return n.toFixed(0)
+  if (Math.abs(n) >= 10000) return n.toFixed(0)
+  const text = n.toPrecision(digits)
+  return text.includes('.') ? text.replace(/\.?0+$/, '') : text
+}

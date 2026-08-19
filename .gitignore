@@ -1,0 +1,58 @@
+# ---------------------------------------------------------------------------
+# Dépendances et artefacts de construction : reconstructibles, jamais versionnés
+# ---------------------------------------------------------------------------
+node_modules/
+dist/
+.vite/
+
+# ---------------------------------------------------------------------------
+# Secrets : ne doivent jamais entrer dans le dépôt, sous aucun prétexte
+# ---------------------------------------------------------------------------
+.env
+.env.local
+.env.*.local
+backend/.env
+.Renviron
+Key API.txt
+*.key
+*.pem
+
+# ---------------------------------------------------------------------------
+# Documents de travail non publiés (décision du 18 août 2026)
+# Ils restent sur le disque, ils ne partent simplement pas sur GitHub.
+# ---------------------------------------------------------------------------
+Prompts/
+*.docx
+~$*
+
+# ---------------------------------------------------------------------------
+# Mise à l'écart locale (voir To_delete/INVENTAIRE.md)
+# ---------------------------------------------------------------------------
+To_delete/
+
+# ---------------------------------------------------------------------------
+# Journaux, bases locales, résidus d'éditeurs et d'outils
+# ---------------------------------------------------------------------------
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# Python
+venv/
+backend/venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Base de session locale
+backend/data/*.db
+
+# Compétences rédigées pour l assistant, non publiées (même famille que Prompts/)
+Skills/
+
+# Le modèle sans valeurs, lui, doit bien être publié
+!backend/.env.example
+!.env.example
