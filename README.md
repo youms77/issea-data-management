@@ -8,7 +8,7 @@ description, three factor-analysis methods, 44 models across regression, classif
 clustering and specialised families, plus an AI assistant that reads the results back in plain
 language. Everything runs in the browser, in French or in English.
 
-<!-- Live demo: add the Hugging Face Space URL here once deployed. -->
+<!-- Live demo: add the Google Cloud Run URL here once deployed. -->
 
 ```bash
 git clone https://github.com/youms77/issea-data-management.git
@@ -312,9 +312,12 @@ only that virtualenv, `dist/` and `backend/`, so neither Node nor a toolchain sh
 production. The npm lockfile is deliberately not copied: it was produced on Windows and lacks
 the Linux rollup binaries, which breaks both `npm ci` and `npm install` on a Linux runner.
 
-Hosting is a Hugging Face Space in Docker mode, whose entire Dockerfile is one `FROM` line
-pointing at the image above. See [`deploy/huggingface/`](deploy/huggingface/) for the two files
-and the exact procedure, secrets included.
+Hosting is Google Cloud Run, which pulls the image above directly from `ghcr.io` — no
+intermediate registry, no rebuild on the host's side. Chosen over Hugging Face Spaces (a Docker
+Space requires a paid PRO plan) and over Render or Koyeb (both cap the free tier at 512 MB of
+RAM, too little for a stack that loads pandas, scikit-learn, catboost, xgboost, shap and
+statsmodels at import time). Scale-to-zero keeps the bill at zero between visits. See
+[`deploy/cloudrun/`](deploy/cloudrun/) for the exact procedure, budget alert included.
 
 ## Project status
 

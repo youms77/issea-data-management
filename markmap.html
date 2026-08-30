@@ -202,9 +202,10 @@ markmap:
 - Trois étapes : Node compile, Python installe, l'image finale ne reçoit que le résultat
 
 ### Hébergement
-- Hugging Face Space en mode Docker, port 7860
-- Dockerfile du Space : une seule ligne `FROM`
-- Secrets posés dans les réglages du Space, jamais dans le dépôt
+- Google Cloud Run, qui tire l'image directement depuis ghcr.io
+- Écarté : Hugging Face Docker (payant), Render et Koyeb (512 Mo de RAM, trop juste)
+- Mise à l'échelle à zéro : rien ne tourne, rien ne coûte, entre deux visites
+- Secrets posés dans la configuration du service, jamais dans le dépôt
 
 ## Références
 

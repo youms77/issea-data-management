@@ -1,5 +1,13 @@
 # Publier le Space Hugging Face
 
+**Voie écartée le 30 août 2026** pour Data Management : un Space Docker exige
+un compte PRO à 9 dollars par mois, ce que Google Cloud Run évite en tirant
+la même image gratuitement (mise à l'échelle à zéro). Voir
+[`deploy/cloudrun/LISEZMOI.md`](../cloudrun/LISEZMOI.md), la procédure
+réellement suivie. Ce dossier reste au cas où Hugging Face PRO serait pris
+plus tard pour héberger les deux applications R, qui n'ont pas d'alternative
+gratuite aussi simple.
+
 Ce dossier contient les deux seuls fichiers dont le Space a besoin. Ils ne sont
 pas utilisés par l'application : ils sont recopiés dans le dépôt du Space.
 
