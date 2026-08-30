@@ -1,33 +1,221 @@
 <!doctype html>
-<html>
+<html lang="fr">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta http-equiv="X-UA-Compatible" content="ie=edge" />
-<title>Markmap</title>
+<title>ISSEA Data Management, carte mentale</title>
 <style>
-* {
-  margin: 0;
-  padding: 0;
-}
-html {
-  font-family: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
-    'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
-}
-#mindmap {
-  display: block;
-  width: 100vw;
-  height: 100vh;
-}
-.markmap-dark {
-  background: #27272a;
-  color: white;
-}
+  * { margin: 0; padding: 0; }
+  html {
+    font-family: ui-sans-serif, system-ui, sans-serif, 'Segoe UI Emoji', 'Noto Color Emoji';
+  }
+  .markmap { display: block; width: 100vw; height: 100vh; }
+  .markmap > svg { width: 100%; height: 100%; }
+  @media (prefers-color-scheme: dark) {
+    html { background: #27272a; color: #fff; }
+  }
 </style>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/markmap-toolbar@0.18.12/dist/style.css">
 </head>
 <body>
-<svg id="mindmap"></svg>
-<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script><script src="https://cdn.jsdelivr.net/npm/markmap-view@0.18.12/dist/browser/index.js"></script><script src="https://cdn.jsdelivr.net/npm/markmap-toolbar@0.18.12/dist/index.js"></script><script>(()=>{setTimeout(()=>{const{markmap:S,mm:Q}=window,$=new S.Toolbar;$.attach(Q);const I=$.render();I.setAttribute("style","position:absolute;bottom:20px;right:20px"),document.body.append(I)})})()</script><script>((l,U,M,R)=>{const N=l();window.mm=N.Markmap.create("svg#mindmap",(U||N.deriveOptions)(R),M),window.matchMedia("(prefers-color-scheme: dark)").matches&&document.documentElement.classList.add("markmap-dark")})(()=>window.markmap,null,{"content":"&#x1f9e0; ISSEA Data Management - Dash Application","children":[{"content":"&#x1f310; 1. Pr&#xe9;sentation G&#xe9;n&#xe9;rale","children":[{"content":"Objectif : Analyse statistique et visualisation de donn&#xe9;es","children":[],"payload":{"tag":"li","lines":"7,8"}},{"content":"Technologie : Python (Dash, Plotly, Pandas, Scikit-learn)","children":[],"payload":{"tag":"li","lines":"8,9"}},{"content":"Public cible : &#xc9;tudiants et enseignants de l&#x2019;ISSEA","children":[],"payload":{"tag":"li","lines":"9,10"}},{"content":"Interface : Moderne, interactive et modulaire","children":[],"payload":{"tag":"li","lines":"10,12"}}],"payload":{"tag":"h2","lines":"6,7"}},{"content":"&#x2699;&#xfe0f; 2. Fonctionnalit&#xe9;s Principales","children":[{"content":"2.1 &#x1f3e0; Page d&#x2019;Accueil","children":[{"content":"Interface utilisateur moderne","children":[],"payload":{"tag":"li","lines":"17,18"}},{"content":"Guide de d&#xe9;marrage rapide","children":[],"payload":{"tag":"li","lines":"18,19"}},{"content":"Pr&#xe9;sentation des modules disponibles","children":[],"payload":{"tag":"li","lines":"19,21"}}],"payload":{"tag":"h3","lines":"16,17"}},{"content":"2.2 &#x1f4ca; Traitement des Donn&#xe9;es","children":[{"content":"Importation de fichiers (CSV, XLSX)","children":[],"payload":{"tag":"li","lines":"22,23"}},{"content":"Nettoyage des donn&#xe9;es et gestion des valeurs manquantes","children":[],"payload":{"tag":"li","lines":"23,24"}},{"content":"Renommage et suppression de colonnes","children":[],"payload":{"tag":"li","lines":"24,25"}},{"content":"Exploration des variables cat&#xe9;gorielles","children":[],"payload":{"tag":"li","lines":"25,26"}},{"content":"Discr&#xe9;tisation des variables quantitatives","children":[],"payload":{"tag":"li","lines":"26,28"}}],"payload":{"tag":"h3","lines":"21,22"}},{"content":"2.3 &#x1f4c8; Analyses Statistiques","children":[{"content":"&#x25aa; Analyses Univari&#xe9;es","children":[{"content":"Histogrammes","children":[],"payload":{"tag":"li","lines":"30,31"}},{"content":"Boxplots","children":[],"payload":{"tag":"li","lines":"31,32"}},{"content":"Diagrammes en barres","children":[],"payload":{"tag":"li","lines":"32,34"}}],"payload":{"tag":"h4","lines":"29,30"}},{"content":"&#x25aa; Analyses Bivari&#xe9;es","children":[{"content":"Nuages de points","children":[],"payload":{"tag":"li","lines":"35,36"}},{"content":"Tests statistiques","children":[],"payload":{"tag":"li","lines":"36,37"}},{"content":"Corr&#xe9;lations","children":[],"payload":{"tag":"li","lines":"37,39"}}],"payload":{"tag":"h4","lines":"34,35"}},{"content":"&#x25aa; Analyses Multivari&#xe9;es","children":[{"content":"ACP (Analyse en Composantes Principales)","children":[],"payload":{"tag":"li","lines":"40,41"}},{"content":"AFC (Analyse Factorielle des Correspondances)","children":[],"payload":{"tag":"li","lines":"41,42"}},{"content":"ACM (Analyse des Correspondances Multiples)","children":[],"payload":{"tag":"li","lines":"42,43"}},{"content":"Pr&#xe9;-tests d&#x2019;ad&#xe9;quation","children":[],"payload":{"tag":"li","lines":"43,45"}}],"payload":{"tag":"h4","lines":"39,40"}}],"payload":{"tag":"h3","lines":"28,29"}},{"content":"2.4 &#x1f916; Mod&#xe9;lisation","children":[{"content":"R&#xe9;gressions et classifications","children":[],"payload":{"tag":"li","lines":"46,47"}},{"content":"Clustering (K-means, hi&#xe9;rarchique, etc.)","children":[],"payload":{"tag":"li","lines":"47,48"}},{"content":"&#xc9;valuation des performances","children":[],"payload":{"tag":"li","lines":"48,49"}},{"content":"Visualisation des r&#xe9;sultats (matrices de confusion, courbes ROC, etc.)","children":[],"payload":{"tag":"li","lines":"49,51"}}],"payload":{"tag":"h3","lines":"45,46"}}],"payload":{"tag":"h2","lines":"14,15"}},{"content":"&#x1f9e9; 3. Architecture du Projet","children":[],"payload":{"tag":"h2","lines":"53,54"}}],"payload":{"tag":"h1","lines":"0,1"}},null)</script>
+
+<!--
+  La carte est écrite en Markdown juste en dessous, et markmap-autoloader la
+  transforme dans le navigateur. C'est délibéré : la version précédente de ce
+  fichier était un arbre JSON sérialisé par un générateur, impossible à relire
+  et à corriger à la main. Ici, on modifie du texte.
+
+  Le fichier s'ouvre par double-clic, sans serveur, mais il a besoin d'une
+  connexion : d3 et markmap sont chargés depuis jsdelivr.
+-->
+<div class="markmap">
+<script type="text/template">
+---
+markmap:
+  colorFreezeLevel: 2
+  initialExpandLevel: 2
+  maxWidth: 340
+---
+
+# ISSEA Data Management
+
+## Présentation
+
+### Ce que c'est
+- Plateforme d'analyse statistique **sans code**
+- Du fichier brut au modèle interprété, sans écrire une ligne
+- Pour qui sait sa statistique et ne veut pas se battre avec un langage
+- Interface bilingue français et anglais
+
+### État au 30 août 2026
+- Les six modules fonctionnent de bout en bout
+- Reste de la finition, pas de la construction
+- Quelques graphiques multivariés à livrer
+- Formats de nombres : passe finale en cours
+
+### Auteur
+- Joël Youmbi Billong, ISE 4e année à l'ISSEA
+- Président du Club DataTech
+- Licence MIT
+
+## Parcours de l'utilisateur
+
+### 1. Prétraitement, dix étapes
+- Import CSV et XLSX, séparateur et encodage détectés
+- Vue d'ensemble et doublons
+- Gestion des colonnes
+- Conversion de type forcée
+- Exploration et recodage des variables qualitatives
+- Discrétisation, cinq méthodes dont les seuils naturels de Jenks
+- Valeurs manquantes : carte de chaleur, imputation, suppression informée
+- Valeurs aberrantes : écart interquartile, score Z, forêt d'isolement
+- Préparation : mise à l'échelle et encodage
+- Export
+
+### 2. Univarié
+- Traitement adapté au type de chaque variable
+- Quantitatif : tendance centrale, dispersion, forme, tests de normalité
+- Qualitatif : tableaux de fréquences, distributions
+- Textuel : statistiques de jetons, nuages de mots
+- Histogrammes, boîtes à moustaches, comparateur de variables
+
+### 3. Bivarié
+- Chaque type de couple traité explicitement
+- Quantitatif contre quantitatif : corrélation, régression, normalité
+- Quantitatif contre qualitatif : ANOVA, égalité des variances
+- Qualitatif contre qualitatif : khi-deux, mesures d'association
+- Matrices de corrélation, nuages de mots pondérés, export Excel
+
+### 4. Multivarié
+- ACP, AFC et ACM
+- Contrôle d'adéquation AVANT l'analyse, jamais après
+  - ACP : KMO et test de Bartlett
+  - AFC : indépendance du khi-deux
+  - ACM : diagnostic des modalités
+- Éboulis, cercle des corrélations, qualité cos²
+- Alpha de Cronbach par axe
+- Regroupement des modalités par k-moyennes
+
+### 5. Modélisation
+- Un **registre** de modèles, pas quarante écrans
+- Huit étapes librement navigables, du réglage à la prédiction
+- **Régression**
+  - Continue, onze modèles
+  - ANOVA et ANCOVA à n facteurs
+  - Comptage
+  - Positive asymétrique
+  - Censurée : Tobit, Heckman
+- **Classification** : binaire, multinomiale, ordinale
+- **Non supervisé** : partitionnement, détection d'anomalies
+- **Spécialisés** : analyse de survie, règles d'association
+- Comparaison et amélioration des modèles
+- Effets et interprétation avancée, dont SHAP
+
+### 6. Guide
+- Parcours complet expliqué à un premier utilisateur
+
+## Essayer sans ses propres données
+
+### Jeu embarqué
+- IMDb, 5 043 films sortis entre 1916 et 2016
+- 16 colonnes numériques, 4 qualitatives, 8 textuelles
+- Question réelle : qu'est-ce qui sépare un film bien noté d'un film rentable ?
+
+### Livré presque brut, exprès
+- 2 700 cellules manquantes
+- 45 lignes en double
+- Distributions à queue lourde
+- Piège discret : certains budgets sont en monnaie locale
+
+### Ajouter un jeu
+- Déposer un CSV dans `backend/demo/`
+- Une entrée dans `DEMO_DATASETS`
+- Aucune modification du frontend
+
+## Garde-fous méthodologiques
+
+### Le principe
+- L'application refuse de produire un chiffre qui n'a pas de sens
+- Elle explique pourquoi, elle ne se contente pas de bloquer
+
+### En pratique
+- Adéquation vérifiée avant chaque analyse factorielle
+- Conditions de validité rappelées avec chaque test
+- L'ACP n'utilise pas la mise à l'échelle automatique : le choix revient à l'utilisateur
+- L'assistant ne récite jamais les coefficients d'un modèle
+
+## Assistant IA
+
+### Rôle
+- Carte d'interprétation en univarié, bivarié et multivarié
+- Transforme un tableau de statistiques en un paragraphe clair
+- Répond dans la langue de l'interface
+- **Ne calcule jamais** : il lit des chiffres déjà calculés
+
+### Indépendant du fournisseur
+- Tout point d'accès compatible OpenAI convient
+- Groq par défaut, Hugging Face en remplacement direct
+- La clé vit côté serveur, jamais dans le frontend
+
+### Survivre au retrait d'un modèle
+- Liste ordonnée de modèles de secours
+- Bascule automatique sur « ce modèle n'existe plus »
+- Une clé refusée ou un quota atteint ne déclenche PAS la bascule
+- Rien à modifier dans le code, tout est en variable d'environnement
+
+### Quotas sur l'instance publique
+- 30 interprétations par IP et par heure
+- 500 par jour pour l'instance entière
+- Message honnête en cas de plafond atteint
+- Toutes les analyses statistiques restent disponibles
+
+## Architecture
+
+### Frontend
+- React 18, Vite 5, Tailwind
+- Recharts et Plotly pour les graphiques
+- Framer Motion
+- État en `localStorage`, réhydraté au chargement
+
+### Backend
+- Python 3.12, FastAPI, uvicorn
+- Session en mémoire, quatre heures, jamais sur disque
+- pandas, scikit-learn, statsmodels, scipy
+- pingouin, prince, factor_analyzer, xgboost, catboost, shap
+
+### Internationalisation
+- Catalogues séparés côté serveur et côté client
+- Langue portée par une `ContextVar`, pas une globale
+- Middleware ASGI pur : `BaseHTTPMiddleware` perdrait la langue en route
+
+## Déploiement
+
+### Un seul conteneur
+- Sert le frontend compilé ET l'API sur la même origine
+- Pas de CORS, pas de reverse proxy, une seule URL
+- `dist/` monté seulement s'il existe : le développement local ne bouge pas
+- Repli sur `index.html` pour que le rafraîchissement d'une page marche
+
+### Chaîne de construction
+- Image construite par GitHub Actions à chaque poussée sur `main`
+- Publiée sur `ghcr.io/youms77/issea-data-management`
+- Le workflow démarre l'image et vérifie qu'elle répond
+- Trois étapes : Node compile, Python installe, l'image finale ne reçoit que le résultat
+
+### Hébergement
+- Hugging Face Space en mode Docker, port 7860
+- Dockerfile du Space : une seule ligne `FROM`
+- Secrets posés dans les réglages du Space, jamais dans le dépôt
+
+## Références
+
+- [README du dépôt](README.md)
+- [Vision produit](001_Product_Vision.md)
+- [Principes d'expérience utilisateur](002_UX_Principles.md)
+- [Fiche du jeu de démonstration](backend/demo/imdb_5000_movies.md)
+- [Marche à suivre du Space](deploy/huggingface/LISEZMOI.md)
+</script>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/markmap-autoloader@0.18"></script>
 </body>
 </html>

@@ -27,6 +27,7 @@ git clone https://github.com/youms77/issea-data-management.git
 - [API surface](#api-surface)
 - [Internationalization](#internationalization)
 - [Tech stack](#tech-stack)
+- [Deployment](#deployment)
 - [Project status](#project-status)
 - [License](#license)
 
@@ -157,11 +158,42 @@ LLM_API_KEY=...
 LLM_MODEL=openai/gpt-oss-120b
 ```
 
-`LLM_BASE_URL` is only required for `openai_compatible`. Model identifiers change; check the
-provider's current list rather than trusting a hard-coded default. Without configuration the
-card degrades gracefully: it says the assistant is unavailable rather than inventing text.
+`LLM_BASE_URL` is only required for `openai_compatible`. Without configuration the card
+degrades gracefully: it says the assistant is unavailable rather than inventing text.
 
 Interpretations stream token by token via `POST /api/ai/interpret/stream`.
+
+### Surviving a retired model
+
+Providers retire model identifiers without warning. Groq decommissioned
+`llama-3.3-70b-versatile` on 16 August 2026, and the assistant stayed silent until someone
+edited a config file by hand. On an unattended public instance that outage would last weeks.
+
+So the client keeps an ordered list of candidates and walks it. When a provider answers that a
+model no longer exists, the next one is tried and the visitor sees nothing. Set
+`LLM_MODEL_FALLBACKS` to impose your own order; leave it empty and a built-in list per provider
+takes over. The switch fires **only** on a model-gone error. A rejected key or an exhausted
+quota does not trigger it, because retrying under a different name would only delay the honest
+message.
+
+### Quotas on a public instance
+
+On the public demo the assistant runs on the maintainer's own API key, so it is capped:
+
+| Cap | Value | Variable |
+|---|---|---|
+| Per visitor IP, sliding hour | 30 interpretations | `AI_RATE_PER_IP_HOUR` |
+| Whole instance, sliding day | 500 interpretations | `AI_RATE_PER_DAY` |
+
+The instance cap is the real safety net. The per-IP one spreads usage between visitors, but it
+is defeatable: behind a hosting proxy the client address is read from `X-Forwarded-For`, which
+a determined client can forge. That is a deliberate trade-off, not an oversight, and the
+instance cap bounds the spend regardless.
+
+When a cap is reached the assistant says so in the interface language and **every statistical
+analysis stays available**, because the platform computes them itself and never asks a language
+model for a number. Set `AI_RATE_LIMIT=off` to disable both caps in local development.
+Current counters are visible on `GET /api/health`.
 
 ## Architecture
 
@@ -262,6 +294,27 @@ wordcloud, openpyxl.
 **Design.** Light mode drawing on Vercel's warm neutrals, dark mode on Linear's. A single blue
 accent used sparingly. Geist for the interface, JetBrains Mono for every statistic, with
 tabular figures so columns of numbers line up.
+
+## Deployment
+
+One container serves both the compiled frontend and the API on the same origin: no CORS, no
+reverse proxy, one URL. `backend/main.py` mounts `dist/` **only if the directory exists**, so
+local development is untouched; when it does not, Vite serves the frontend and proxies `/api`.
+
+The image is built by GitHub Actions on every push to `main`
+([`.github/workflows/docker.yml`](.github/workflows/docker.yml)) and published to
+`ghcr.io/youms77/issea-data-management:latest`. The workflow does not stop at building: it
+starts the image, waits for `/api/health`, and fails if the frontend is missing from it.
+
+The [`Dockerfile`](Dockerfile) has three stages. Node compiles the frontend; a Python stage
+carrying the compilers installs the dependencies into a virtualenv; the final image receives
+only that virtualenv, `dist/` and `backend/`, so neither Node nor a toolchain ships to
+production. The npm lockfile is deliberately not copied: it was produced on Windows and lacks
+the Linux rollup binaries, which breaks both `npm ci` and `npm install` on a Linux runner.
+
+Hosting is a Hugging Face Space in Docker mode, whose entire Dockerfile is one `FROM` line
+pointing at the image above. See [`deploy/huggingface/`](deploy/huggingface/) for the two files
+and the exact procedure, secrets included.
 
 ## Project status
 
