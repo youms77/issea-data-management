@@ -1,9 +1,7 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Alert } from '../ui.jsx'
-import {
-  IndividualsCloud as IndividualsCloudPlot,
-  AXIS_SCALE_NOTE,
-} from '../charts/multivariate/FactorialCloud.jsx'
+import { IndividualsCloud as IndividualsCloudPlot } from '../charts/multivariate/FactorialCloud.jsx'
 
 /**
  * Nuage des individus (ACP ou ACM) : coordonnées sur 2 axes, filtre par qualité
@@ -45,6 +43,7 @@ export default function IndividualsCloud({
   colorBy = null,
   groups = [],
 }) {
+  const { t } = useTranslation('multivariate')
   const ax = axeX || axes[0] || 'F1'
   const ay = axeY || axes[1] || 'F2'
   const hasGroups = Boolean(colorBy) && groups.length > 0
@@ -75,7 +74,7 @@ export default function IndividualsCloud({
       <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8 px-1">
         <div className="flex-1 min-w-[220px]">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="eyebrow">Qualité minimale (cos²)</span>
+            <span className="eyebrow">{t('individualsCloud.minQuality')}</span>
             <span className="font-mono text-[12px] text-fg">{cos2Threshold} %</span>
           </div>
           <input
@@ -87,7 +86,7 @@ export default function IndividualsCloud({
             onChange={(e) => setCos2Threshold(Number(e.target.value))}
             className="w-full h-1.5 rounded-full cursor-pointer"
             style={{ accentColor: 'var(--accent)' }}
-            aria-label="Seuil minimal de qualité de représentation (cos²)"
+            aria-label={t('individualsCloud.minQualityAria')}
           />
         </div>
 
@@ -95,15 +94,14 @@ export default function IndividualsCloud({
           <EllipseToggle
             checked={showEllipses}
             onChange={setShowEllipses}
-            label="Ellipses par groupe"
+            label={t('individualsCloud.ellipsesToggle')}
           />
         )}
       </div>
 
       {tooManyGroups && (
         <Alert tone="neutral">
-          {groups.length} groupes : au-delà de dix, les couleurs se répètent et deviennent moins
-          lisibles. Envisagez de regrouper les modalités rares de « {colorBy} » avant de colorer.
+          {t('individualsCloud.tooManyGroups', { count: groups.length, colorBy })}
         </Alert>
       )}
 
@@ -118,19 +116,19 @@ export default function IndividualsCloud({
         groups={groups}
         showEllipses={showEllipses}
         height={540}
+        t={t}
       />
 
       {visible.length === 0 && (
         <p className="text-[12px] text-muted text-center">
-          Aucun individu ne dépasse ce seuil de qualité : abaissez le curseur.
+          {t('individualsCloud.noneAboveThreshold')}
         </p>
       )}
 
       <p className="text-[11.5px] text-subtle leading-relaxed">
-        {cos2Threshold > 0 && `${visible.length} individus affichés sur ${individuals.length}. `}
-        {hasGroups && showEllipses &&
-          'Chaque ellipse couvre l’essentiel des individus de son groupe : deux ellipses disjointes signalent des groupes réellement séparés sur ce plan, deux ellipses qui se chevauchent ne permettent pas de les distinguer. '}
-        {AXIS_SCALE_NOTE}
+        {cos2Threshold > 0 && t('individualsCloud.shownCount', { shown: visible.length, total: individuals.length })}
+        {hasGroups && showEllipses && t('individualsCloud.ellipsesNote')}
+        {t('charts.axisScaleNote')}
       </p>
     </div>
   )

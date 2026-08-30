@@ -1,0 +1,41 @@
+{
+  "eyebrow": "À propos",
+  "title": "Une plateforme statistique qui explique ce qu'elle fait.",
+  "intro": "La plupart des outils supposent la méthode déjà choisie. Or la difficulté est justement de choisir : quel test, quelle transformation, quel modèle, et à quel prix. ISSEA Data Management rend ces arbitrages explicites, sans demander d'écrire une ligne de code.",
+  "author": {
+    "eyebrow": "L'auteur",
+    "title": "Qui a construit cette plateforme",
+    "p1Before": "Je m'appelle ",
+    "name": "Joël Youmbi Billong",
+    "p1After": ", élève ingénieur statisticien économiste à l'Institut Sous-Régional de Statistique et d'Économie Appliquée (ISSEA), à Yaoundé.",
+    "photoAlt": "Portrait de Joël Youmbi Billong",
+    "cardName": "YOUMBI BILLONG Joël",
+    "cardRole": "Ingénieur Statisticien Économiste",
+    "cardPromo": "Cycle Long, 3ième Promo",
+    "p2": "J'ai conçu et développé ISSEA Data Management dans le cadre de ma formation, avec une conviction simple : un étudiant n'apprend pas la statistique appliquée en obtenant des résultats, mais en comprenant pourquoi chaque test vient à ce moment précis de la démarche. C'est pour cela que la plateforme refuse les raccourcis, explicite ses hypothèses et assume ses limites plutôt que de les masquer derrière un chiffre.",
+    "p3": "Le projet est ouvert aux remarques : les moyens de contact en bas de page mènent directement à moi."
+  },
+  "principlesEyebrow": "Partis pris",
+  "principlesHeading": "Quatre règles que l'application s'impose.",
+  "principles": {
+    "modules": {
+      "title": "Des modules, pas un parcours imposé",
+      "text": "Les cinq modules sont numérotés dans un ordre méthodologique conseillé, jamais verrouillé. Chacun annonce ce dont il a besoin et propose un raccourci vers le module qui le fournit. Seule l'absence totale de données interrompt."
+    },
+    "noInvented": {
+      "title": "Aucun chiffre inventé",
+      "text": "Tout ce qui s'affiche a été calculé côté serveur, à partir de vos données. Quand un test n'est pas applicable ou qu'une hypothèse est douteuse, l'application le dit au lieu de produire un résultat rassurant."
+    },
+    "assistant": {
+      "title": "L'assistant reste à sa place",
+      "text": "L'interprétation générée par le modèle de langage est toujours facultative, toujours signalée comme telle, et visuellement séparée des résultats calculés. Elle s'appuie sur les statistiques déjà produites et n'en fabrique aucune."
+    },
+    "export": {
+      "title": "Vos résultats vous appartiennent",
+      "text": "Chaque module exporte : données transformées, tableaux de tests, coordonnées factorielles, rapports de modèles. Rien n'est écrit sur votre disque avant que vous ne le demandiez, et rien n'y reste enfermé."
+    }
+  },
+  "ctaHeading": "Une remarque, une question, un bug ?",
+  "ctaBody": "Les moyens de me joindre sont en bas de cette page. Les retours d'usage réel sont ce qui fait progresser l'application le plus vite.",
+  "ctaButton": "Commencer une analyse"
+}

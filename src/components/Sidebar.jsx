@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { PAGES, findActivePage } from '../lib/nav.js'
 
 /**
@@ -13,6 +14,7 @@ import { PAGES, findActivePage } from '../lib/nav.js'
  * bien sur le bleu (clair) que sur la surface sombre (sombre).
  */
 export default function Sidebar({ collapsed, onToggle }) {
+  const { t } = useTranslation('nav')
   const { pathname } = useLocation()
   const activePage = findActivePage(pathname)
 
@@ -29,7 +31,7 @@ export default function Sidebar({ collapsed, onToggle }) {
       <div className="h-14 flex items-center gap-2.5 px-3 border-b border-white/10">
         <Link
           to="/"
-          title="Accueil"
+          title={t('home')}
           className="flex items-center gap-2.5 rounded-token px-1 py-1 hover:opacity-90"
           style={{ color: 'var(--sidebar-fg)' }}
         >
@@ -72,8 +74,8 @@ export default function Sidebar({ collapsed, onToggle }) {
       <div className="p-2 border-t border-white/10">
         <button
           onClick={onToggle}
-          aria-label={collapsed ? 'Déplier le menu' : 'Replier le menu'}
-          title={collapsed ? 'Déplier le menu' : 'Replier le menu'}
+          aria-label={collapsed ? t('expandMenu') : t('collapseMenu')}
+          title={collapsed ? t('expandMenu') : t('collapseMenu')}
           className={`flex items-center gap-3 rounded-token px-2.5 h-9 w-full text-[13px] transition-colors duration-token hover:bg-white/10
             ${collapsed ? 'justify-center' : ''}`}
           style={{ color: 'var(--sidebar-fg-muted)' }}
@@ -81,7 +83,7 @@ export default function Sidebar({ collapsed, onToggle }) {
           {collapsed
             ? <PanelLeftOpen size={18} strokeWidth={1.75} />
             : <PanelLeftClose size={18} strokeWidth={1.75} />}
-          {!collapsed && <span>Replier</span>}
+          {!collapsed && <span>{t('collapse')}</span>}
         </button>
       </div>
     </aside>

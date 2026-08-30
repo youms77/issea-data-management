@@ -1,0 +1,20 @@
+{
+  "pages": {
+    "pretraitement": "Preprocessing",
+    "analyse": "Visualization & Analysis",
+    "modelisation": "Modeling",
+    "guide": "Getting started guide"
+  },
+  "sections": {
+    "dataProcessing": "Data processing",
+    "univariate": "Univariate",
+    "bivariate": "Bivariate",
+    "multivariate": "Multivariate",
+    "modeling": "Modeling & ML",
+    "guide": "Getting started guide"
+  },
+  "home": "Home",
+  "collapse": "Collapse",
+  "collapseMenu": "Collapse menu",
+  "expandMenu": "Expand menu"
+}

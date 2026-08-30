@@ -42,6 +42,7 @@ from backend.utils.stats_utils import (
 from backend.utils.wordcloud_utils import create_bivariate_wordcloud
 from backend.session_store import get_value
 from backend.serialization import clean
+from backend.i18n import tr
 
 router = APIRouter(prefix="/api/bivariate", tags=["bivariate"])
 
@@ -53,7 +54,7 @@ router = APIRouter(prefix="/api/bivariate", tags=["bivariate"])
 def _get_df(session_id: str) -> pd.DataFrame:
     df = get_value(session_id, "processed_data")
     if df is None:
-        raise HTTPException(status_code=404, detail="Session ou données introuvables")
+        raise HTTPException(status_code=404, detail=tr("biv.session_not_found"))
     return df
 
 
@@ -69,21 +70,21 @@ def _available_graph_types(analysis_type: str) -> list[dict]:
     """Graph types we expose for each analysis type, in display order."""
     return {
         "quant_quant": [
-            {"value": "scatter",     "label": "Nuage + régression"},
-            {"value": "residuals",   "label": "Résidus de régression"},
-            {"value": "density_2d",  "label": "Densité 2D"},
+            {"value": "scatter",     "label": tr("biv.graph_type.scatter")},
+            {"value": "residuals",   "label": tr("biv.graph_type.residuals")},
+            {"value": "density_2d",  "label": tr("biv.graph_type.density_2d")},
         ],
         "quant_qual": [
-            {"value": "boxplot",     "label": "Boîtes par groupe"},
-            {"value": "violin",      "label": "Violons par groupe"},
-            {"value": "mean_bar",    "label": "Moyennes (IC 95 %)"},
-            {"value": "strip",       "label": "Strip plot"},
+            {"value": "boxplot",     "label": tr("biv.graph_type.boxplot")},
+            {"value": "violin",      "label": tr("biv.graph_type.violin")},
+            {"value": "mean_bar",    "label": tr("biv.graph_type.mean_bar")},
+            {"value": "strip",       "label": tr("biv.graph_type.strip")},
         ],
         "qual_qual": [
-            {"value": "heatmap",      "label": "Heatmap de contingence"},
-            {"value": "grouped_bar",  "label": "Barres groupées"},
-            {"value": "stacked_bar",  "label": "Barres empilées"},
-            {"value": "mosaic",       "label": "Mosaïque"},
+            {"value": "heatmap",      "label": tr("biv.graph_type.heatmap")},
+            {"value": "grouped_bar",  "label": tr("biv.graph_type.grouped_bar")},
+            {"value": "stacked_bar",  "label": tr("biv.graph_type.stacked_bar")},
+            {"value": "mosaic",       "label": tr("biv.graph_type.mosaic")},
         ],
     }.get(analysis_type, [])
 
@@ -111,7 +112,7 @@ def _chart_quant_quant(df: pd.DataFrame, x_var: str, y_var: str, graph_type: str
     pair[y_var] = pd.to_numeric(pair[y_var], errors="coerce")
     pair = pair.dropna()
     if len(pair) < 3:
-        return {"graph_type": graph_type, "empty": True, "reason": "Moins de 3 paires valides"}
+        return {"graph_type": graph_type, "empty": True, "reason": tr("biv.reason.too_few_pairs")}
 
     x = pair[x_var].to_numpy()
     y = pair[y_var].to_numpy()
@@ -154,8 +155,8 @@ def _chart_quant_quant(df: pd.DataFrame, x_var: str, y_var: str, graph_type: str
         return {
             "graph_type": "residuals",
             "points": [{"x": float(a), "y": float(b)} for a, b in zip(yp, rr)],
-            "x_label": f"Prédit ({y_var})",
-            "y_label": "Résidu",
+            "x_label": tr("biv.residuals.predicted_label", var=y_var),
+            "y_label": tr("biv.residuals.residual_label"),
             "residuals_mean": float(residuals.mean()),
             "residuals_std": float(residuals.std(ddof=1)) if len(residuals) > 1 else 0.0,
             "n": int(len(pair)),
@@ -192,7 +193,7 @@ def _chart_quant_quant(df: pd.DataFrame, x_var: str, y_var: str, graph_type: str
                 "fallback": "histogram2d",
             }
 
-    raise HTTPException(400, f"graph_type '{graph_type}' inconnu pour quant×quant")
+    raise HTTPException(400, tr("biv.graph_type_unknown_quant_quant", type=graph_type))
 
 
 def _group_iqr_summary(values: np.ndarray) -> dict:
@@ -219,7 +220,7 @@ def _chart_quant_qual(df: pd.DataFrame, x_var: str, y_var: str, graph_type: str,
     pair[quant_var] = pd.to_numeric(pair[quant_var], errors="coerce")
     pair = pair.dropna()
     if len(pair) < 3:
-        return {"graph_type": graph_type, "empty": True, "reason": "Moins de 3 paires valides"}
+        return {"graph_type": graph_type, "empty": True, "reason": tr("biv.reason.too_few_pairs")}
 
     pair[qual_var] = pair[qual_var].astype(str)
     # Keep groups by descending size to avoid wild long tails
@@ -333,14 +334,14 @@ def _chart_quant_qual(df: pd.DataFrame, x_var: str, y_var: str, graph_type: str,
             "n_groups": len(groups),
         }
 
-    raise HTTPException(400, f"graph_type '{graph_type}' inconnu pour quant×qual")
+    raise HTTPException(400, tr("biv.graph_type_unknown_quant_qual", type=graph_type))
 
 
 def _chart_qual_qual(df: pd.DataFrame, x_var: str, y_var: str, graph_type: str,
                      max_levels: int = 20) -> dict:
     pair = df[[x_var, y_var]].dropna()
     if len(pair) < 1:
-        return {"graph_type": graph_type, "empty": True, "reason": "Aucune paire valide"}
+        return {"graph_type": graph_type, "empty": True, "reason": tr("biv.reason.no_valid_pairs")}
 
     pair[x_var] = pair[x_var].astype(str)
     pair[y_var] = pair[y_var].astype(str)
@@ -350,7 +351,7 @@ def _chart_qual_qual(df: pd.DataFrame, x_var: str, y_var: str, graph_type: str,
     top_y = pair[y_var].value_counts().head(max_levels).index.tolist()
     pair = pair[pair[x_var].isin(top_x) & pair[y_var].isin(top_y)]
     if len(pair) < 1:
-        return {"graph_type": graph_type, "empty": True, "reason": "Aucune paire valide après filtrage"}
+        return {"graph_type": graph_type, "empty": True, "reason": tr("biv.reason.no_valid_pairs_after_filter")}
 
     # Sort modalities alphabetically for stable display
     rows = sorted(pair[x_var].unique().tolist())
@@ -414,7 +415,7 @@ def _chart_qual_qual(df: pd.DataFrame, x_var: str, y_var: str, graph_type: str,
         base["graph_type"] = "grouped_bar"
         return base
 
-    raise HTTPException(400, f"graph_type '{graph_type}' inconnu pour qual×qual")
+    raise HTTPException(400, tr("biv.graph_type_unknown_qual_qual", type=graph_type))
 
 
 def _build_chart(df: pd.DataFrame, x_var: str, y_var: str,
@@ -425,7 +426,7 @@ def _build_chart(df: pd.DataFrame, x_var: str, y_var: str,
         return _chart_quant_qual(df, x_var, y_var, graph_type)
     if analysis_type == "qual_qual":
         return _chart_qual_qual(df, x_var, y_var, graph_type)
-    return {"graph_type": graph_type, "empty": True, "reason": "Type d'analyse inconnu"}
+    return {"graph_type": graph_type, "empty": True, "reason": tr("biv.analysis_type_unknown")}
 
 
 # ==================================================================
@@ -528,9 +529,9 @@ def analyze(req: AnalyzeReq):
     """Full bivariate analysis for a single (x, y) pair."""
     df = _get_df(req.session_id)
     if req.x not in df.columns or req.y not in df.columns:
-        raise HTTPException(400, "Variable introuvable")
+        raise HTTPException(400, tr("biv.variable_not_found"))
     if req.x == req.y:
-        raise HTTPException(400, "Sélectionnez deux variables différentes")
+        raise HTTPException(400, tr("biv.select_two_different"))
 
     validation = validate_bivariate_variables(df, req.x, req.y)
     if not validation["valid"]:
@@ -595,7 +596,7 @@ def chart(req: ChartReq):
     """Recompute just the chart payload for a (x, y, graph_type) tuple."""
     df = _get_df(req.session_id)
     if req.x not in df.columns or req.y not in df.columns:
-        raise HTTPException(400, "Variable introuvable")
+        raise HTTPException(400, tr("biv.variable_not_found"))
     analysis_type = determine_analysis_type(df, req.x, req.y)
     data = _build_chart(df, req.x, req.y, analysis_type, req.graph_type)
     return clean({
@@ -610,13 +611,13 @@ def correlation_matrix(req: CorrelationReq):
     """Numeric correlation matrix + ranked strong/weak pairs."""
     df = _get_df(req.session_id)
     if req.method not in ("pearson", "spearman", "kendall"):
-        raise HTTPException(400, f"Méthode '{req.method}' inconnue")
+        raise HTTPException(400, tr("biv.method_unknown", method=req.method))
 
     sub = df
     if req.variables:
         missing = [v for v in req.variables if v not in df.columns]
         if missing:
-            raise HTTPException(400, f"Variables introuvables: {missing}")
+            raise HTTPException(400, tr("biv.variables_not_found", names=missing))
         sub = df[req.variables]
 
     result = get_correlation_analysis(sub, method=req.method)
@@ -652,7 +653,7 @@ def export(req: ExportReq):
     """Excel workbook for the analyzed pair: summary + analysis-type-specific sheet."""
     df = _get_df(req.session_id)
     if req.x not in df.columns or req.y not in df.columns:
-        raise HTTPException(400, "Variable introuvable")
+        raise HTTPException(400, tr("biv.variable_not_found"))
     validation = validate_bivariate_variables(df, req.x, req.y)
     if not validation["valid"]:
         raise HTTPException(400, validation["message"])
@@ -672,48 +673,48 @@ def export(req: ExportReq):
 
         # ---- Sheet: Résumé ----
         summary_rows = [
-            ("Variable X", req.x),
-            ("Variable Y", req.y),
-            ("Type d'analyse", analysis_type),
-            ("Observations totales", analysis.get("n_obs")),
-            ("Cas complets", analysis.get("complete_cases")),
-            ("Manquants X", analysis.get("missing_x")),
-            ("Manquants Y", analysis.get("missing_y")),
+            (tr("biv.export.row_variable_x"), req.x),
+            (tr("biv.export.row_variable_y"), req.y),
+            (tr("biv.export.row_analysis_type"), analysis_type),
+            (tr("biv.export.row_total_obs"), analysis.get("n_obs")),
+            (tr("biv.export.row_complete_cases"), analysis.get("complete_cases")),
+            (tr("biv.export.row_missing_x"), analysis.get("missing_x")),
+            (tr("biv.export.row_missing_y"), analysis.get("missing_y")),
         ]
-        pd.DataFrame(summary_rows, columns=["Indicateur", "Valeur"]).to_excel(
-            writer, sheet_name="Résumé", index=False)
+        pd.DataFrame(summary_rows, columns=[tr("biv.export.col_indicator"), tr("biv.export.col_value")]).to_excel(
+            writer, sheet_name=tr("biv.export.sheet_summary"), index=False)
 
         # ---- Sheet: Tests ----
         skip = {"group_stats", "quant_variable", "qual_variable"}
         test_rows = [(k, v) for k, v in statistics.items() if k not in skip]
-        pd.DataFrame(test_rows, columns=["Statistique", "Valeur"]).to_excel(
-            writer, sheet_name="Tests", index=False)
+        pd.DataFrame(test_rows, columns=[tr("biv.export.col_statistic"), tr("biv.export.col_value")]).to_excel(
+            writer, sheet_name=tr("biv.export.sheet_tests"), index=False)
 
         # ---- Sheet: Tailles d'effet ----
         if effect_sizes:
             pd.DataFrame(list(effect_sizes.items()),
-                         columns=["Mesure", "Interprétation"]).to_excel(
-                writer, sheet_name="Tailles d'effet", index=False)
+                         columns=[tr("biv.export.col_measure"), tr("biv.export.col_interpretation")]).to_excel(
+                writer, sheet_name=tr("biv.export.sheet_effect_sizes"), index=False)
 
         # ---- Sheet: Interprétation ----
         if interpretation:
             recos = interpretation.get("recommendations", []) or []
             interp_rows = [
-                ("Synthèse", interpretation.get("summary", "")),
-                ("Significativité", interpretation.get("statistical_significance", "")),
-                ("Taille d'effet", interpretation.get("effect_size", "")),
-            ] + [(f"Reco {i+1}", r) for i, r in enumerate(recos)]
-            pd.DataFrame(interp_rows, columns=["Section", "Texte"]).to_excel(
-                writer, sheet_name="Interprétation", index=False)
+                (tr("biv.export.row_summary"), interpretation.get("summary", "")),
+                (tr("biv.export.row_significance"), interpretation.get("statistical_significance", "")),
+                (tr("biv.export.row_effect_size"), interpretation.get("effect_size", "")),
+            ] + [(tr("biv.export.row_reco", num=i + 1), r) for i, r in enumerate(recos)]
+            pd.DataFrame(interp_rows, columns=[tr("biv.export.col_section"), tr("biv.export.col_text")]).to_excel(
+                writer, sheet_name=tr("biv.export.sheet_interpretation"), index=False)
 
         # ---- Type-specific sheet ----
         if analysis_type == "qual_qual":
             ct = analysis.get("contingency_table")
             if ct:
-                pd.DataFrame(ct).to_excel(writer, sheet_name="Contingence")
+                pd.DataFrame(ct).to_excel(writer, sheet_name=tr("biv.export.sheet_contingency"))
             ef = analysis.get("expected_frequencies")
             if ef:
-                pd.DataFrame(ef).to_excel(writer, sheet_name="Effectifs attendus")
+                pd.DataFrame(ef).to_excel(writer, sheet_name=tr("biv.export.sheet_expected"))
 
         elif analysis_type == "quant_qual":
             group_stats = statistics.get("group_stats") or {}
@@ -721,17 +722,17 @@ def export(req: ExportReq):
                 rows = []
                 for label, gs in group_stats.items():
                     rows.append({
-                        "Groupe": label,
-                        "N": gs.get("count"),
-                        "Moyenne": gs.get("mean"),
-                        "Écart-type": gs.get("std"),
-                        "Min": gs.get("min"),
-                        "Q1": gs.get("q1"),
-                        "Médiane": gs.get("median"),
-                        "Q3": gs.get("q3"),
-                        "Max": gs.get("max"),
+                        tr("biv.export.col_group"): label,
+                        tr("biv.export.col_n"): gs.get("count"),
+                        tr("biv.export.col_mean"): gs.get("mean"),
+                        tr("biv.export.col_std"): gs.get("std"),
+                        tr("biv.export.col_min"): gs.get("min"),
+                        tr("biv.export.col_q1"): gs.get("q1"),
+                        tr("biv.export.col_median"): gs.get("median"),
+                        tr("biv.export.col_q3"): gs.get("q3"),
+                        tr("biv.export.col_max"): gs.get("max"),
                     })
-                pd.DataFrame(rows).to_excel(writer, sheet_name="Groupes", index=False)
+                pd.DataFrame(rows).to_excel(writer, sheet_name=tr("biv.export.sheet_groups"), index=False)
 
         elif analysis_type == "quant_quant":
             pair = df[[req.x, req.y]].dropna()
@@ -746,10 +747,10 @@ def export(req: ExportReq):
                     out = pd.DataFrame({
                         req.x: pair[req.x].values,
                         req.y: pair[req.y].values,
-                        "y_prédit": y_pred.values,
-                        "résidu": (pair[req.y] - y_pred).values,
+                        tr("biv.export.col_y_predicted"): y_pred.values,
+                        tr("biv.export.col_residual"): (pair[req.y] - y_pred).values,
                     })
-                    out.to_excel(writer, sheet_name="Régression", index=False)
+                    out.to_excel(writer, sheet_name=tr("biv.export.sheet_regression"), index=False)
 
     buf.seek(0)
     return StreamingResponse(
@@ -763,11 +764,11 @@ def wordcloud(req: WordcloudReq):
     """Nuage de mots bivarié : chaque mot pondéré par une variable quantitative."""
     df = _get_df(req.session_id)
     if req.text_variable not in df.columns or req.quant_variable not in df.columns:
-        raise HTTPException(400, "Variable introuvable")
+        raise HTTPException(400, tr("biv.variable_not_found"))
     if not pd.api.types.is_numeric_dtype(df[req.quant_variable]):
-        raise HTTPException(400, "La variable de pondération doit être quantitative")
+        raise HTTPException(400, tr("biv.quant_weight_required"))
     if req.mode not in ("categorical", "text"):
-        raise HTTPException(400, f"Mode '{req.mode}' inconnu")
+        raise HTTPException(400, tr("biv.mode_unknown", mode=req.mode))
     result = create_bivariate_wordcloud(
         df,
         text_variable=req.text_variable,

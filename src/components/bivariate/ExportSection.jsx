@@ -1,10 +1,22 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Download } from 'lucide-react'
 import { Alert, ArrowLink, Button, Panel, PanelBody } from '../ui.jsx'
 import { useData } from '../../context/DataContext.jsx'
 import api from '../../lib/api.js'
 
+/* Découpe un gabarit i18n portant des balises <accent>...</accent> (voir
+ * bivariate:exportSection.reportBody) en fragments React, sans dépendre du
+ * composant <Trans> de react-i18next (pas utilisé ailleurs dans ce projet). */
+function renderAccented(text) {
+  const parts = text.split(/<accent>(.*?)<\/accent>/g)
+  return parts.map((part, i) =>
+    i % 2 === 1 ? <span key={i} className="text-accent">{part}</span> : part
+  )
+}
+
 export default function ExportSection({ analysis }) {
+  const { t } = useTranslation('bivariate')
   const { sessionId } = useData()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -19,7 +31,7 @@ export default function ExportSection({ analysis }) {
         .slice(0, 50)
       await api.bivariateExport(sessionId, analysis.x, analysis.y, safeName)
     } catch (e) {
-      setError(e.message || "Erreur lors de l'export")
+      setError(e.message || t('exportSection.exportError'))
     } finally {
       setBusy(false)
     }
@@ -33,16 +45,9 @@ export default function ExportSection({ analysis }) {
         <PanelBody>
           <div className="flex flex-col md:flex-row md:items-center gap-6">
             <div className="flex-1">
-              <div className="eyebrow mb-2">Rapport Excel</div>
+              <div className="eyebrow mb-2">{t('exportSection.reportTitle')}</div>
               <p className="text-sm text-fg leading-relaxed max-w-xl">
-                Quatre feuilles : une <span className="text-accent">synthèse</span> du couple
-                (<span className="font-mono text-[12px]">{analysis.x}</span> ×{' '}
-                <span className="font-mono text-[12px]">{analysis.y}</span>), les{' '}
-                <span className="text-accent">tests</span> calculés, les{' '}
-                <span className="text-accent">tailles d'effet</span>, et l'
-                <span className="text-accent">interprétation</span> avec les recommandations.
-                Une cinquième feuille (table de contingence, statistiques par groupe ou résidus
-                de régression) est ajoutée selon le type d'analyse.
+                {renderAccented(t('exportSection.reportBody', { x: analysis.x, y: analysis.y }))}
               </p>
             </div>
             <Button
@@ -52,7 +57,7 @@ export default function ExportSection({ analysis }) {
               onClick={download}
               loading={busy}
             >
-              Télécharger
+              {t('exportSection.downloadButton')}
             </Button>
           </div>
         </PanelBody>
@@ -60,12 +65,12 @@ export default function ExportSection({ analysis }) {
 
       <div className="flex flex-col md:flex-row md:items-center gap-4 p-5 border border-dashed border-border rounded-token-md">
         <div className="flex-1">
-          <div className="eyebrow mb-1">Prochaine étape</div>
+          <div className="eyebrow mb-1">{t('exportSection.nextStepLabel')}</div>
           <p className="text-fg text-lg font-semibold">
-            Élargissez à plus de deux variables.
+            {t('exportSection.nextStepTitle')}
           </p>
         </div>
-        <ArrowLink href="/multivariate">Analyse multivariée</ArrowLink>
+        <ArrowLink href="/multivariate">{t('exportSection.nextStepLink')}</ArrowLink>
       </div>
     </div>
   )

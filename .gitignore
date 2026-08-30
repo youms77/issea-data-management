@@ -47,6 +47,10 @@ __pycache__/
 *.pyc
 *.pyo
 
+# Données de test brutes, gardées en local. Le jeu de démonstration servi par
+# l'application est backend/demo/imdb_5000_movies.csv, qui lui est publié.
+backend/Base_test/
+
 # Base de session locale
 backend/data/*.db
 

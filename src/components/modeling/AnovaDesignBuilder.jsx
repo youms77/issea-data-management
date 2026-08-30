@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Plus, Trash2, Play, Users, Info } from 'lucide-react'
 import {
   Alert, Badge, Button, Card, CardBody, CardHeader,
@@ -26,6 +27,7 @@ export default function AnovaDesignBuilder({
   designResult = null,
   validationError = null,
 }) {
+  const { t } = useTranslation('modeling')
   const [target, setTarget] = useState('')
   const [factors, setFactors] = useState([{ key: 1, name: '', type: 'independent' }])
   const [nextKey, setNextKey] = useState(2)
@@ -89,8 +91,8 @@ export default function AnovaDesignBuilder({
   // validation en tient compte.
 
   const preview = useMemo(
-    () => detectCompositionPreview(namedFactors, covariates.length > 0),
-    [namedFactors, covariates],
+    () => detectCompositionPreview(namedFactors, covariates.length > 0, t),
+    [namedFactors, covariates, t],
   )
 
   const canValidate =
@@ -124,33 +126,33 @@ export default function AnovaDesignBuilder({
   return (
     <div className="space-y-6">
       <Panel>
-        <PanelHeader aside={<span className="font-mono">{variables.length} variables</span>}>
-          Cible & facteurs
+        <PanelHeader aside={<span className="font-mono">{t('anova.builder.variablesCount', { count: variables.length })}</span>}>
+          {t('anova.builder.panelHeader')}
         </PanelHeader>
         <PanelBody className="space-y-6">
           {/* --- Cible --- */}
           <div>
-            <Label htmlFor="anova-target" hint="La variable numérique dont on compare les moyennes selon les facteurs.">
-              Variable cible (numérique)
+            <Label htmlFor="anova-target" hint={t('anova.builder.targetHint')}>
+              {t('anova.builder.targetLabel')}
             </Label>
             <Select id="anova-target" value={target} onChange={(e) => setTarget(e.target.value)}>
-              <option value="">Choisir la cible…</option>
+              <option value="">{t('anova.builder.targetPlaceholder')}</option>
               {targetCandidates.map((v) => (
                 <option key={v.name} value={v.name}>{v.name}</option>
               ))}
             </Select>
             {targetCandidates.length === 0 && (
-              <p className="mt-1.5 text-[12px] text-subtle">Aucune variable quantitative détectée dans les données.</p>
+              <p className="mt-1.5 text-[12px] text-subtle">{t('anova.builder.targetNone')}</p>
             )}
           </div>
 
           {/* --- Facteurs --- */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <Label hint="Une variable catégorielle à comparer. « À mesure répétée » = les mêmes individus sont observés dans chaque modalité.">
-                Facteurs
+              <Label hint={t('anova.builder.factorsHint')}>
+                {t('anova.builder.factorsLabel')}
               </Label>
-              <span className="text-[11px] font-mono text-subtle">{factors.length} / 5</span>
+              <span className="text-[11px] font-mono text-subtle">{t('anova.builder.factorsCount', { n: factors.length })}</span>
             </div>
 
             <div className="space-y-2.5">
@@ -164,21 +166,21 @@ export default function AnovaDesignBuilder({
                         className="flex-1"
                         value={f.name}
                         onChange={(e) => updateFactor(f.key, { name: e.target.value })}
-                        aria-label="Variable du facteur"
+                        aria-label={t('anova.builder.factorVariableAria')}
                       >
-                        <option value="">Choisir une variable…</option>
+                        <option value="">{t('anova.builder.factorChoose')}</option>
                         {f.name && !options.some((o) => o.name === f.name) && (
                           <option value={f.name}>{f.name}</option>
                         )}
                         {options.map((v) => (
-                          <option key={v.name} value={v.name}>{v.name} ({v.unique_count} modalités)</option>
+                          <option key={v.name} value={v.name}>{t('anova.builder.factorModalities', { name: v.name, count: v.unique_count })}</option>
                         ))}
                       </Select>
 
                       <Tabs
                         items={[
-                          { value: 'independent', label: 'Indépendant' },
-                          { value: 'repeated', label: 'À mesure répétée' },
+                          { value: 'independent', label: t('anova.builder.typeIndependent') },
+                          { value: 'repeated', label: t('anova.builder.typeRepeated') },
                         ]}
                         value={f.type}
                         onChange={(val) => updateFactor(f.key, { type: val })}
@@ -188,7 +190,7 @@ export default function AnovaDesignBuilder({
                         type="button"
                         onClick={() => removeFactor(f.key)}
                         disabled={factors.length === 1}
-                        aria-label="Retirer ce facteur"
+                        aria-label={t('anova.builder.factorRemoveAria')}
                         className={cn(
                           'p-2 rounded-token text-subtle hover:text-[var(--danger)] hover:bg-surface-2',
                           'disabled:opacity-30 disabled:cursor-not-allowed',
@@ -199,7 +201,7 @@ export default function AnovaDesignBuilder({
                       </button>
                     </div>
                     {isDup && (
-                      <p className="mt-1 text-[12px] text-[var(--danger)]">Cette variable est déjà utilisée par un autre facteur.</p>
+                      <p className="mt-1 text-[12px] text-[var(--danger)]">{t('anova.builder.factorDuplicate')}</p>
                     )}
                   </div>
                 )
@@ -214,12 +216,11 @@ export default function AnovaDesignBuilder({
                 onClick={addFactor}
                 disabled={factors.length >= 5}
               >
-                Ajouter un facteur
+                {t('anova.builder.addFactor')}
               </Button>
               {factors.length >= 5 && (
                 <span className="text-[12px] text-subtle">
-                  Maximum atteint : au-delà de 5 facteurs, le plan factoriel complet devient impraticable
-                  (le nombre de cellules croît trop vite pour rester interprétable).
+                  {t('anova.builder.maxReached')}
                 </span>
               )}
             </div>
@@ -228,31 +229,29 @@ export default function AnovaDesignBuilder({
           {/* --- Identifiant sujet (obligatoire dès qu'un facteur est répété) --- */}
           {hasRepeated && (
             <div>
-              <Label htmlFor="anova-subject" hint="La colonne qui identifie chaque individu, pour relier ses observations entre les modalités.">
-                Identifiant de l'individu (colonne sujet)
+              <Label htmlFor="anova-subject" hint={t('anova.builder.subjectHint')}>
+                {t('anova.builder.subjectLabel')}
               </Label>
               <Select id="anova-subject" value={subjectId} onChange={(e) => setSubjectId(e.target.value)}>
-                <option value="">Choisir la colonne sujet…</option>
+                <option value="">{t('anova.builder.subjectChoose')}</option>
                 {subjectCandidates.map((v) => (
                   <option key={v.name} value={v.name}>{v.name}</option>
                 ))}
               </Select>
               <p className="mt-1.5 text-[12px] text-subtle flex items-center gap-1.5">
-                <Users size={12} strokeWidth={2} /> Obligatoire dès qu'un facteur est « à mesure répétée ».
+                <Users size={12} strokeWidth={2} /> {t('anova.builder.subjectRequired')}
               </p>
             </div>
           )}
 
           {/* --- Covariable(s) --- */}
           <div>
-            <Label hint="Une ou plusieurs variables numériques dont on ajuste l'effet (ANCOVA). Non disponible avec un facteur à mesure répétée.">
-              Covariable(s) (facultatif)
+            <Label hint={t('anova.builder.covariatesHint')}>
+              {t('anova.builder.covariatesLabel')}
             </Label>
             {hasRepeated ? (
               <Alert tone="neutral">
-                Les covariables sont désactivées : au moins un facteur est « à mesure répétée », et l'ANCOVA à
-                mesure répétée n'est pas prise en charge (elle demande une modélisation de la covariance
-                intra-sujet qui dépasse le cadre de ce module).
+                {t('anova.builder.covariatesRepeatedDisabled')}
               </Alert>
             ) : (
               <div className="max-h-40 overflow-y-auto border border-border rounded-token bg-surface divide-y divide-[var(--border)]">
@@ -272,12 +271,12 @@ export default function AnovaDesignBuilder({
                       className="accent-[var(--accent)]"
                     />
                     <span className="flex-1 text-fg font-mono text-[12px]">{v.name}</span>
-                    <Badge tone="accent">quant</Badge>
+                    <Badge tone="accent">{t('anova.builder.covariateBadge')}</Badge>
                   </label>
                 ))}
                 {covariateCandidates.length === 0 && (
                   <div className="px-3 py-3 text-[12.5px] text-subtle">
-                    Aucune variable numérique disponible (en dehors de la cible et des facteurs).
+                    {t('anova.builder.covariatesNone')}
                   </div>
                 )}
               </div>
@@ -293,10 +292,10 @@ export default function AnovaDesignBuilder({
 
           <div className="flex items-center gap-3">
             <Button icon={Play} loading={validating} disabled={!canValidate} onClick={handleValidate}>
-              Valider le plan
+              {t('anova.builder.validate')}
             </Button>
             {!canValidate && namedFactors.length === 0 && (
-              <span className="text-[12px] text-subtle">Choisissez la cible et au moins un facteur.</span>
+              <span className="text-[12px] text-subtle">{t('anova.builder.validateHint')}</span>
             )}
           </div>
         </PanelBody>
@@ -315,7 +314,7 @@ export default function AnovaDesignBuilder({
    volontairement un aperçu simple : la réponse de /anova/design reste la
    source de vérité (effectifs par cellule, avertissements, etc.).
 ----------------------------------------------------------------------------- */
-function detectCompositionPreview(namedFactors, hasCovariates) {
+function detectCompositionPreview(namedFactors, hasCovariates, t) {
   if (namedFactors.length === 0) return null
   const indep = namedFactors.filter((f) => f.type === 'independent').length
   const rep = namedFactors.filter((f) => f.type === 'repeated').length
@@ -324,41 +323,45 @@ function detectCompositionPreview(namedFactors, hasCovariates) {
     return {
       composition: 'unsupported',
       tone: 'warning',
-      label: 'Composition non prise en charge',
-      detail: "Un facteur à mesure répétée est combiné avec une covariable : cette combinaison (ANCOVA à mesure répétée) n'est pas prise en charge. Retirez la covariable ou repassez tous les facteurs en indépendants.",
+      label: t('anova.builder.previewUnsupportedCovRepeatedLabel'),
+      detail: t('anova.builder.previewUnsupportedCovRepeatedDetail'),
     }
   }
   if (rep > 0 && indep === 0) {
     return {
       composition: 'repeated',
       tone: 'info',
-      label: 'Mesures répétées',
-      detail: `Calcul via pingouin (rm_anova)${rep > 1 ? ', avec test de sphéricité (Mauchly) et correction de Greenhouse-Geisser' : ''}.`,
+      label: t('anova.builder.previewRepeatedLabel'),
+      detail: t('anova.builder.previewRepeatedDetail', {
+        extra: rep > 1 ? t('anova.builder.previewRepeatedExtraSphericity') : '',
+      }),
     }
   }
   if (indep > 0 && rep === 0) {
     return {
       composition: 'independent',
       tone: 'info',
-      label: hasCovariates ? 'ANCOVA (facteurs indépendants + covariable)' : 'Facteurs indépendants',
+      label: hasCovariates
+        ? t('anova.builder.previewIndependentLabelAncova')
+        : t('anova.builder.previewIndependentLabel'),
       detail: hasCovariates
-        ? "Calcul via statsmodels (OLS + anova_lm). Le test d'homogénéité des pentes sera affiché avant le tableau principal."
-        : 'Calcul via statsmodels (OLS + anova_lm), type II ou III selon l\'équilibre du plan.',
+        ? t('anova.builder.previewIndependentDetailAncova')
+        : t('anova.builder.previewIndependentDetail'),
     }
   }
   if (indep === 1 && rep === 1) {
     return {
       composition: 'mixed_1x1',
       tone: 'info',
-      label: 'Plan mixte (1 indépendant × 1 répété)',
-      detail: 'Calcul via pingouin (mixed_anova).',
+      label: t('anova.builder.previewMixedLabel'),
+      detail: t('anova.builder.previewMixedDetail'),
     }
   }
   return {
     composition: 'unsupported',
     tone: 'warning',
-    label: 'Composition non prise en charge',
-    detail: `${indep} facteur(s) indépendant(s) et ${rep} facteur(s) à mesure répétée combinés : seul le cas « exactement 1 indépendant × 1 répété » est pris en charge pour les plans mixtes.`,
+    label: t('anova.builder.previewUnsupportedMixLabel'),
+    detail: t('anova.builder.previewUnsupportedMixDetail', { indep, rep }),
   }
 }
 
@@ -366,9 +369,10 @@ function detectCompositionPreview(namedFactors, hasCovariates) {
    Carte de résumé après validation — reflète la réponse de POST /anova/design.
 ----------------------------------------------------------------------------- */
 function DesignSummary({ result }) {
+  const { t } = useTranslation('modeling')
   if (!result.available) {
     return (
-      <Alert tone="warning" title="Composition non prise en charge">
+      <Alert tone="warning" title={t('anova.builder.summaryUnsupportedTitle')}>
         {result.message_fr}
       </Alert>
     )
@@ -378,8 +382,8 @@ function DesignSummary({ result }) {
 
   return (
     <Card>
-      <CardHeader aside={<Badge tone={result.balanced ? 'success' : 'neutral'}>{result.balanced ? 'plan équilibré' : 'plan déséquilibré'}</Badge>}>
-        Plan validé : {result.composition_label}
+      <CardHeader aside={<Badge tone={result.balanced ? 'success' : 'neutral'}>{result.balanced ? t('anova.builder.summaryBalanced') : t('anova.builder.summaryUnbalanced')}</Badge>}>
+        {t('anova.builder.summaryValidated', { label: result.composition_label })}
       </CardHeader>
       <CardBody className="space-y-4">
         {result.warnings?.length > 0 && (
@@ -389,7 +393,7 @@ function DesignSummary({ result }) {
         )}
 
         <div>
-          <div className="eyebrow mb-2">Effectifs par cellule</div>
+          <div className="eyebrow mb-2">{t('anova.builder.summaryCellCounts')}</div>
           <div className="max-h-64 overflow-y-auto overflow-x-auto border border-border rounded-token">
             <table className="w-full text-[12.5px]">
               <thead className="sticky top-0 bg-surface-2">
@@ -397,8 +401,8 @@ function DesignSummary({ result }) {
                   {factorNames.map((fn) => (
                     <th key={fn} className="py-2 px-3 font-medium font-mono">{fn}</th>
                   ))}
-                  <th className="py-2 px-3 font-medium text-right">n</th>
-                  <th className="py-2 px-3 font-medium text-right">Moyenne</th>
+                  <th className="py-2 px-3 font-medium text-right">{t('anova.builder.summaryHeaderN')}</th>
+                  <th className="py-2 px-3 font-medium text-right">{t('anova.builder.summaryHeaderMean')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -419,7 +423,7 @@ function DesignSummary({ result }) {
             </table>
           </div>
           <p className="mt-1.5 text-[11px] text-subtle flex items-center gap-1.5">
-            <Info size={12} strokeWidth={2} /> Effectifs en orange : moins de 5 observations dans la cellule.
+            <Info size={12} strokeWidth={2} /> {t('anova.builder.summarySmallCellsNote')}
           </p>
         </div>
       </CardBody>

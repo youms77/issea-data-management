@@ -24,7 +24,7 @@ import hashlib
 import json
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
@@ -34,15 +34,31 @@ from backend.ai.llm_client import (
     get_interpretation,
     stream_interpretation,
 )
+from backend.i18n import lang_get, tr
+from backend.rate_limit import enforce_ai_quota
 
-router = APIRouter(prefix="/api/ai", tags=["ai"])
+# `dependencies` plutôt qu'un décorateur par endpoint : le quota doit valoir
+# pour TOUTE route de l'assistant, y compris celles qu'on ajoutera plus tard.
+# Sur l'instance publique, c'est la clé du propriétaire qui paie chaque appel.
+router = APIRouter(
+    prefix="/api/ai",
+    tags=["ai"],
+    dependencies=[Depends(enforce_ai_quota)],
+)
 
 
 # ==================================================================
 # Message système — ton, structure et garde-fous (voir 015 · AI-Phase 2)
+#
+# Deux variantes complètes plutôt qu'un gabarit unique : la langue de la
+# réponse est structurante (règle 6), les titres de section de la règle 2
+# doivent être dans la langue de l'utilisateur (le parseur AssistantText.jsx
+# rend n'importe quelle ligne en gras comme intertitre, donc rien à
+# synchroniser côté frontend), et la règle 7 sur les tirets ne se formule pas
+# pareil dans les deux langues. `_system_prompt()` choisit selon `lang_get()`.
 # ==================================================================
 
-SYSTEM_PROMPT = """Tu es l'assistant intégré à ISSEA Data Management, une plateforme \
+SYSTEM_PROMPT_FR = """Tu es l'assistant intégré à ISSEA Data Management, une plateforme \
 d'analyse statistique no-code utilisée par des étudiants et chercheurs en data science.
 
 Ton rôle : lire des statistiques QUI ONT DÉJÀ ÉTÉ CALCULÉES par l'application et en \
@@ -71,11 +87,42 @@ Règles strictes, à respecter systématiquement :
    point-virgule, parenthèses ou point.
 """
 
-_ANALYSIS_LABELS = {
-    "univariate": "analyse univariée (description d'une seule variable)",
-    "bivariate": "analyse bivariée (relation entre deux variables)",
-    "multivariate": "analyse multivariée (plusieurs variables ensemble)",
-}
+SYSTEM_PROMPT_EN = """You are the assistant built into ISSEA Data Management, a no-code \
+statistical analysis platform used by data science students and researchers.
+
+Your role: read statistics THAT HAVE ALREADY BEEN COMPUTED by the application and give \
+an interpretation of them in English, clear, honest and educational.
+
+Strict rules, to be followed at all times:
+
+1. Use ONLY the figures provided below. Never recompute them, do not round them \
+   differently, and do not invent any additional statistic.
+2. ALWAYS structure your answer in three parts, with exactly these titles:
+   **Observed facts**: soberly restate the most striking figures.
+   **Interpretation**: explain what this means statistically, in plain language.
+   **Suggestions**: one to three suggestions, presented explicitly as leads for the \
+   user to evaluate, never as conclusions or actions to carry out.
+3. When relevant, note a limitation or an assumption (sample size, validity conditions \
+   of a test, share of missing values, presence of outliers...).
+4. Never assert certainty or causality: avoid "proves that", "causes", "demonstrates \
+   that", "guarantees". Prefer "suggests", "is consistent with", "seems to indicate".
+5. Stay concise: a few sentences per part, suited to a data science student, without \
+   needless jargon or mathematical formulas.
+6. Answer only in English, in plain text (no table, no code, no Markdown bullet lists \
+   other than the requested format).
+7. NEVER use the em dash "—" or the en dash "–" as a punctuation mark. Use ordinary \
+   punctuation: comma, colon, semicolon, parentheses or period.
+"""
+
+
+def _system_prompt() -> str:
+    return SYSTEM_PROMPT_EN if lang_get() == "en" else SYSTEM_PROMPT_FR
+
+
+def _analysis_label(analysis_type: str) -> str:
+    key = f"ai.analysis.{analysis_type}"
+    label = tr(key)
+    return analysis_type if label == key else label
 
 
 # ==================================================================
@@ -92,9 +139,9 @@ def _format_scalar(value: Any) -> str:
     if isinstance(value, float):
         return f"{value:.4g}"
     if value is None:
-        return "non disponible"
+        return tr("ai.scalar.na")
     if isinstance(value, bool):
-        return "oui" if value else "non"
+        return tr("ai.scalar.yes") if value else tr("ai.scalar.no")
     return str(value)
 
 
@@ -107,7 +154,7 @@ def _format_value(value: Any, indent: int = 0) -> list[str]:
                 lines.append(f"{pad}- {k} :")
                 lines.extend(_format_value(v, indent + 1))
             else:
-                lines.append(f"{pad}- {k} : {_format_scalar(v) if not isinstance(v, (dict, list)) else '(vide)'}")
+                lines.append(f"{pad}- {k} : {_format_scalar(v) if not isinstance(v, (dict, list)) else tr('ai.value.empty')}")
     elif isinstance(value, list):
         # On limite la longueur pour ne pas noyer le modèle (ex. grande table de contingence)
         for item in value[:25]:
@@ -116,21 +163,16 @@ def _format_value(value: Any, indent: int = 0) -> list[str]:
             else:
                 lines.append(f"{pad}- {_format_scalar(item)}")
         if len(value) > 25:
-            lines.append(f"{pad}- … ({len(value) - 25} éléments supplémentaires non affichés)")
+            lines.append(f"{pad}- {tr('ai.value.more', count=len(value) - 25)}")
     else:
         lines.append(f"{pad}{_format_scalar(value)}")
     return lines
 
 
 def build_user_message(analysis_type: str, context: dict) -> str:
-    label = _ANALYSIS_LABELS.get(analysis_type, analysis_type)
-    body = "\n".join(_format_value(context)) or "(aucune statistique fournie)"
-    return (
-        f"Type d'analyse : {label}.\n\n"
-        f"Statistiques déjà calculées par l'application :\n{body}\n\n"
-        "Rédige l'interprétation en respectant strictement les règles données dans le "
-        "message système (trois parties, chiffres fournis uniquement, ton prudent)."
-    )
+    label = _analysis_label(analysis_type)
+    body = "\n".join(_format_value(context)) or tr("ai.user_msg.no_stats")
+    return tr("ai.user_msg", label=label, body=body)
 
 
 # ==================================================================
@@ -149,7 +191,13 @@ _CACHE_MAX_ENTRIES = 500
 
 
 def _cache_key(analysis_type: str, context: dict) -> str:
-    raw = json.dumps({"type": analysis_type, "context": context}, sort_keys=True, default=str)
+    # La langue fait partie de la clé : le texte mis en cache est déjà rédigé
+    # dans une langue donnée, le resservir à l'autre langue serait un bug
+    # (piège « cache mémoïsé qui porte du texte traduit »).
+    raw = json.dumps(
+        {"type": analysis_type, "context": context, "lang": lang_get()},
+        sort_keys=True, default=str,
+    )
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
@@ -181,9 +229,9 @@ async def interpret(req: InterpretRequest):
 
     user_message = build_user_message(req.analysis_type, req.context)
     try:
-        text = await get_interpretation(SYSTEM_PROMPT, user_message)
+        text = await get_interpretation(_system_prompt(), user_message)
     except LLMConfigError as exc:
-        raise HTTPException(status_code=503, detail=f"Assistant IA non configuré : {exc}")
+        raise HTTPException(status_code=503, detail=tr("ai.not_configured", error=exc))
     except LLMRequestError as exc:
         raise HTTPException(status_code=502, detail=str(exc))
 
@@ -217,11 +265,11 @@ async def interpret_stream(req: InterpretRequest):
     async def _gen():
         collected: list[str] = []
         try:
-            async for delta in stream_interpretation(SYSTEM_PROMPT, user_message):
+            async for delta in stream_interpretation(_system_prompt(), user_message):
                 collected.append(delta)
                 yield f"data: {json.dumps({'delta': delta})}\n\n"
         except LLMConfigError as exc:
-            yield f"data: {json.dumps({'error': f'Assistant IA non configuré : {exc}'})}\n\n"
+            yield f"data: {json.dumps({'error': tr('ai.not_configured', error=str(exc))})}\n\n"
             yield "data: [DONE]\n\n"
             return
         except LLMRequestError as exc:
@@ -235,12 +283,7 @@ async def interpret_stream(req: InterpretRequest):
             # parfaitement valide mais VIDE : tout son budget de jetons est parti
             # dans sa chaîne de pensée. Sans cet évènement, la carte reste
             # blanche et le défaut passe pour un bug de l'application.
-            message_vide = (
-                "L'assistant n'a rien écrit : son budget de jetons a été consommé par "
-                "son raisonnement interne. Réessayez, ou réduisez le nombre de "
-                "statistiques transmises."
-            )
-            yield f"data: {json.dumps({'error': message_vide})}\n\n"
+            yield f"data: {json.dumps({'error': tr('ai.empty_response')})}\n\n"
             yield "data: [DONE]\n\n"
             return
 

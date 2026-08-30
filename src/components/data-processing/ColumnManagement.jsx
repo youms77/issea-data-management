@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { Edit3, Trash2, Check } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useData } from '../../context/DataContext.jsx'
 import { Alert, Button, Empty, Input, Label, Panel, PanelBody, PanelHeader, Select } from '../ui.jsx'
 import api from '../../lib/api.js'
 
 export default function ColumnManagement() {
+  const { t } = useTranslation('dataProcessing')
   const { loaded } = useData()
-  if (!loaded) return <Empty title="Aucun dataset" description="Importez d'abord un fichier." />
+  if (!loaded) return <Empty title={t('columns.empty')} description={t('columns.emptyBody')} />
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -17,6 +19,7 @@ export default function ColumnManagement() {
 }
 
 function RenamePanel() {
+  const { t } = useTranslation('dataProcessing')
   const { sessionId, columns, refresh } = useData()
   const [oldName, setOldName] = useState('')
   const [newName, setNewName] = useState('')
@@ -30,7 +33,7 @@ function RenamePanel() {
     try {
       await api.renameColumn(sessionId, oldName, newName.trim())
       await refresh()
-      setFeedback({ tone: 'success', msg: `« ${oldName} » → « ${newName} »` })
+      setFeedback({ tone: 'success', msg: t('columns.renamed', { oldName, newName }) })
       setOldName('')
       setNewName('')
     } catch (e) {
@@ -43,29 +46,29 @@ function RenamePanel() {
   return (
     <Panel>
       <PanelHeader aside={<Edit3 size={14} strokeWidth={1.5} />}>
-        Renommer une colonne
+        {t('columns.renameTitle')}
       </PanelHeader>
       <PanelBody>
         <div className="space-y-4">
           <div>
-            <Label>Colonne existante</Label>
+            <Label>{t('columns.existingColumn')}</Label>
             <Select value={oldName} onChange={(e) => setOldName(e.target.value)}>
-              <option value="">Choisir…</option>
+              <option value="">{t('columns.choose')}</option>
               {columns.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
             </Select>
           </div>
           <div>
-            <Label>Nouveau nom</Label>
+            <Label>{t('columns.newName')}</Label>
             <Input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="ex. revenu_mensuel"
+              placeholder={t('columns.newNamePlaceholder')}
             />
           </div>
           <Button onClick={submit} loading={busy} disabled={!oldName || !newName.trim()}>
-            Renommer
+            {t('columns.rename')}
           </Button>
           {feedback && <Alert tone={feedback.tone}>{feedback.msg}</Alert>}
         </div>
@@ -75,6 +78,7 @@ function RenamePanel() {
 }
 
 function DropPanel() {
+  const { t } = useTranslation('dataProcessing')
   const { sessionId, columns, refresh } = useData()
   const [selected, setSelected] = useState(new Set())
   const [busy, setBusy] = useState(false)
@@ -94,7 +98,7 @@ function DropPanel() {
     try {
       const r = await api.dropColumns(sessionId, Array.from(selected))
       await refresh()
-      setFeedback({ tone: 'success', msg: `${r.dropped.length} colonne(s) supprimée(s).` })
+      setFeedback({ tone: 'success', msg: t('columns.dropped', { count: r.dropped.length }) })
       setSelected(new Set())
       setConfirming(false)
     } catch (e) {
@@ -107,10 +111,10 @@ function DropPanel() {
   return (
     <Panel>
       <PanelHeader aside={<Trash2 size={14} strokeWidth={1.5} />}>
-        Supprimer des colonnes
+        {t('columns.dropTitle')}
       </PanelHeader>
       <PanelBody>
-        <Label>Colonnes à supprimer</Label>
+        <Label>{t('columns.columnsToDrop')}</Label>
         <div className="border border-app rounded-token max-h-56 overflow-y-auto bg-surface">
           {columns.map((c) => {
             const isOn = selected.has(c)
@@ -145,14 +149,14 @@ function DropPanel() {
             loading={busy}
             disabled={selected.size === 0}
           >
-            {confirming ? `Confirmer la suppression de ${selected.size}` : `Supprimer (${selected.size})`}
+            {confirming ? t('columns.confirmDrop', { count: selected.size }) : t('columns.drop', { count: selected.size })}
           </Button>
           {confirming && (
             <button
               className="text-[12px] fg-subtle hover:fg-default"
               onClick={() => setConfirming(false)}
             >
-              Annuler
+              {t('columns.cancel')}
             </button>
           )}
         </div>

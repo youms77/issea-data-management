@@ -15,6 +15,7 @@
    ========================================================================== */
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   BarChart3, GitCompare, Info, Snowflake, SlidersHorizontal, Trash2, Trophy,
 } from 'lucide-react'
@@ -26,16 +27,11 @@ import {
   Select, Skeleton, cn,
 } from '../ui.jsx'
 import { ChartTooltip, useRechartsTheme } from '../charts/RechartsTheme.jsx'
+import { presetLabel } from './TrainPanel.jsx'
 import { seriesColor } from '../../lib/seriesColors.js'
 import { useData } from '../../context/DataContext.jsx'
+import i18n from '../../i18n/index.js'
 import api from '../../lib/api.js'
-
-/* Trois règles de méthode, rappelées discrètement (principe UX 11). */
-const METHOD_RULES = [
-  "Modifiez une chose à la fois : c'est le seul moyen de savoir d'où vient un gain.",
-  "La comparaison se fait sur la validation. Le jeu de test ne sert qu'une fois, à la toute fin.",
-  "Un modèle simple bien réglé bat souvent un modèle complexe mal réglé.",
-]
 
 export default function ImprovePanel({
   runs = [],
@@ -47,6 +43,7 @@ export default function ImprovePanel({
   onRunsChanged,
   onGoToDiagnostics,
 }) {
+  const { t } = useTranslation('modeling')
   const { sessionId } = useData()
 
   const [checked, setChecked] = useState([])
@@ -121,7 +118,7 @@ export default function ImprovePanel({
       setComparison(await api.modeling.compare(sessionId, checked))
     } catch (e) {
       setComparison(null)
-      setError(e.message || 'La comparaison a échoué.')
+      setError(e.message || t('improve.compareFailed'))
     } finally {
       setComparing(false)
     }
@@ -137,7 +134,7 @@ export default function ImprovePanel({
       setComparison(null)
       await onRunsChanged?.()
     } catch (e) {
-      setError(e.message || 'La suppression a échoué.')
+      setError(e.message || t('improve.deleteFailed'))
     }
   }
 
@@ -145,8 +142,8 @@ export default function ImprovePanel({
     return (
       <Empty
         icon={GitCompare}
-        title="Aucun modèle à comparer"
-        description="Entraînez au moins un modèle à l'étape « Entraînement ». Chaque entraînement vient s'ajouter ici, avec son modèle de référence, et vous pourrez alors les mettre côte à côte."
+        title={t('improve.emptyTitle')}
+        description={t('improve.emptyDesc')}
       />
     )
   }
@@ -164,7 +161,7 @@ export default function ImprovePanel({
           aside={
             <div className="flex items-center gap-2">
               <span className="font-mono text-[11px] text-subtle">
-                {checked.length} sélectionné(s)
+                {t('improve.selectedCount', { count: checked.length })}
               </span>
               <Button
                 size="sm"
@@ -172,12 +169,12 @@ export default function ImprovePanel({
                 disabled={checked.length < 2 || comparing}
                 onClick={compare}
               >
-                <BarChart3 size={14} /> Comparer la sélection
+                <BarChart3 size={14} /> {t('improve.compareSelection')}
               </Button>
             </div>
           }
         >
-          Modèles entraînés
+          {t('improve.trainedModels')}
         </PanelHeader>
 
         <PanelBody className="p-0">
@@ -186,21 +183,21 @@ export default function ImprovePanel({
               <thead>
                 <tr className="text-left text-subtle border-b border-border">
                   <th className="py-2 px-3 w-9" />
-                  <th className="py-2 px-3 font-medium">Modèle</th>
-                  <th className="py-2 px-3 font-medium">Réglage</th>
-                  <th className="py-2 px-3 font-medium text-right">Blocs</th>
+                  <th className="py-2 px-3 font-medium">{t('improve.colModel')}</th>
+                  <th className="py-2 px-3 font-medium">{t('improve.colTuning')}</th>
+                  <th className="py-2 px-3 font-medium text-right">{t('improve.colFolds')}</th>
                   {metricKeys.map((key) => (
                     <th key={key} className="py-2 px-3 font-medium text-right whitespace-nowrap">
-                      {METRIC_SHORT[key] || key.toUpperCase()}
+                      {metricShort(key)}
                       <span className="block text-[10px] font-normal text-subtle">
-                        {HIGHER_IS_BETTER[key] ? 'plus haut = mieux' : 'plus bas = mieux'}
+                        {HIGHER_IS_BETTER[key] ? t('higherBetter') : t('lowerBetter')}
                       </span>
                     </th>
                   ))}
                   {icKeys.map((key) => (
                     <th key={key} className="py-2 px-3 font-medium text-right whitespace-nowrap">
                       {key.toUpperCase()}
-                      <span className="block text-[10px] font-normal text-subtle">plus bas = mieux</span>
+                      <span className="block text-[10px] font-normal text-subtle">{t('lowerBetter')}</span>
                     </th>
                   ))}
                   <th className="py-2 px-3 w-10" />
@@ -223,7 +220,7 @@ export default function ImprovePanel({
                         {selectable && (
                           <input
                             type="checkbox"
-                            aria-label={`Sélectionner ${row.label}`}
+                            aria-label={t('improve.selectAria', { label: row.label })}
                             checked={checked.includes(row.run_id)}
                             onChange={() => toggle(row.run_id)}
                             className="accent-[var(--accent)] cursor-pointer"
@@ -244,18 +241,18 @@ export default function ImprovePanel({
                           ) : (
                             <span className="text-fg font-medium">{row.label}</span>
                           )}
-                          {row.is_baseline && <Badge tone="neutral">référence</Badge>}
-                          {row.is_tuned && <Badge tone="info">réglé</Badge>}
+                          {row.is_baseline && <Badge tone="neutral">{t('improve.badgeReference')}</Badge>}
+                          {row.is_tuned && <Badge tone="info">{t('improve.badgeTuned')}</Badge>}
                           {row.is_frozen && (
                             <Badge tone="warning">
-                              <Snowflake size={11} className="inline -mt-px mr-0.5" />figé
+                              <Snowflake size={11} className="inline -mt-px mr-0.5" />{t('improve.badgeFrozen')}
                             </Badge>
                           )}
                         </div>
                       </td>
 
-                      <td className="py-2 px-3 text-muted font-mono text-[11.5px]">{row.preset || 'n. d.'}</td>
-                      <td className="py-2 px-3 text-right text-muted font-mono tabular-nums">{row.cv_folds ?? 'n. d.'}</td>
+                      <td className="py-2 px-3 text-muted font-mono text-[11.5px]">{presetLabel(row.preset) || t('na')}</td>
+                      <td className="py-2 px-3 text-right text-muted font-mono tabular-nums">{row.cv_folds ?? t('na')}</td>
 
                       {metricKeys.map((mk) => (
                         <MetricCell
@@ -280,7 +277,7 @@ export default function ImprovePanel({
                           <button
                             type="button"
                             onClick={() => setToDelete(row)}
-                            aria-label={`Supprimer ${row.label}`}
+                            aria-label={t('improve.deleteAria', { label: row.label })}
                             className="text-subtle hover:text-danger transition-colors duration-token p-1 rounded-token
                                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                           >
@@ -296,7 +293,7 @@ export default function ImprovePanel({
           </div>
 
           <div className="px-4 py-3 border-t border-border text-[12px] text-muted leading-relaxed">
-            {baselineNote || "Les valeurs sont des moyennes de validation croisée, suivies de l'écart-type entre blocs."}
+            {baselineNote || t('improve.tableFooterDefault')}
           </div>
         </PanelBody>
       </Panel>
@@ -323,18 +320,18 @@ export default function ImprovePanel({
       <Modal
         open={!!toDelete}
         onClose={() => setToDelete(null)}
-        title="Supprimer ce modèle ?"
+        title={t('improve.deleteTitle')}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setToDelete(null)}>Annuler</Button>
-            <Button variant="danger" onClick={confirmDelete}>Supprimer</Button>
+            <Button variant="ghost" onClick={() => setToDelete(null)}>{t('improve.cancel')}</Button>
+            <Button variant="danger" onClick={confirmDelete}>{t('improve.delete')}</Button>
           </>
         }
       >
         <p className="text-[13px] text-muted leading-relaxed">
-          « {toDelete?.label} » sera retiré de la liste des modèles entraînés de cette session.
-          {toDelete?.is_frozen && " Ce modèle a déjà été évalué sur le jeu de test : le supprimer efface aussi ce résultat."}
-          {' '}Cette action est définitive, mais vous pouvez réentraîner le même modèle à tout moment.
+          {t('improve.deleteBody', { label: toDelete?.label })}
+          {toDelete?.is_frozen && t('improve.deleteBodyFrozen')}
+          {t('improve.deleteBodyEnd')}
         </p>
       </Modal>
     </div>
@@ -346,7 +343,8 @@ export default function ImprovePanel({
 --------------------------------------------------------------------------- */
 
 function ComparisonView({ comparison, onEvaluateBest }) {
-  const t = useRechartsTheme()
+  const { t } = useTranslation('modeling')
+  const theme = useRechartsTheme()
   const { columns = [], rows = [], best = {}, warnings = [] } = comparison
 
   /* Le meilleur modèle non-référence, non figé : celui qu'on proposera d'évaluer. */
@@ -371,12 +369,12 @@ function ComparisonView({ comparison, onEvaluateBest }) {
         aside={
           champion && !champion.is_frozen && (
             <Button size="sm" variant="secondary" onClick={() => onEvaluateBest?.(champion.run_id)}>
-              <Snowflake size={14} /> Évaluer le meilleur sur le jeu de test
+              <Snowflake size={14} /> {t('improve.evaluateBest')}
             </Button>
           )
         }
       >
-        Comparaison de la sélection
+        {t('improve.comparisonTitle')}
       </PanelHeader>
 
       <PanelBody className="space-y-6">
@@ -388,7 +386,7 @@ function ComparisonView({ comparison, onEvaluateBest }) {
           {columns.map((col) => {
             const data = rows
               .map((row) => ({
-                name: shortLabel(row.label) + (row.is_baseline ? ' (réf.)' : ''),
+                name: shortLabel(row.label) + (row.is_baseline ? t('improve.refSuffix') : ''),
                 value: col.key in (row.information_criteria || {})
                   ? row.information_criteria[col.key]
                   : row.validation_metrics?.[col.key]?.mean,
@@ -402,25 +400,28 @@ function ComparisonView({ comparison, onEvaluateBest }) {
                 <div className="flex items-baseline justify-between gap-3 mb-1">
                   <h4 className="text-[13px] font-semibold text-fg">{col.label_fr}</h4>
                   <span className="text-[10.5px] text-subtle whitespace-nowrap">
-                    {col.higher_is_better ? 'plus haut = mieux' : 'plus bas = mieux'}
+                    {col.higher_is_better ? t('higherBetter') : t('lowerBetter')}
                   </span>
                 </div>
                 {best[col.key] && (
                   <p className="text-[11.5px] text-muted mb-3 flex items-center gap-1.5">
                     <Trophy size={12} className="text-accent shrink-0" />
-                    Meilleure valeur : {fmtNum(best[col.key].value)} ({best[col.key].label}
-                    {best[col.key].is_baseline ? ', la référence' : ''})
+                    {t('improve.bestValue', {
+                      value: fmtNum(best[col.key].value),
+                      label: best[col.key].label,
+                      ref: best[col.key].is_baseline ? t('improve.bestValueRef') : '',
+                    })}
                   </p>
                 )}
                 <div style={{ height: 200 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={data} margin={{ top: 4, right: 8, bottom: 4, left: 4 }}>
-                      <CartesianGrid stroke={t.grid.stroke} vertical={false} />
+                      <CartesianGrid stroke={theme.grid.stroke} vertical={false} />
                       <XAxis dataKey="name" interval={0} height={46} angle={-18} textAnchor="end"
-                             tick={{ ...t.xAxis.tick, fontSize: 10 }} axisLine={t.xAxis.axisLine} tickLine={false} />
-                      <YAxis tick={t.yAxis.tick} axisLine={false} tickLine={false} width={54}
+                             tick={{ ...theme.xAxis.tick, fontSize: 10 }} axisLine={theme.xAxis.axisLine} tickLine={false} />
+                      <YAxis tick={theme.yAxis.tick} axisLine={false} tickLine={false} width={54}
                              tickFormatter={(v) => fmtNum(v, 3)} />
-                      <Tooltip cursor={{ fill: t.cursorFill }}
+                      <Tooltip cursor={{ fill: theme.cursorFill }}
                                content={<ChartTooltip formatter={(v) => fmtNum(v)} />} />
                       <Bar dataKey="value" name={col.label_fr} radius={[3, 3, 0, 0]} isAnimationActive>
                         {data.map((d, i) => (
@@ -448,6 +449,7 @@ function ComparisonView({ comparison, onEvaluateBest }) {
 --------------------------------------------------------------------------- */
 
 function TuningCard({ models = [], onTuned }) {
+  const { t } = useTranslation('modeling')
   const { sessionId } = useData()
 
   const tunable = useMemo(
@@ -484,12 +486,10 @@ function TuningCard({ models = [], onTuned }) {
   if (tunable.length === 0) {
     return (
       <Panel>
-        <PanelHeader>Régler les hyperparamètres</PanelHeader>
+        <PanelHeader>{t('improve.tuning.title')}</PanelHeader>
         <PanelBody>
           <p className="text-[13px] text-muted leading-relaxed">
-            Aucun modèle de cette famille n'a d'hyperparamètre à régler par validation croisée.
-            Les modèles économétriques estiment leurs coefficients par maximum de vraisemblance :
-            il n'y a rien à optimiser, seulement à comparer.
+            {t('improve.tuning.noneTunable')}
           </p>
         </PanelBody>
       </Panel>
@@ -505,7 +505,7 @@ function TuningCard({ models = [], onTuned }) {
       setResult(res)
       await onTuned?.(res)
     } catch (e) {
-      setError(e.message || 'La recherche a échoué.')
+      setError(e.message || t('improve.tuning.searchFailed'))
     } finally {
       setRunning(false)
     }
@@ -515,21 +515,17 @@ function TuningCard({ models = [], onTuned }) {
     <Panel>
       <PanelHeader
         aside={
-          <InfoPopover ariaLabel="Pourquoi la recherche aléatoire ?">
+          <InfoPopover ariaLabel={t('improve.tuning.infoAria')}>
             <p className="mb-2">
-              La <strong>recherche aléatoire</strong> tire au sort des combinaisons dans l'espace des
-              réglages. Elle est recommandée : à budget de calcul égal, elle explore bien plus de
-              valeurs différentes pour chaque paramètre que la grille exhaustive, qui gaspille ses
-              essais sur des paramètres sans influence.
+              {t('improve.tuning.infoRandomPrefix')}<strong>{t('improve.tuning.infoRandomBold')}</strong>{t('improve.tuning.infoRandomSuffix')}
             </p>
             <p>
-              La <strong>recherche exhaustive</strong> teste toutes les combinaisons d'une grille.
-              Elle n'est raisonnable qu'avec un ou deux paramètres à faire varier.
+              {t('improve.tuning.infoGridPrefix')}<strong>{t('improve.tuning.infoGridBold')}</strong>{t('improve.tuning.infoGridSuffix')}
             </p>
           </InfoPopover>
         }
       >
-        Régler les hyperparamètres
+        {t('improve.tuning.title')}
       </PanelHeader>
 
       <PanelBody className="space-y-5">
@@ -537,22 +533,22 @@ function TuningCard({ models = [], onTuned }) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
-            <Label htmlFor="tune-model">Modèle à régler</Label>
+            <Label htmlFor="tune-model">{t('improve.tuning.modelLabel')}</Label>
             <Select id="tune-model" value={modelId} onChange={(e) => setModelId(e.target.value)}>
               {tunable.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
             </Select>
           </div>
 
           <div>
-            <Label htmlFor="tune-search" hint="L'aléatoire est recommandé">Type de recherche</Label>
+            <Label htmlFor="tune-search" hint={t('improve.tuning.searchHint')}>{t('improve.tuning.searchLabel')}</Label>
             <Select id="tune-search" value={search} onChange={(e) => setSearch(e.target.value)}>
-              <option value="random">Aléatoire (recommandé)</option>
-              <option value="grid">Exhaustive (grille)</option>
+              <option value="random">{t('improve.tuning.searchRandom')}</option>
+              <option value="grid">{t('improve.tuning.searchGrid')}</option>
             </Select>
           </div>
 
           <div>
-            <Label htmlFor="tune-iter">Nombre d'essais</Label>
+            <Label htmlFor="tune-iter">{t('improve.tuning.iterLabel')}</Label>
             <Select
               id="tune-iter"
               value={String(nIter)}
@@ -564,7 +560,7 @@ function TuningCard({ models = [], onTuned }) {
           </div>
 
           <div>
-            <Label htmlFor="tune-folds">Blocs de validation</Label>
+            <Label htmlFor="tune-folds">{t('improve.tuning.foldsLabel')}</Label>
             <Select id="tune-folds" value={String(cvFolds)} onChange={(e) => setCvFolds(Number(e.target.value))}>
               {[3, 4, 5, 8, 10].map((n) => <option key={n} value={n}>{n}</option>)}
             </Select>
@@ -574,20 +570,20 @@ function TuningCard({ models = [], onTuned }) {
         {estimate && (
           <Alert tone={estimate.available ? 'neutral' : 'warning'}>
             {estimate.message_fr}
-            {estimate.available && estimate.estimated_seconds ? (
-              <> Durée estimée : environ {formatDuration(estimate.estimated_seconds)}.</>
-            ) : null}
+            {estimate.available && estimate.estimated_seconds
+              ? t('improve.tuning.estimatedDuration', { duration: formatDuration(estimate.estimated_seconds) })
+              : null}
           </Alert>
         )}
 
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={launch} disabled={running || !estimate?.available}>
             <SlidersHorizontal size={15} />
-            {running ? 'Recherche en cours…' : 'Lancer la recherche'}
+            {running ? t('improve.tuning.running') : t('improve.tuning.launch')}
           </Button>
           {running && (
             <span className="text-[12px] text-muted">
-              Chaque combinaison est validée sur le jeu d'entraînement. Le jeu de test reste intact.
+              {t('improve.tuning.runningNote')}
             </span>
           )}
         </div>
@@ -599,7 +595,7 @@ function TuningCard({ models = [], onTuned }) {
             <Alert tone="success">{result.message_fr}</Alert>
 
             <div>
-              <h4 className="text-[13px] font-semibold text-fg mb-2">Réglages retenus</h4>
+              <h4 className="text-[13px] font-semibold text-fg mb-2">{t('improve.tuning.keptSettings')}</h4>
               <div className="flex flex-wrap gap-2">
                 {Object.entries(result.best_params).map(([k, v]) => (
                   <span key={k}
@@ -616,7 +612,7 @@ function TuningCard({ models = [], onTuned }) {
               className="text-[12.5px] text-accent hover:underline focus-visible:outline-none
                          focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded-token"
             >
-              {trialsOpen ? 'Masquer' : 'Afficher'} le détail des {result.trials.length} essais
+              {(trialsOpen ? t('improve.tuning.hide') : t('improve.tuning.show'))}{t('improve.tuning.trialsToggle', { count: result.trials.length })}
             </button>
 
             {trialsOpen && (
@@ -624,12 +620,12 @@ function TuningCard({ models = [], onTuned }) {
                 <table className="w-full text-[12.5px] border-collapse">
                   <thead className="sticky top-0 bg-surface-2">
                     <tr className="text-left text-subtle border-b border-border">
-                      <th className="py-1.5 px-3 font-medium">#</th>
-                      <th className="py-1.5 px-3 font-medium">Réglages essayés</th>
+                      <th className="py-1.5 px-3 font-medium">{t('improve.tuning.trialNum')}</th>
+                      <th className="py-1.5 px-3 font-medium">{t('improve.tuning.trialParams')}</th>
                       <th className="py-1.5 px-3 font-medium text-right">
                         {result.scoring_label_fr}
                       </th>
-                      <th className="py-1.5 px-3 font-medium text-right">Écart-type</th>
+                      <th className="py-1.5 px-3 font-medium text-right">{t('improve.tuning.trialStd')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -664,12 +660,14 @@ function TuningCard({ models = [], onTuned }) {
 --------------------------------------------------------------------------- */
 
 function MethodNote() {
+  const { t } = useTranslation('modeling')
+  const rules = t('improve.rules', { returnObjects: true })
   return (
     <div className="rounded-token-md border border-border bg-surface-2 px-4 py-3">
       <div className="flex items-start gap-2.5">
         <Info size={15} className="text-subtle shrink-0 mt-0.5" aria-hidden="true" />
         <ul className="space-y-1 text-[12.5px] text-muted leading-relaxed">
-          {METHOD_RULES.map((rule) => <li key={rule}>{rule}</li>)}
+          {(Array.isArray(rules) ? rules : []).map((rule) => <li key={rule}>{rule}</li>)}
         </ul>
       </div>
     </div>
@@ -678,7 +676,7 @@ function MethodNote() {
 
 function MetricCell({ metric, isBest, digits = 4 }) {
   if (!metric || metric.mean === null || metric.mean === undefined) {
-    return <td className="py-2 px-3 text-right font-mono text-subtle">n. d.</td>
+    return <td className="py-2 px-3 text-right font-mono text-subtle">{i18n.t('modeling:na')}</td>
   }
   return (
     <td className="py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap">
@@ -701,12 +699,8 @@ const HIGHER_IS_BETTER = {
   rmse: false, mae: false, brier: false, log_loss: false, deviance: false, pinball: false,
 }
 
-const METRIC_SHORT = {
-  rmse: 'RMSE', mae: 'MAE', r2: 'R²',
-  auc: 'AUC', auc_pr: 'AUC-PR', f1: 'F1', f1_macro: 'F1 macro',
-  balanced_accuracy: 'Bal. acc.', accuracy: 'Accuracy',
-  brier: 'Brier', log_loss: 'Log-loss', deviance: 'Déviance', pinball: 'Pinball',
-}
+const metricShort = (key) =>
+  i18n.t(`modeling:metricShort.${key}`, { defaultValue: (key || '').toUpperCase() })
 
 function isBest(value, best) {
   if (value === null || value === undefined || best === null || best === undefined) return false
@@ -714,9 +708,9 @@ function isBest(value, best) {
 }
 
 function fmtNum(v, digits = 4) {
-  if (v === null || v === undefined) return 'n. d.'
+  if (v === null || v === undefined) return i18n.t('modeling:na')
   const n = Number(v)
-  if (!Number.isFinite(n)) return 'n. d.'
+  if (!Number.isFinite(n)) return i18n.t('modeling:na')
   if (n === 0) return '0'
   if (Math.abs(n) >= 1000) return n.toFixed(0)
   // toPrecision garde les zéros de fin (0,5200) : on les retire sans toucher aux entiers.
@@ -731,8 +725,10 @@ function shortLabel(label = '') {
 
 function formatDuration(seconds) {
   const s = Number(seconds)
-  if (!Number.isFinite(s)) return 'quelques instants'
-  if (s < 60) return `${Math.max(1, Math.round(s))} secondes`
+  if (!Number.isFinite(s)) return i18n.t('modeling:improve.duration.instant')
+  if (s < 60) return i18n.t('modeling:improve.duration.seconds', { n: Math.max(1, Math.round(s)) })
   const minutes = Math.round(s / 60)
-  return minutes <= 1 ? 'une minute' : `${minutes} minutes`
+  return minutes <= 1
+    ? i18n.t('modeling:improve.duration.oneMinute')
+    : i18n.t('modeling:improve.duration.minutes', { n: minutes })
 }

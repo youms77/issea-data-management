@@ -1,0 +1,286 @@
+{
+  "page": {
+    "moduleEyebrow": "Module 02 · Univariate analysis",
+    "moduleTagline": "One variable at a time",
+    "heroTitlePrefix": "Before comparing,",
+    "heroTitleAccent": "describe",
+    "heroTitleSuffix": ".",
+    "heroSubtitle": "Four steps. For each selected variable, we produce the shape, statistics, and quality checks that determine what you can do with it next.",
+    "analysisError": "Error during analysis",
+    "steps": {
+      "select": { "eyebrow": "Step 01", "title": "Select your variables.", "subtitle": "A filterable list with a preview of type, uniqueness and missing values. Check what you want to inspect." },
+      "analysis": { "eyebrow": "Step 02", "title": "Variable-by-variable analysis.", "subtitle": "For each variable, a chart and a full statistical reading. Switch the chart type on the fly." },
+      "compare": { "eyebrow": "Step 03", "title": "Comparative view.", "subtitle": "All variables side by side, a quick reference before moving to bivariate." },
+      "export": { "eyebrow": "Step 04", "title": "Export.", "subtitle": "Take your analysis with you, or move on to bivariate analysis." }
+    },
+    "emptyAnalysisLoadedTitle": "Select variables, then run the analysis.",
+    "emptyAnalysisLoadedBody": "Results for each variable will appear here: chart on the left, statistics on the right.",
+    "emptyAnalysisNotLoadedTitle": "No dataset in session.",
+    "emptyAnalysisNotLoadedBody": "Go through the Processing module to load a file, then come back here.",
+    "emptyComparisonTitle": "Waiting for an analysis",
+    "emptyComparisonBody": "The comparison table will appear once the analysis has run."
+  },
+  "sidebar": {
+    "summary": "Summary",
+    "activeSession": "Active session",
+    "rows": "rows",
+    "cols": "cols.",
+    "noSession": "No session",
+    "noSessionBody": "Load a dataset in the Processing module first.",
+    "sections": {
+      "select": { "label": "Variables", "tip": "Choice · Type" },
+      "analysis": { "label": "Analysis", "tip": "Stats · Charts" },
+      "compare": { "label": "Comparison", "tip": "Cross summary" },
+      "export": { "label": "Export", "tip": "XLSX" }
+    }
+  },
+  "summary": {
+    "variablesAnalyzed": "Variables analyzed",
+    "quantitative": "Quantitative",
+    "categorical": "Categorical",
+    "text": "Text",
+    "chartsGenerated": "Charts generated"
+  },
+  "picker": {
+    "noDataset": "No dataset in session. Go through the Processing module to load one.",
+    "loadError": "Error loading variables",
+    "available": "Available",
+    "counts": "{{total}} variables · {{quant}} quant · {{qual}} categ · {{texte}} text",
+    "filterPlaceholder": "Filter by name…",
+    "filterAriaLabel": "Filter variables by name",
+    "all": "All",
+    "noMatch": "No variable matches the filter.",
+    "selectAll": "Select all ({{count}})",
+    "clear": "Clear",
+    "uniqueCount": "{{count}} unique",
+    "selectionTitle": "Selection",
+    "selectionEmpty": "Check one or more variables in the list above.",
+    "analyze": "Analyze",
+    "analyzeCount": "Analyze ({{count}})"
+  },
+  "comparator": {
+    "title": "Cross summary",
+    "variableCount": "{{count}} variables",
+    "columns": {
+      "variable": "Variable",
+      "type": "Type",
+      "n": "N",
+      "missingPct": "Miss. %",
+      "center": "Center",
+      "dispersion": "Dispersion",
+      "other": "Other"
+    },
+    "centerLabels": { "mean": "mean", "top": "top", "mode": "mode" },
+    "dispersionLabels": { "std": "σ", "avgLength": "avg. len.", "concentration": "conc." },
+    "skew": "skew",
+    "modalities": "cat."
+  },
+  "card": {
+    "statistics": "Statistics",
+    "graphTypeAriaLabel": "Chart type",
+    "changeChartError": "Error while changing the chart",
+    "n": "n = {{count}}",
+    "groups": {
+      "center": "Center",
+      "dispersion": "Dispersion",
+      "quantiles": "Quantiles",
+      "shape": "Shape",
+      "normality": "Normality",
+      "quality": "Quality",
+      "overview": "Overview",
+      "diversity": "Diversity",
+      "pareto80": "Pareto (80%)",
+      "textShape": "Text shape",
+      "topValues": "Most frequent values"
+    },
+    "rows": {
+      "mean": "Mean",
+      "median": "Median",
+      "mode": "Mode",
+      "std": "Std. deviation",
+      "variance": "Variance",
+      "range": "Range",
+      "cv": "CV",
+      "min": "Min",
+      "q1": "Q1",
+      "q3": "Q3",
+      "max": "Max",
+      "iqr": "IQR",
+      "skewness": "Skewness",
+      "kurtosis": "Kurtosis",
+      "shapiroP": "Shapiro p-value",
+      "missing": "Missing",
+      "outliersIqr": "Outliers (IQR)",
+      "uniqueModalities": "Unique categories",
+      "modeFrequency": "Mode frequency",
+      "entropy": "Entropy (Shannon)",
+      "gini": "Gini index",
+      "simpson": "Simpson index",
+      "concentration": "Concentration",
+      "paretoModalities": "Categories",
+      "filledValues": "Filled-in values",
+      "distinctModalities": "Distinct categories",
+      "uniqueValues": "Unique values",
+      "avgLength": "Average length",
+      "avgWordCount": "Words per value (avg.)"
+    },
+    "hints": {
+      "normalCompatible": "compatible with a normal distribution",
+      "normalRejected": "normality rejected",
+      "quasiSymmetric": "near-symmetric",
+      "rightSkew": "right skew",
+      "leftSkew": "left skew",
+      "nearNormal": "close to normal",
+      "heavyTails": "heavy tails",
+      "lightTails": "light tails",
+      "maxTheoretical": "theoretical max {{value}}",
+      "soPercentModalities": "i.e. {{pct}}% of categories",
+      "charSuffix": "chars"
+    }
+  },
+  "interpretation": {
+    "title": "Assistant interpretation",
+    "generatedAutomatically": "Automatically generated",
+    "copy": "Copy",
+    "copied": "Copied",
+    "idleBody": "Get a plain-language reading of the results above: trends, points of attention and leads. The numbers remain your reference: the assistant accompanies them, it does not replace them.",
+    "generate": "Generate the interpretation",
+    "unavailableBody": "Interpretation unavailable at the moment. The AI service is not configured or returned no text.",
+    "retry": "Retry",
+    "errorBody": "The interpretation could not be generated. Check your connection, then try again."
+  },
+  "export": {
+    "reportTitle": "Excel report",
+    "reportBody_one": "A summary sheet covering the analyzed variable, then one sheet per variable with percentiles (quantitative) or category counts (qualitative).",
+    "reportBody_other": "A summary sheet covering the {{count}} analyzed variables, then one sheet per variable with percentiles (quantitative) or category counts (qualitative).",
+    "download": "Download",
+    "error": "Error during export",
+    "nextStepTitle": "Next step",
+    "nextStepBody": "Explore relationships between variables.",
+    "goBivariate": "Bivariate analysis"
+  },
+  "charts": {
+    "typeMeta": {
+      "quantitative": { "label": "Quantitative", "short": "Quant." },
+      "qualitative": { "label": "Categorical", "short": "Categ." },
+      "texte": { "label": "Text", "short": "Text" }
+    },
+    "types": {
+      "histogram": "Histogram",
+      "density": "Density curve",
+      "ecdf": "Cumulative frequencies",
+      "boxplot": "Boxplot",
+      "violin": "Violin plot",
+      "qq_plot": "Q-Q plot (normality)",
+      "bar": "Horizontal bars",
+      "pareto": "Pareto chart",
+      "donut": "Donut",
+      "treemap": "Treemap",
+      "wordcloud": "Word cloud"
+    },
+    "axis": {
+      "value": "Value",
+      "count": "Count",
+      "density": "Density",
+      "cumulativeProportion": "Cumulative proportion",
+      "theoreticalQuantiles": "Theoretical quantiles (normal distribution)",
+      "observedQuantiles": "Observed quantiles",
+      "cumulativePercent": "Cumulative (%)"
+    },
+    "hover": {
+      "binRange": "from %{customdata[0]:.4g} to %{customdata[1]:.4g}<br>%{y} observations<extra></extra>",
+      "densityPoint": "value %{x:.4g}<br>density %{y:.3g}<extra></extra>",
+      "outlierValue": "outlier value: %{x:.4g}<extra></extra>",
+      "ecdfPoint": "%{y:.1%} of observations are ≤ %{x:.4g}<extra></extra>",
+      "qqCloud": "theoretical quantile %{x:.3f}<br>observed quantile %{y:.4g}<extra></extra>",
+      "categoryBar": "%{y}<br>%{x} observations (%{customdata}%)<extra></extra>",
+      "donut": "%{label}<br>%{value} observations (%{percent})<extra></extra>",
+      "paretoBar": "%{x}<br>%{y} observations (%{customdata[0]}%)<br>cumulative: %{customdata[1]}%<extra></extra>",
+      "paretoLine": "%{x}<br>cumulative: %{y:.1f}%<extra></extra>",
+      "treemap": "%{label}<br>%{value} observations (%{percentEntry})<extra></extra>",
+      "violinMedian": "median {{value}}<extra></extra>"
+    },
+    "marks": { "mean": "mean", "median": "median" },
+    "traceNames": { "outliers": "Outliers", "cumulativeFreq": "Cumulative frequencies", "count": "Count", "cumulative": "Cumulative" },
+    "eightyPercentLabel": "80%",
+    "ariaLabels": {
+      "histogram": "Distribution histogram",
+      "density": "Density curve",
+      "boxplot": "Boxplot",
+      "violin": "Violin plot",
+      "ecdf": "Cumulative frequency curve",
+      "qq_plot": "Q-Q plot, normality check",
+      "bar": "Category distribution",
+      "donut": "Donut distribution",
+      "pareto": "Pareto chart",
+      "treemap": "Proportional area distribution"
+    },
+    "wordCloudTooltip_one": "{{count}} occurrence · {{pct}}%",
+    "wordCloudTooltip_other": "{{count}} occurrences · {{pct}}%",
+    "meta": {
+      "histogram": {
+        "title": "Histogram",
+        "help": "The height of a bar is the number of observations falling in the interval. The number of classes follows Sturges' rule, applied server-side. The two vertical lines are the mean (dashed) and the median (dotted): their gap measures skewness. Mean clearly to the right of the median, the distribution trails toward large values, and the mean stops being a good summary.",
+        "footnote": "{{bins}} classes (Sturges' rule) · n = {{n}}."
+      },
+      "density": {
+        "title": "Density curve",
+        "help": "Same information as the histogram, without having to choose a number of classes: the curve smooths the distribution via kernel estimation. It is more faithful for comparing shapes, and especially for spotting a two-humped distribution, which a coarse binning can erase. In exchange it can overshoot a little beyond the values actually observed.",
+        "footnote": "Density estimated by Gaussian kernel · n = {{n}}."
+      },
+      "boxplot": {
+        "title": "Boxplot",
+        "help": "Five numbers: the center line is the median, the box runs from the first to the third quartile and thus contains the central half of observations, the whiskers extend to 1.5 times the interquartile range. Points beyond that are flagged as outliers under this rule, which doesn't mean they're wrong: an extreme value can be perfectly real and deserves checking rather than removal.",
+        "footnote_one": "Median {{median}} · Q1 {{q1}} · Q3 {{q3}} · interquartile range {{iqr}} · {{nOutliers}} value beyond the whiskers out of {{n}}.",
+        "footnote_other": "Median {{median}} · Q1 {{q1}} · Q3 {{q3}} · interquartile range {{iqr}} · {{nOutliers}} values beyond the whiskers out of {{n}}."
+      },
+      "violin": {
+        "title": "Violin plot",
+        "help": "The boxplot and density curve combined: the thickness gives the shape of the distribution, the dark bar in the center repeats the interquartile range and the light line the median. It's the only one of the three views that reveals a two-humped distribution while still giving the numeric landmarks.",
+        "footnote": "Median {{median}} · Q1 {{q1}} · Q3 {{q3}} · n = {{n}}."
+      },
+      "ecdf": {
+        "title": "Cumulative frequency curve",
+        "help": "The curve gives, for each value, the proportion of observations that are less than or equal to it. It answers a question neither the histogram nor the density curve address: those show WHERE values concentrate, this one HOW MANY fall below a threshold. You can read a quantile directly: start from the desired proportion on the vertical axis, meet the curve, come back down to the horizontal axis. The three markers drawn do this for the quartiles. The line is stepped because it genuinely is: each step is one observation. A tall isolated step signals a very frequent value; a long flat stretch, a range where nothing was observed.",
+        "footnote": "Q1 {{q1}} · median {{median}} · Q3 {{q3}} · range from {{min}} to {{max}} · n = {{n}}."
+      },
+      "pareto": {
+        "title": "Pareto chart",
+        "help": "The bars repeat the counts sorted from largest to smallest, the curve gives the cumulative percentage on the right-hand axis. The reading comes down to one question: how many categories are needed to cover most of the observations? Read it at the intersection of the curve and the 80% marker. A curve that climbs very fast means a few categories account for almost everything, and the rest can often be grouped; a curve close to the diagonal instead means a flat distribution, where no grouping is called for. Unlike the bar chart, no category is grouped under \"Other\" here: that would shift a mass all at once and distort the cumulative total.",
+        "footnote_one": "{{nFor80}} category out of {{nUnique}} ({{share}}%) covers 80% of the {{total}} observations{{truncated}}",
+        "footnote_other": "{{nFor80}} categories out of {{nUnique}} ({{share}}%) cover 80% of the {{total}} observations{{truncated}}",
+        "truncatedSuffix": " · first 60 categories shown.",
+        "notTruncatedSuffix": "."
+      },
+      "qq_plot": {
+        "title": "Q-Q plot",
+        "help": "Observed quantiles are plotted against those of a normal distribution. If the distribution is normal, the points follow the line. Curvature at both ends signals heavier tails than normal; curvature on one side only, skewness. Points in orange sit more than two standard deviations from the line. This chart complements the Shapiro test: on a large sample, that test rejects normality for a tiny gap, while the chart shows whether the gap actually matters.",
+        "footnote": "R² of the fit = {{r2}} · n = {{n}}. The closer to 1, the more the points follow the line."
+      },
+      "bar": {
+        "title": "Category distribution",
+        "help": "Categories are sorted by decreasing count and color intensity follows that rank. Beyond twenty categories, the rest are grouped under \"Other\" by the server, to keep the chart readable; the exact number of grouped categories is shown in its label.",
+        "footnote": "{{nUnique}} distinct categories · {{total}} observations."
+      },
+      "donut": {
+        "title": "Donut distribution",
+        "help": "The donut reads well up to five or six slices. Beyond that, the eye compares neighboring angles poorly and horizontal bars are noticeably more reliable. It stays useful when the message is \"one category dominates\" rather than \"here's the full ranking\".",
+        "footnote": "{{nUnique}} distinct categories · {{total}} observations."
+      },
+      "treemap": {
+        "title": "Proportional areas",
+        "help": "The area of each rectangle is proportional to the category's count. This is the view that best handles a large number of very unequal categories, where the donut becomes unreadable and bars require lots of scrolling.",
+        "footnote": "{{nUnique}} distinct categories · {{total}} observations."
+      },
+      "wordcloud": {
+        "title": "Word cloud",
+        "help": "The size of a word follows its frequency. This view serves variables that categorical charts can no longer represent: free text, or more than fifty distinct categories. It gives an overall impression, not a measurement: to compare two frequencies precisely, go back to bars.",
+        "footnote": "{{mode}} · {{shown}} words shown out of {{nUnique}} distinct.",
+        "modeTokens": "Words counted in free text",
+        "modeCategories": "Most frequent categories"
+      },
+      "default": { "title": "Chart" }
+    },
+    "donutWarning": "With {{count}} slices, the eye compares neighboring angles poorly. Horizontal bars will give a more reliable reading."
+  }
+}

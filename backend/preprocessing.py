@@ -27,6 +27,7 @@ from sklearn.preprocessing import (
 from sklearn.ensemble import IsolationForest
 from scipy.stats import boxcox
 from backend.constants import DEFAULTS
+from backend.i18n import tr
 
 
 # ==================================================================
@@ -59,7 +60,7 @@ def remove_duplicates(
 ) -> tuple[pd.DataFrame, int]:
     """Return (deduped_df, n_removed)."""
     if keep not in ("first", "last"):
-        raise ValueError("keep doit être 'first' ou 'last'")
+        raise ValueError(tr("dp.keep_invalid"))
     before = len(df)
     out = df.drop_duplicates(subset=subset, keep=keep).reset_index(drop=True)
     return out, before - len(out)
@@ -79,10 +80,10 @@ def detect_outliers(
 ) -> dict:
     """Detect outliers on a single numeric column. Returns mask + bounds + stats."""
     if column not in df.columns:
-        raise ValueError(f"Colonne '{column}' introuvable")
+        raise ValueError(tr("dp.column_not_found", name=column))
     s = df[column]
     if not pd.api.types.is_numeric_dtype(s):
-        raise ValueError(f"Colonne '{column}' non numérique")
+        raise ValueError(tr("dp.column_not_numeric", name=column))
 
     clean = s.dropna()
     n = len(clean)
@@ -120,7 +121,7 @@ def detect_outliers(
         bounds = None
         stats = {"contamination": float(contamination)}
     else:
-        raise ValueError(f"Méthode '{method}' non supportée")
+        raise ValueError(tr("dp.method_not_supported", method=method))
 
     indices = df.index[mask.fillna(False)].tolist()
     return {
@@ -143,7 +144,7 @@ def treat_outliers(
 ) -> tuple[pd.DataFrame, int]:
     """Apply a treatment strategy to outliers detected with detect_outliers result."""
     if strategy not in ("drop", "clip", "nan", "log", "boxcox"):
-        raise ValueError("strategy ∈ {drop, clip, nan, log, boxcox}")
+        raise ValueError(tr("dp.strategy_invalid"))
 
     if strategy in ("log", "boxcox"):
         out = df.copy()
@@ -152,10 +153,7 @@ def treat_outliers(
         n_valid = int(non_null.sum())
 
         if n_valid == 0:
-            raise ValueError(
-                f"La colonne « {column} » ne contient aucune valeur exploitable : "
-                "toutes les observations sont manquantes."
-            )
+            raise ValueError(tr("dp.outliers.no_usable_value", column=column))
 
         # Le calcul se fait toujours en float64 : la colonne d'origine peut être
         # entière, et une colonne entière refuse d'accueillir un résultat décimal.
@@ -164,28 +162,15 @@ def treat_outliers(
         if strategy == "log":
             if (values < 0).any():
                 n_neg = int((values < 0).sum())
-                raise ValueError(
-                    f"Transformation impossible : la colonne « {column} » contient "
-                    f"{n_neg} valeur(s) négative(s), alors que log(x + 1) exige des "
-                    "valeurs ≥ 0. Traitez d'abord ces valeurs (winsorisation ou "
-                    "remplacement par NaN), ou choisissez une autre stratégie."
-                )
+                raise ValueError(tr("dp.outliers.log_negative", column=column, count=n_neg))
             transformed = np.log1p(values)
 
         else:  # boxcox
             if (values <= 0).any():
                 n_bad = int((values <= 0).sum())
-                raise ValueError(
-                    f"Transformation impossible : la colonne « {column} » contient "
-                    f"{n_bad} valeur(s) négative(s) ou nulle(s), alors que Box-Cox exige "
-                    "des valeurs strictement positives (> 0). Utilisez la transformation "
-                    "logarithmique, qui accepte les zéros."
-                )
+                raise ValueError(tr("dp.outliers.boxcox_nonpositive", column=column, count=n_bad))
             if values.nunique() < 2:
-                raise ValueError(
-                    f"Transformation impossible : la colonne « {column} » est constante, "
-                    "Box-Cox ne peut pas estimer de paramètre sur une valeur unique."
-                )
+                raise ValueError(tr("dp.outliers.boxcox_constant", column=column))
             transformed, _lambda = boxcox(values)
 
         # On remplace la colonne entière plutôt que d'écrire dans les seules lignes
@@ -218,7 +203,7 @@ def treat_outliers(
         out = out.loc[~mask.fillna(False)].reset_index(drop=True)
     elif strategy == "clip":
         if detection["bounds"] is None:
-            raise ValueError("La winsorization nécessite des bornes (IQR ou Z-score)")
+            raise ValueError(tr("dp.outliers.clip_needs_bounds"))
         out[column] = out[column].clip(lower=detection["bounds"]["lower"],
                                        upper=detection["bounds"]["upper"])
     elif strategy == "nan":
@@ -250,17 +235,17 @@ def scale_columns(
     - in_place=False : create new columns named {col}_scaled
     """
     if method not in SCALER_BUILDERS:
-        raise ValueError(f"Méthode '{method}' non supportée")
+        raise ValueError(tr("dp.method_not_supported", method=method))
     if not columns:
-        raise ValueError("Aucune colonne sélectionnée")
+        raise ValueError(tr("dp.no_column_selected"))
 
     out = df.copy()
     bad = [c for c in columns if c not in out.columns]
     if bad:
-        raise ValueError(f"Colonnes introuvables: {bad}")
+        raise ValueError(tr("dp.columns_not_found", names=", ".join(bad)))
     non_num = [c for c in columns if not pd.api.types.is_numeric_dtype(out[c])]
     if non_num:
-        raise ValueError(f"Colonnes non numériques: {non_num}")
+        raise ValueError(tr("dp.columns_not_numeric", names=", ".join(non_num)))
 
     scaler = SCALER_BUILDERS[method]()
     # Handle NaN: scale on non-NaN rows only, keep NaN where they are.
@@ -312,14 +297,14 @@ def encode_columns(
     - ordinal  : user-defined order via ordinal_mapping {col: [v1, v2, ...]}
     """
     if method not in ("label", "onehot", "ordinal"):
-        raise ValueError(f"Méthode '{method}' non supportée")
+        raise ValueError(tr("dp.method_not_supported", method=method))
     if not columns:
-        raise ValueError("Aucune colonne sélectionnée")
+        raise ValueError(tr("dp.no_column_selected"))
 
     out = df.copy()
     bad = [c for c in columns if c not in out.columns]
     if bad:
-        raise ValueError(f"Colonnes introuvables: {bad}")
+        raise ValueError(tr("dp.columns_not_found", names=", ".join(bad)))
 
     encoded_map = {}
 
@@ -344,10 +329,7 @@ def encode_columns(
         for c in columns:
             card = out[c].nunique(dropna=True)
             if card > max_onehot_cardinality:
-                raise ValueError(
-                    f"Colonne '{c}' a {card} modalités (> {max_onehot_cardinality}). "
-                    f"One-Hot déconseillé : préférez Label ou un regroupement préalable."
-                )
+                raise ValueError(tr("dp.onehot_cardinality", column=c, card=card, max=max_onehot_cardinality))
             dummies = pd.get_dummies(out[c].astype(str), prefix=c, dtype=int, dummy_na=False)
             # Put back NaN rows as 0 across all new columns
             out = pd.concat([out, dummies], axis=1)
@@ -361,11 +343,11 @@ def encode_columns(
 
     elif method == "ordinal":
         if not ordinal_mapping:
-            raise ValueError("ordinal_mapping requis pour l'encodage ordinal")
+            raise ValueError(tr("dp.ordinal_mapping_required"))
         for c in columns:
             order = ordinal_mapping.get(c)
             if not order:
-                raise ValueError(f"Ordre manquant pour '{c}'")
+                raise ValueError(tr("dp.ordinal_order_missing", column=c))
             mapping = {str(v): i for i, v in enumerate(order)}
             series = out[c].astype(str).map(mapping)
             target = c if in_place else f"{c}_enc"
@@ -397,7 +379,7 @@ def convert_column_type(
     target ∈ {to_numeric, to_datetime, to_category, to_string, to_boolean}
     """
     if column not in df.columns:
-        raise ValueError(f"Colonne '{column}' introuvable")
+        raise ValueError(tr("dp.column_not_found", name=column))
 
     out = df.copy()
     before_dtype = str(out[column].dtype)
@@ -422,7 +404,7 @@ def convert_column_type(
             else (False if pd.notna(v) else np.nan)
         ).astype("boolean")
     else:
-        raise ValueError(f"Cible '{target}' non supportée")
+        raise ValueError(tr("dp.target_not_supported", target=target))
 
     nan_after = int(out[column].isna().sum())
     coerced = nan_after - nan_before

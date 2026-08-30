@@ -23,6 +23,9 @@ Aucune nouvelle dépendance.
 Ce module ne partage rien avec le parcours supervisé : pas de
 ``modeling_setup``, pas de séparation train/test. Une analyse de survie décrit
 et explique une cohorte observée, elle ne se juge pas sur un jeu réservé.
+
+Textes utilisateur (messages, verdicts, lectures) localisés à la lecture via
+``backend.i18n.tr`` — catalogue ``mdl.surv.*`` dans ``backend/locales/modeling.py``.
 """
 
 from __future__ import annotations
@@ -35,6 +38,7 @@ import pandas as pd
 from fastapi import HTTPException
 
 from backend import ml_utils
+from backend.i18n import tr
 from backend.session_store import get_value, set_value
 
 # Au-delà, la courbe est ré-échantillonnée : 400 points suffisent à la lire, et
@@ -62,8 +66,7 @@ def _prepare(session_id: str, duration: str, event: str, event_value=None,
     if missing:
         raise HTTPException(
             status_code=400,
-            detail="Variables absentes des données actuelles : " + ", ".join(missing)
-                   + ". Revoyez la sélection des variables.",
+            detail=tr("mdl.surv.err.missing_vars", names=", ".join(missing)),
         )
 
     out = pd.DataFrame(index=df.index)
@@ -83,24 +86,13 @@ def _prepare(session_id: str, duration: str, event: str, event_value=None,
     dropped = before - len(out)
 
     if len(out) < 10:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Trop peu d'observations exploitables ({len(out)}) : vérifiez que la durée est "
-                   "bien numérique et positive, et que l'indicateur d'événement est renseigné.",
-        )
+        raise HTTPException(status_code=400, detail=tr("mdl.surv.err.too_few_obs", n=len(out)))
     if int(out["_evenement"].sum()) == 0:
-        raise HTTPException(
-            status_code=400,
-            detail="Aucun événement observé dans ces données : toutes les observations sont censurées. "
-                   "Une courbe de survie ne peut alors rien estimer. Vérifiez la variable d'événement "
-                   "et la modalité qui la définit.",
-        )
+        raise HTTPException(status_code=400, detail=tr("mdl.surv.err.no_events"))
     if group and out["_groupe"].nunique() > MAX_GROUPS:
         raise HTTPException(
             status_code=400,
-            detail=f"La variable de groupe a {out['_groupe'].nunique()} modalités, au-delà de la limite "
-                   f"de {MAX_GROUPS}. Au-delà, les courbes se superposent et deviennent illisibles ; "
-                   "regroupez les modalités au Prétraitement.",
+            detail=tr("mdl.surv.err.too_many_groups", k=out["_groupe"].nunique(), max=MAX_GROUPS),
         )
     return out, dropped
 
@@ -118,18 +110,14 @@ def _coerce_event(series: pd.Series, event_value, name: str) -> pd.Series:
     if numeric.notna().any() and values <= {0.0, 1.0}:
         return numeric
 
-    raise HTTPException(
-        status_code=400,
-        detail=f"La variable « {name} » n'est pas un indicateur 0/1. Précisez quelle modalité "
-               "correspond à l'événement observé (par exemple « décès », « panne », « oui »).",
-    )
+    raise HTTPException(status_code=400, detail=tr("mdl.surv.err.not_binary_indicator", name=name))
 
 
 def event_options(session_id: str, event: str) -> dict:
     """Modalités possibles de la variable d'événement, pour le formulaire."""
     df = ml_utils.get_modeling_df(session_id)
     if event not in df.columns:
-        raise HTTPException(status_code=400, detail=f"La variable « {event} » n'existe pas dans les données.")
+        raise HTTPException(status_code=400, detail=tr("mdl.surv.err.event_var_absent", name=event))
     counts = df[event].astype(str).value_counts()
 
     # Attention au piège de l'ensemble vide : sur une variable « oui / non »,
@@ -146,12 +134,7 @@ def event_options(session_id: str, event: str) -> dict:
         "variable": event,
         "needs_choice": not auto,
         "modalities": [{"label": str(k), "count": int(v)} for k, v in counts.head(20).items()],
-        "message_fr": ("Cette variable est déjà un indicateur 0/1 : 1 signifie que l'événement a été "
-                       "observé, 0 que l'observation est censurée."
-                       if auto else
-                       "Indiquez la modalité qui signale que l'événement s'est produit. Toutes les "
-                       "autres seront traitées comme des observations censurées, c'est-à-dire encore "
-                       "en cours de suivi à la fin de l'observation."),
+        "message_fr": tr("mdl.surv.event.auto") if auto else tr("mdl.surv.event.needs_choice"),
     }
 
 
@@ -171,7 +154,7 @@ def kaplan_meier(session_id: str, duration: str, event: str, event_value=None,
         for name, sub in data.groupby("_groupe", sort=True):
             curves.append(_km_curve(SurvfuncRight, sub, str(name), z))
     else:
-        curves.append(_km_curve(SurvfuncRight, data, "Ensemble", z))
+        curves.append(_km_curve(SurvfuncRight, data, tr("mdl.surv.km.group_all"), z))
 
     n_events = int(data["_evenement"].sum())
     n_censored = int(len(data) - n_events)
@@ -192,13 +175,7 @@ def kaplan_meier(session_id: str, duration: str, event: str, event_value=None,
         "curves": curves,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "message_fr": _km_message(len(data), n_events, n_censored, curves, group),
-        "note_fr": (
-            "La courbe descend d'une marche à chaque événement observé ; les petits repères "
-            "signalent les observations censurées, encore en cours de suivi au moment où on les "
-            "perd de vue. Plus on va vers la droite, moins il reste de sujets à risque : la fin de "
-            "la courbe repose sur peu de monde et son intervalle de confiance s'élargit. Ne "
-            "commentez jamais la queue d'une courbe sans regarder le nombre de sujets restants."
-        ),
+        "note_fr": tr("mdl.surv.km.note"),
     }
 
     if group and len(curves) > 1:
@@ -251,11 +228,9 @@ def _km_curve(SurvfuncRight, sub: pd.DataFrame, name: str, z: float) -> dict:
         "risk_table": _risk_table(times, n_risk, n_events, float(len(sub))),
         "censoring_marks": _censoring_marks(sub, times, prob),
         "median_note_fr": (
-            f"Médiane de survie : {median:.4g}. La moitié des sujets a connu l'événement avant cette durée."
+            tr("mdl.surv.km.median_reached", value=f"{median:.4g}")
             if median is not None else
-            "La médiane de survie n'est pas atteinte : à la fin du suivi, plus de la moitié des sujets "
-            "n'avait pas encore connu l'événement. Ce n'est pas une lacune du calcul, c'est une "
-            "information sur la durée d'observation."
+            tr("mdl.surv.km.median_not_reached")
         ),
     }
 
@@ -318,21 +293,16 @@ def _thin(n: int, cap: int) -> np.ndarray:
 
 def _km_message(n: int, n_events: int, n_censored: int, curves: list[dict], group: str | None) -> str:
     share = 100.0 * n_censored / max(n, 1)
-    parts = [f"{n} observations, {n_events} événement(s) observé(s) et {n_censored} observation(s) "
-             f"censurée(s) ({share:.1f} %)."]
+    parts = [tr("mdl.surv.km.msg.head", n=n, n_events=n_events, n_censored=n_censored, share=share)]
     if share > 70:
-        parts.append("La censure est très forte : l'essentiel de la courbe repose sur peu d'événements, "
-                     "et les estimations tardives sont fragiles.")
+        parts.append(tr("mdl.surv.km.msg.censoring_high"))
     elif share < 5:
-        parts.append("La censure est faible : presque tous les sujets ont connu l'événement pendant "
-                     "le suivi.")
+        parts.append(tr("mdl.surv.km.msg.censoring_low"))
     unreached = [c["name"] for c in curves if c["median_survival"] is None]
     if unreached:
-        parts.append("Médiane non atteinte pour : " + ", ".join(unreached)
-                     + ". Le suivi s'est arrêté avant que la moitié des sujets ait connu l'événement.")
+        parts.append(tr("mdl.surv.km.msg.median_unreached", names=", ".join(unreached)))
     if group:
-        parts.append("Les écarts entre courbes se jugent avec le test du log-rank, pas à l'œil : "
-                     "deux courbes qui se croisent peuvent parfaitement ne pas différer.")
+        parts.append(tr("mdl.surv.km.msg.group_hint"))
     return " ".join(parts)
 
 
@@ -345,13 +315,11 @@ def logrank(session_id: str, duration: str, event: str, event_value=None,
     from statsmodels.duration.survfunc import survdiff
 
     if not group:
-        raise HTTPException(status_code=400,
-                            detail="Le test du log-rank compare des groupes : choisissez une variable de groupe.")
+        raise HTTPException(status_code=400, detail=tr("mdl.surv.logrank.err.needs_group"))
     data = _data if _data is not None else _prepare(session_id, duration, event, event_value, group)[0]
     groups = sorted(data["_groupe"].unique())
     if len(groups) < 2:
-        raise HTTPException(status_code=400,
-                            detail="La variable de groupe ne compte qu'une seule modalité : il n'y a rien à comparer.")
+        raise HTTPException(status_code=400, detail=tr("mdl.surv.logrank.err.single_group"))
 
     chisq, p_value = survdiff(data["_duree"].values, data["_evenement"].values, data["_groupe"].values)
     ddl = len(groups) - 1
@@ -379,17 +347,11 @@ def logrank(session_id: str, duration: str, event: str, event_value=None,
         "groups": [str(g) for g in groups],
         "pairwise": pairwise,
         "verdict_fr": (
-            f"Test du log-rank : khi-deux = {chisq:.3f}, {ddl} degré(s) de liberté, p = {p_value:.4g}. "
-            + ("Les courbes de survie diffèrent significativement entre groupes : la durée avant "
-               "l'événement dépend du groupe."
-               if p_value <= 0.05 else
-               "Rien ne permet de conclure à une différence entre les courbes. Cela ne prouve pas "
-               "qu'elles sont identiques : avec peu d'événements, le test manque de puissance.")
+            tr("mdl.surv.logrank.verdict.head", chisq=float(chisq), ddl=ddl, p=float(p_value))
+            + (tr("mdl.surv.logrank.verdict.diff") if p_value <= 0.05
+               else tr("mdl.surv.logrank.verdict.nodiff"))
         ),
-        "note_fr": ("Le log-rank compare les courbes sur TOUTE leur longueur, en pondérant chaque "
-                    "instant par le nombre de sujets encore à risque. Il perd sa pertinence quand "
-                    "les courbes se croisent : l'avance prise par un groupe au début compense alors "
-                    "son retard ensuite, et le test ne voit rien."),
+        "note_fr": tr("mdl.surv.logrank.note"),
     }
 
 
@@ -416,14 +378,12 @@ def cox_model(session_id: str, duration: str, event: str, covariates: list[str],
     from statsmodels.duration.hazard_regression import PHReg
 
     if not covariates:
-        raise HTTPException(status_code=400,
-                            detail="Choisissez au moins une variable explicative pour le modèle de Cox.")
+        raise HTTPException(status_code=400, detail=tr("mdl.surv.cox.err.no_covariates"))
 
     data, dropped = _prepare(session_id, duration, event, event_value, None, covariates)
     data = data.dropna(subset=covariates)
     if len(data) < 20:
-        raise HTTPException(status_code=400,
-                            detail="Trop peu d'observations complètes pour ajuster un modèle de Cox.")
+        raise HTTPException(status_code=400, detail=tr("mdl.surv.cox.err.too_few_obs"))
 
     n_events = int(data["_evenement"].sum())
     # Règle d'usage largement documentée : environ 10 événements par variable
@@ -431,8 +391,7 @@ def cox_model(session_id: str, duration: str, event: str, covariates: list[str],
     design = pd.get_dummies(data[covariates], drop_first=True, dtype=float)
     design = design.loc[:, design.std() > 0]
     if design.shape[1] == 0:
-        raise HTTPException(status_code=400,
-                            detail="Toutes les variables explicatives retenues sont constantes : rien à estimer.")
+        raise HTTPException(status_code=400, detail=tr("mdl.surv.cox.err.constant_covariates"))
 
     try:
         res = PHReg(data["_duree"].values, design.values,
@@ -440,9 +399,7 @@ def cox_model(session_id: str, duration: str, event: str, covariates: list[str],
     except Exception as exc:
         raise HTTPException(
             status_code=400,
-            detail=f"L'ajustement du modèle de Cox a échoué ({type(exc).__name__}). Vérifiez les "
-                   "variables retenues : une variable qui prédit parfaitement l'événement, ou deux "
-                   "variables redondantes, empêchent l'estimation.",
+            detail=tr("mdl.surv.cox.err.fit_failed", error=type(exc).__name__),
         )
 
     z = float(abs(_norm_ppf((1 + confidence) / 2)))
@@ -475,14 +432,10 @@ def cox_model(session_id: str, duration: str, event: str, covariates: list[str],
     events_per_var = n_events / max(len(names), 1)
     warnings = []
     if events_per_var < 10:
-        warnings.append(
-            f"{n_events} événement(s) pour {len(names)} coefficient(s) estimé(s), soit "
-            f"{events_per_var:.1f} par coefficient. En dessous d'une dizaine, les coefficients sont "
-            "instables et leurs intervalles trompeusement étroits. Retirez des variables ou "
-            "interprétez avec beaucoup de prudence."
-        )
+        warnings.append(tr("mdl.surv.cox.warn.events_per_var",
+                           n_events=n_events, n_vars=len(names), ratio=events_per_var))
     if dropped:
-        warnings.append(f"{dropped} observation(s) écartée(s) faute de durée ou d'événement exploitable.")
+        warnings.append(tr("mdl.surv.cox.warn.dropped", n=dropped))
 
     result = {
         "run_id": str(uuid.uuid4()),
@@ -500,18 +453,11 @@ def cox_model(session_id: str, duration: str, event: str, covariates: list[str],
         "baseline_survival": baseline,
         "warnings": warnings,
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "message_fr": (
-            f"Modèle de Cox ajusté sur {len(data)} observations et {n_events} événement(s). "
-            "Un rapport de risque supérieur à 1 signale un risque instantané plus élevé, donc un "
-            "événement qui survient plus tôt ; inférieur à 1, l'inverse. Le modèle ne suppose "
-            "aucune forme particulière pour le risque de base : il ne suppose que sa "
-            "PROPORTIONNALITÉ entre individus, hypothèse contrôlée ci-dessous."
-        ),
+        "message_fr": tr("mdl.surv.cox.message", n=len(data), n_events=n_events),
         "concordance_note_fr": (
-            f"Concordance = {concordance:.3f}. C'est la part des paires d'individus dont le modèle "
-            "classe correctement l'ordre de survenue. 0,5 correspond au hasard ; au-delà de 0,7, "
-            "le modèle ordonne utilement les risques."
-        ) if concordance is not None else None,
+            tr("mdl.surv.cox.concordance_note", value=concordance)
+            if concordance is not None else None
+        ),
     }
     set_value(session_id, "survival_cox_result", result)
     return result
@@ -519,14 +465,12 @@ def cox_model(session_id: str, duration: str, event: str, covariates: list[str],
 
 def _hr_reading(name: str, hr: float, p_value: float, is_indicator: bool = False) -> str:
     if p_value > 0.05:
-        return (f"Rapport de risque estimé à {hr:.3g}, sans différence statistiquement établie "
-                "(p > 0,05) : cette variable n'a pas d'effet démontré ici.")
-    quand = ("pour cette modalité, comparée à la modalité de référence" if is_indicator
-             else "pour une unité de plus")
+        return tr("mdl.surv.cox.hr.not_significant", hr=hr)
+    when = (tr("mdl.surv.cox.hr.for_modality") if is_indicator
+            else tr("mdl.surv.cox.hr.per_unit"))
     if hr > 1:
-        return (f"Risque multiplié par {hr:.3g} {quand} : l'événement survient plus tôt.")
-    return (f"Risque multiplié par {hr:.3g} {quand}, soit une baisse de {100 * (1 - hr):.0f} % : "
-            "l'événement survient plus tard.")
+        return tr("mdl.surv.cox.hr.increase", hr=hr, when=when)
+    return tr("mdl.surv.cox.hr.decrease", hr=hr, when=when, drop=100 * (1 - hr))
 
 
 def _proportional_hazards_check(res, times: np.ndarray, status: np.ndarray, names: list[str]) -> dict:
@@ -547,8 +491,7 @@ def _proportional_hazards_check(res, times: np.ndarray, status: np.ndarray, name
         resid = np.asarray(res.schoenfeld_residuals, dtype=float)
         cov = np.asarray(res.cov_params(), dtype=float)
     except Exception:
-        return {"available": False,
-                "message_fr": "Le contrôle des risques proportionnels n'a pas pu être calculé sur ce modèle."}
+        return {"available": False, "message_fr": tr("mdl.surv.ph.err.not_computable")}
 
     from scipy import stats
 
@@ -558,8 +501,7 @@ def _proportional_hazards_check(res, times: np.ndarray, status: np.ndarray, name
     raw = resid[keep]                    # une ligne par événement, en ordre de données
     event_times = np.asarray(times, dtype=float)[np.asarray(status, dtype=float) == 1]
     if len(raw) != len(event_times) or len(raw) < 10:
-        return {"available": False,
-                "message_fr": "Trop peu d'événements pour contrôler l'hypothèse des risques proportionnels."}
+        return {"available": False, "message_fr": tr("mdl.surv.ph.err.too_few_events")}
 
     d = float(len(raw))
     # Transformation du temps : le RANG des temps d'événement. Moins sensible
@@ -568,8 +510,7 @@ def _proportional_hazards_check(res, times: np.ndarray, status: np.ndarray, name
     g = g - g.mean()
     sum_g2 = float(np.sum(g ** 2))
     if sum_g2 <= 0:
-        return {"available": False,
-                "message_fr": "Tous les événements surviennent au même instant : le contrôle est sans objet."}
+        return {"available": False, "message_fr": tr("mdl.surv.ph.err.same_instant")}
 
     # Résidus mis à l'échelle : leur moyenne estime l'effet au temps considéré.
     scaled = raw @ cov * d + np.asarray(res.params, dtype=float)
@@ -599,8 +540,7 @@ def _proportional_hazards_check(res, times: np.ndarray, status: np.ndarray, name
         })
 
     if not rows:
-        return {"available": False,
-                "message_fr": "Trop peu d'événements pour contrôler l'hypothèse des risques proportionnels."}
+        return {"available": False, "message_fr": tr("mdl.surv.ph.err.too_few_events")}
 
     bad = [r["variable"] for r in rows if r["p_value"] is not None and r["p_value"] <= 0.05]
     return {
@@ -608,20 +548,9 @@ def _proportional_hazards_check(res, times: np.ndarray, status: np.ndarray, name
         "per_variable": rows,
         "status": "warning" if bad else "ok",
         "message_fr": (
-            "Hypothèse des risques proportionnels mise en doute pour : " + ", ".join(bad)
-            + ". L'effet de ces variables change au cours du temps, et le rapport de risque unique "
-              "affiché en fait une moyenne trompeuse. Deux issues honnêtes : stratifier l'analyse "
-              "sur ces variables, ou présenter des courbes de Kaplan-Meier séparées plutôt qu'un "
-              "coefficient de Cox."
-            if bad else
-            "Aucune variable ne montre de tendance temporelle dans ses résidus : l'hypothèse des "
-            "risques proportionnels tient à peu près, les rapports de risque sont interprétables "
-            "tels quels."
+            tr("mdl.surv.ph.doubt", names=", ".join(bad)) if bad else tr("mdl.surv.ph.ok")
         ),
-        "note_fr": ("Test de Grambsch-Therneau : les résidus de Schoenfeld, remis à l'échelle, sont "
-                    "confrontés au rang des temps d'événement. Une corrélation positive signale un "
-                    "effet qui se renforce avec le temps, négative un effet qui s'estompe. Le seuil "
-                    "de 5 % s'applique variable par variable."),
+        "note_fr": tr("mdl.surv.ph.note"),
     }
 
 

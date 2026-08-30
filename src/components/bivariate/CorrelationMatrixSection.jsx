@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Loader2, Play } from 'lucide-react'
 import { Alert, Button, Panel, PanelBody, PanelHeader, Pill, Select } from '../ui.jsx'
 import ChartFrame from '../charts/ChartFrame.jsx'
@@ -6,13 +7,8 @@ import { CorrelationMatrix, correlationFootnote } from '../charts/bivariate/inde
 import { useData } from '../../context/DataContext.jsx'
 import api from '../../lib/api.js'
 
-const METHOD_HINT = {
-  pearson:  'Linéaire : sensible aux outliers, suppose une relation linéaire.',
-  spearman: 'Rangs : robuste, capte toute relation monotone (linéaire ou non).',
-  kendall:  'Rangs : concordances et discordances. Plus stable sur petits échantillons.',
-}
-
 export default function CorrelationMatrixSection() {
+  const { t } = useTranslation('bivariate')
   const { sessionId, loaded } = useData()
   const [variables, setVariables] = useState([])
   const [selected, setSelected] = useState([])
@@ -39,7 +35,7 @@ export default function CorrelationMatrixSection() {
         setSelected(quants.slice(0, 12).map((v) => v.name))
       })
       .catch((e) => {
-        if (!cancelled) setError(e.message || 'Erreur de chargement des variables')
+        if (!cancelled) setError(e.message || t('correlationMatrix.loadError'))
       })
       .finally(() => {
         if (!cancelled) setLoadingVars(false)
@@ -61,7 +57,7 @@ export default function CorrelationMatrixSection() {
       const res = await api.bivariateCorrelationMatrix(sessionId, selected, method)
       setMatrix(res)
     } catch (e) {
-      setError(e.message || 'Erreur lors du calcul')
+      setError(e.message || t('correlationMatrix.computeError'))
     } finally {
       setComputing(false)
     }
@@ -78,21 +74,19 @@ export default function CorrelationMatrixSection() {
   if (!loaded) {
     return (
       <Alert tone="neutral">
-        Chargez d'abord un dataset dans le module Traitement.
+        {t('correlationMatrix.noDataset')}
       </Alert>
     )
   }
 
   if (loadingVars) {
-    return <div className="py-8 text-center eyebrow">Chargement…</div>
+    return <div className="py-8 text-center eyebrow">{t('correlationMatrix.loading')}</div>
   }
 
   if (variables.length < 2) {
     return (
       <Alert tone="neutral">
-        Au moins deux variables quantitatives sont nécessaires pour calculer une matrice
-        de corrélation. {variables.length === 0 ? 'Aucune' : 'Une seule'} disponible
-        dans ce dataset.
+        {t(variables.length === 0 ? 'correlationMatrix.notEnoughVariables_none' : 'correlationMatrix.notEnoughVariables_one')}
       </Alert>
     )
   }
@@ -105,31 +99,31 @@ export default function CorrelationMatrixSection() {
       {computing || matrix ? (
         <>
           <ChartFrame
-            title="Matrice de corrélation globale"
-            subtitle={matrix ? `${matrix.method} · ${matrix.n_variables} variables` : 'Calcul en cours'}
-            help="Chaque case donne le coefficient de corrélation entre deux variables. Le bleu marque une variation de même sens, le rouge une variation opposée, et plus la couleur est pâle, plus le lien est faible. Seul le triangle inférieur est affiché, la matrice étant symétrique. Deux avertissements de lecture : une corrélation proche de zéro n'exclut pas un lien non linéaire, que ce coefficient ne sait pas voir, et une corrélation forte ne dit rien du sens de causalité. Repères d'usage : au-delà de 0,7 en valeur absolue le lien est fort, au-delà de 0,5 modéré, au-delà de 0,3 faible."
-            footnote={matrix ? correlationFootnote(matrix) : null}
+            title={t('correlationMatrix.matrixTitle')}
+            subtitle={matrix ? t('correlationMatrix.matrixSubtitle', { method: matrix.method, count: matrix.n_variables }) : t('correlationMatrix.matrixSubtitleComputing')}
+            help={t('correlationMatrix.matrixHelp')}
+            footnote={matrix ? correlationFootnote(matrix, t) : null}
             state={computing ? 'loading' : 'ready'}
             height="auto"
             fileName="matrice-correlation"
           >
             {matrix && (
-              <CorrelationMatrix matrix={matrix.matrix} labels={matrix.labels} method={matrix.method} />
+              <CorrelationMatrix matrix={matrix.matrix} labels={matrix.labels} method={matrix.method} t={t} />
             )}
           </ChartFrame>
 
           {matrix && (matrix.strong_correlations?.length > 0 || matrix.weak_correlations?.length > 0) && (
             <Panel>
-              <PanelHeader>Paires marquantes</PanelHeader>
+              <PanelHeader>{t('correlationMatrix.rankedPairsTitle')}</PanelHeader>
               <PanelBody className="!p-0">
-                <RankedPairs strong={matrix.strong_correlations} weak={matrix.weak_correlations} />
+                <RankedPairs strong={matrix.strong_correlations} weak={matrix.weak_correlations} t={t} />
               </PanelBody>
             </Panel>
           )}
         </>
       ) : (
         <div className="border border-dashed border-border rounded-token-md py-16 text-center">
-          <p className="text-muted text-sm">La matrice de corrélation apparaîtra ici.</p>
+          <p className="text-muted text-sm">{t('correlationMatrix.placeholderText')}</p>
         </div>
       )}
 
@@ -138,31 +132,31 @@ export default function CorrelationMatrixSection() {
         <PanelHeader
           aside={
             <span className="font-mono">
-              {selected.length}/{variables.length} variables
+              {t('correlationMatrix.aside', { selected: selected.length, total: variables.length })}
             </span>
           }
         >
-          Affiner : choisir les variables et la méthode
+          {t('correlationMatrix.refineTitle')}
         </PanelHeader>
         <PanelBody className="space-y-5">
           {/* Method selector */}
           <div className="flex flex-col md:flex-row gap-4">
             <div className="md:w-64">
-              <div className="eyebrow mb-2">Méthode</div>
+              <div className="eyebrow mb-2">{t('correlationMatrix.methodLabel')}</div>
               <Select value={method} onChange={(e) => setMethod(e.target.value)}>
-                <option value="pearson">Pearson (linéaire)</option>
-                <option value="spearman">Spearman (rangs)</option>
-                <option value="kendall">Kendall (concordances)</option>
+                <option value="pearson">{t('correlationMatrix.methodOptions.pearson')}</option>
+                <option value="spearman">{t('correlationMatrix.methodOptions.spearman')}</option>
+                <option value="kendall">{t('correlationMatrix.methodOptions.kendall')}</option>
               </Select>
             </div>
             <p className="flex-1 text-[12px] text-muted leading-relaxed pt-6">
-              {METHOD_HINT[method]}
+              {t(`correlationMatrix.methodHint.${method}`)}
             </p>
           </div>
 
           {/* Variable chips */}
           <div>
-            <div className="eyebrow mb-2">Variables quantitatives</div>
+            <div className="eyebrow mb-2">{t('correlationMatrix.variablesLabel')}</div>
             <div className="flex flex-wrap gap-1.5">
               {variables.map((v) => {
                 const on = selected.includes(v.name)
@@ -184,11 +178,11 @@ export default function CorrelationMatrixSection() {
             <div className="mt-3 flex items-center gap-4 text-[12px] text-muted">
               <button onClick={() => setSelected(variables.map((v) => v.name))}
                       className="hover:text-fg transition-colors duration-token">
-                Tout sélectionner ({variables.length})
+                {t('correlationMatrix.selectAll', { count: variables.length })}
               </button>
               {selected.length > 0 && (
                 <button onClick={() => setSelected([])} className="hover:text-fg transition-colors duration-token">
-                  Effacer
+                  {t('correlationMatrix.clear')}
                 </button>
               )}
             </div>
@@ -203,7 +197,7 @@ export default function CorrelationMatrixSection() {
               disabled={selected.length < 2}
               onClick={compute}
             >
-              Calculer la matrice
+              {t('correlationMatrix.computeButton')}
             </Button>
           </div>
         </PanelBody>
@@ -212,7 +206,7 @@ export default function CorrelationMatrixSection() {
   )
 }
 
-function RankedPairs({ strong = [], weak = [] }) {
+function RankedPairs({ strong = [], weak = [], t }) {
   const rows = [
     ...strong.map((p) => ({ ...p, kind: 'strong' })),
     ...weak.map((p) => ({ ...p, kind: 'weak' })),
@@ -220,7 +214,7 @@ function RankedPairs({ strong = [], weak = [] }) {
   if (!rows.length) {
     return (
       <div className="px-6 py-8 text-center text-muted text-sm">
-        Aucune paire au-dessus de |r| ≥ 0.7 ni en-dessous de |r| ≤ 0.3.
+        {t('correlationMatrix.rankedPairsEmpty')}
       </div>
     )
   }
@@ -229,11 +223,11 @@ function RankedPairs({ strong = [], weak = [] }) {
       <table className="w-full text-[12px]">
         <thead>
           <tr className="border-b border-border">
-            <th className="eyebrow py-3 px-5 text-left">Variable A</th>
-            <th className="eyebrow py-3 px-5 text-left">Variable B</th>
-            <th className="eyebrow py-3 px-5 text-right">r</th>
-            <th className="eyebrow py-3 px-5 text-left">Force</th>
-            <th className="eyebrow py-3 px-5 text-left">Sens</th>
+            <th className="eyebrow py-3 px-5 text-left">{t('correlationMatrix.table.variableA')}</th>
+            <th className="eyebrow py-3 px-5 text-left">{t('correlationMatrix.table.variableB')}</th>
+            <th className="eyebrow py-3 px-5 text-right">{t('correlationMatrix.table.r')}</th>
+            <th className="eyebrow py-3 px-5 text-left">{t('correlationMatrix.table.strength')}</th>
+            <th className="eyebrow py-3 px-5 text-left">{t('correlationMatrix.table.direction')}</th>
           </tr>
         </thead>
         <tbody>
@@ -250,7 +244,7 @@ function RankedPairs({ strong = [], weak = [] }) {
                 <Pill tone={p.kind === 'strong' ? 'success' : 'neutral'}>{p.strength}</Pill>
               </td>
               <td className="py-3 px-5 text-muted font-mono text-[11px]">
-                {p.direction === 'positive' ? '↗ positive' : '↘ négative'}
+                {p.direction === 'positive' ? `↗ ${t('correlationMatrix.directionPositive')}` : `↘ ${t('correlationMatrix.directionNegative')}`}
               </td>
             </tr>
           ))}

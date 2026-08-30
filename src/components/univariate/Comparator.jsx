@@ -1,27 +1,30 @@
+import { useTranslation } from 'react-i18next'
 import { Card, CardHeader, CardBody, Pill } from '../ui.jsx'
 import { TYPE_META } from '../charts/univariate/index.jsx'
+import { fmtInt } from '../../lib/format.js'
 
 export default function Comparator({ results }) {
+  const { t } = useTranslation('univariate')
   if (!results || !Object.keys(results).length) return null
   const rows = Object.entries(results).map(([name, r]) => ({ name, ...r }))
 
   return (
     <Card>
-      <CardHeader aside={<span className="font-mono">{rows.length} variables</span>}>
-        Synthèse croisée
+      <CardHeader aside={<span className="font-mono">{t('comparator.variableCount', { count: rows.length })}</span>}>
+        {t('comparator.title')}
       </CardHeader>
       <CardBody className="!p-0">
         <div className="overflow-x-auto">
           <table className="w-full text-[12px]">
             <thead>
               <tr className="border-b border-border">
-                <Th sticky>Variable</Th>
-                <Th>Type</Th>
-                <Th align="right">N</Th>
-                <Th align="right">Manq. %</Th>
-                <Th align="right">Centre</Th>
-                <Th align="right">Dispersion</Th>
-                <Th align="right">Autre</Th>
+                <Th sticky>{t('comparator.columns.variable')}</Th>
+                <Th>{t('comparator.columns.type')}</Th>
+                <Th align="right">{t('comparator.columns.n')}</Th>
+                <Th align="right">{t('comparator.columns.missingPct')}</Th>
+                <Th align="right">{t('comparator.columns.center')}</Th>
+                <Th align="right">{t('comparator.columns.dispersion')}</Th>
+                <Th align="right">{t('comparator.columns.other')}</Th>
               </tr>
             </thead>
             <tbody>
@@ -36,10 +39,10 @@ export default function Comparator({ results }) {
                       <span className="font-mono text-[13px] text-fg">{r.name}</span>
                     </Td>
                     <Td>
-                      <Pill tone={meta.tone}>{meta.short}</Pill>
+                      <Pill tone={meta.tone}>{t(`charts.typeMeta.${r.type in TYPE_META ? r.type : 'qualitative'}.short`)}</Pill>
                     </Td>
                     <Td align="right" mono>
-                      {s.count?.toLocaleString('fr-FR') ?? '—'}
+                      {s.count != null ? fmtInt(s.count) : '—'}
                     </Td>
                     <Td align="right" mono>
                       {fmt(s.missing_percentage, 1)}%
@@ -58,19 +61,19 @@ export default function Comparator({ results }) {
                         String(s.mode ?? '—')
                       )}
                       <span className="text-subtle ml-1 text-[10px]">
-                        {isQuant ? 'moy.' : isTexte ? 'top' : 'mode'}
+                        {isQuant ? t('comparator.centerLabels.mean') : isTexte ? t('comparator.centerLabels.top') : t('comparator.centerLabels.mode')}
                       </span>
                     </Td>
                     <Td align="right" mono>
                       {isQuant ? fmt(s.std, 2) : isTexte ? fmt(s.avg_length, 1) : `${fmt(s.concentration, 1)}%`}
                       <span className="text-subtle ml-1 text-[10px]">
-                        {isQuant ? 'σ' : isTexte ? 'long. moy.' : 'conc.'}
+                        {isQuant ? t('comparator.dispersionLabels.std') : isTexte ? t('comparator.dispersionLabels.avgLength') : t('comparator.dispersionLabels.concentration')}
                       </span>
                     </Td>
                     <Td align="right" mono>
                       {isQuant
-                        ? <>{fmt(s.skewness, 2)}<span className="text-subtle ml-1 text-[10px]">skew</span></>
-                        : <>{s.unique_count ?? '—'}<span className="text-subtle ml-1 text-[10px]">mod.</span></>}
+                        ? <>{fmt(s.skewness, 2)}<span className="text-subtle ml-1 text-[10px]">{t('comparator.skew')}</span></>
+                        : <>{s.unique_count ?? '—'}<span className="text-subtle ml-1 text-[10px]">{t('comparator.modalities')}</span></>}
                     </Td>
                   </tr>
                 )

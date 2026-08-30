@@ -12,6 +12,8 @@ Effet de bord bienvenu : `plotly` disparaît des dépendances du serveur.
 
 from wordcloud import WordCloud
 
+from backend.i18n import tr
+
 _FR_STOPWORDS = {
     "le","la","les","un","une","des","de","du","d","l","et","ou","a","au","aux",
     "en","dans","sur","sous","par","pour","avec","sans","ce","cet","cette","ces",
@@ -80,7 +82,7 @@ def create_bivariate_wordcloud(df, text_variable, quant_variable,
     if not weights_raw:
         return {"image": None, "n_words": 0, "value_range": None,
                 "mode": mode, "estimator": estimator,
-                "message": "Aucun mot exploitable pour cette combinaison."}
+                "message": tr("biv.wordcloud.no_usable_word")}
 
     # WordCloud exige des poids strictement positifs : on décale en préservant l'ordre.
     vmin = min(weights_raw.values())

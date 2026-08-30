@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Tabs } from '../ui.jsx'
-import { ModalityCloud as ModalityCloudPlot, AXIS_SCALE_NOTE } from '../charts/multivariate/FactorialCloud.jsx'
+import { ModalityCloud as ModalityCloudPlot } from '../charts/multivariate/FactorialCloud.jsx'
 
 /**
  * Nuage des MODALITÉS (AFC : biplot lignes/colonnes · ACM : nuage de modalités).
@@ -29,6 +30,7 @@ export default function ModalityCloud({
   axeX = null,
   axeY = null,
 }) {
+  const { t } = useTranslation('multivariate')
   const hasClusters = useMemo(() => points.some((p) => p.cluster != null), [points])
   const [colorMode, setColorMode] = useState('group') // 'group' | 'cluster'
   const activeMode = hasClusters ? colorMode : 'group'
@@ -37,11 +39,11 @@ export default function ModalityCloud({
     <div className="w-full space-y-4">
       {hasClusters && (
         <div className="flex items-center justify-between gap-4 px-1">
-          <span className="eyebrow">Colorer par</span>
+          <span className="eyebrow">{t('modalityCloud.colorByLabel')}</span>
           <Tabs
             items={[
-              { value: 'group', label: 'Rôle' },
-              { value: 'cluster', label: 'Profil' },
+              { value: 'group', label: t('modalityCloud.tabGroup') },
+              { value: 'cluster', label: t('modalityCloud.tabCluster') },
             ]}
             value={colorMode}
             onChange={setColorMode}
@@ -57,13 +59,12 @@ export default function ModalityCloud({
         axeY={axeY}
         colorBy={activeMode}
         height={540}
+        t={t}
       />
 
       <p className="text-[11.5px] text-subtle leading-relaxed">
-        {activeMode === 'cluster'
-          ? 'Les couleurs et les ellipses regroupent les modalités qui se ressemblent sur ce plan (k-means), un regroupement descriptif et non un verdict. '
-          : 'Les couleurs distinguent le rôle de chaque modalité, ligne ou colonne en AFC, variable d’origine en ACM. Les ellipses montrent l’espace occupé par chaque groupe. '}
-        Une entrée de légende se clique pour masquer son groupe. {AXIS_SCALE_NOTE}
+        {activeMode === 'cluster' ? t('modalityCloud.noteCluster') : t('modalityCloud.noteGroup')}
+        {t('modalityCloud.legendHint')}{t('charts.axisScaleNote')}
       </p>
     </div>
   )
@@ -75,11 +76,13 @@ export default function ModalityCloud({
    ========================================================================== */
 
 /** AFC : result.modality_clusters → [{category, F1, F2, ..., kind, cluster?}] */
-export function fromCaModalityClusters(records = []) {
+export function fromCaModalityClusters(records = [], t = null) {
+  const colLabel = t ? t('charts.cloudGroupRoleCols') : 'Modalités colonnes'
+  const rowLabel = t ? t('charts.cloudGroupRoleRows') : 'Modalités lignes'
   return records.map((r) => ({
     ...r,
     label: r.category,
-    group: r.kind === 'colonne' ? 'Modalités colonnes' : 'Modalités lignes',
+    group: r.kind === 'colonne' ? colLabel : rowLabel,
   }))
 }
 

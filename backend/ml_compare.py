@@ -32,7 +32,11 @@ from fastapi import HTTPException
 from sklearn.model_selection import GridSearchCV, KFold, RandomizedSearchCV, StratifiedKFold
 
 from backend import ml_utils
-from backend.ml_registry import METRIC_LABELS, MODEL_REGISTRY, SUBMODULE_LABELS
+from backend.i18n import tr
+from backend.ml_registry import (
+    MODEL_REGISTRY, _localize_entry,
+    metric_label, model_label, submodule_label,
+)
 from backend.session_store import get_value, set_value
 
 RANDOM_STATE = ml_utils.RANDOM_STATE
@@ -137,7 +141,7 @@ def _row_from_run(run: dict, setup: dict) -> dict:
     return {
         "run_id": run["run_id"],
         "model_id": run["model_id"],
-        "label": run["label"],
+        "label": model_label(run["model_id"]),
         "preset": run.get("preset"),
         "params": run.get("params") or {},
         "cv_folds": run.get("cv_folds"),
@@ -178,15 +182,8 @@ def list_runs(session_id: str) -> dict:
     return {
         "runs": items,
         "baseline": baseline,
-        "baseline_note_fr": _BASELINE_NOTE_FR if baseline else None,
+        "baseline_note_fr": tr("mdl.cmp.baseline_note") if baseline else None,
     }
-
-
-_BASELINE_NOTE_FR = (
-    "La dernière ligne est le modèle de référence (baseline) : un modèle simple "
-    "réentraîné sur les mêmes blocs de validation à chaque entraînement. Un modèle "
-    "qui ne le dépasse pas nettement ne justifie pas sa complexité."
-)
 
 
 def _baseline_row(runs: list[dict], setup: dict) -> dict | None:
@@ -200,7 +197,7 @@ def _baseline_row(runs: list[dict], setup: dict) -> dict | None:
         return {
             "run_id": None,
             "model_id": baseline.get("model_id"),
-            "label": baseline.get("label"),
+            "label": model_label(baseline.get("model_id")) if baseline.get("model_id") else baseline.get("label"),
             "preset": "equilibre",
             "params": {},
             "cv_folds": run.get("cv_folds"),
@@ -224,7 +221,7 @@ def _baseline_row(runs: list[dict], setup: dict) -> dict | None:
 
 def compare_runs(session_id: str, run_ids: list[str]) -> dict:
     if not run_ids:
-        raise HTTPException(status_code=400, detail="Sélectionnez au moins un modèle à comparer.")
+        raise HTTPException(status_code=400, detail=tr("mdl.cmp.select_at_least_one"))
 
     setup = _setup_or_empty(session_id)
     all_runs = ml_utils.get_runs(session_id)
@@ -233,8 +230,7 @@ def compare_runs(session_id: str, run_ids: list[str]) -> dict:
     for run_id in run_ids:
         run = all_runs.get(run_id)
         if run is None:
-            raise HTTPException(status_code=404,
-                                detail="Un des modèles sélectionnés n'existe plus dans cette session.")
+            raise HTTPException(status_code=404, detail=tr("mdl.cmp.run_gone"))
         selected.append(run)
 
     # --- Règle d'honnêteté : on ne compare que des choses comparables ---
@@ -243,16 +239,14 @@ def compare_runs(session_id: str, run_ids: list[str]) -> dict:
     if len(targets) > 1:
         raise HTTPException(
             status_code=400,
-            detail="Ces modèles ne prédisent pas la même variable cible (" + ", ".join(sorted(map(str, targets)))
-                   + ") : leurs métriques ne sont pas comparables.",
+            detail=tr("mdl.cmp.different_targets", targets=", ".join(sorted(map(str, targets)))),
         )
     submodules = {i["submodule"] for i in identities}
     if len(submodules) > 1:
-        noms = ", ".join(sorted(SUBMODULE_LABELS.get(s, str(s)) for s in submodules))
+        noms = ", ".join(sorted(submodule_label(s) for s in submodules))
         raise HTTPException(
             status_code=400,
-            detail=f"Ces modèles n'appartiennent pas à la même famille ({noms}) : ils ne se mesurent pas "
-                   "avec les mêmes métriques. Comparez-les famille par famille.",
+            detail=tr("mdl.cmp.different_families", names=noms),
         )
 
     rows = [_row_from_run(run, setup) for run in selected]
@@ -272,7 +266,7 @@ def compare_runs(session_id: str, run_ids: list[str]) -> dict:
                 metrics.append(key)
 
     columns = [{"key": key,
-                "label_fr": METRIC_LABELS.get(key, key.upper()),
+                "label_fr": metric_label(key),
                 "higher_is_better": _higher_is_better(key)}
                for key in metrics]
 
@@ -305,33 +299,23 @@ def compare_runs(session_id: str, run_ids: list[str]) -> dict:
     warnings: list[str] = []
     folds = {row["cv_folds"] for row in rows if row["cv_folds"]}
     if len(folds) > 1:
-        warnings.append(
-            "Ces modèles n'ont pas été validés sur le même nombre de blocs ("
-            + ", ".join(str(f) for f in sorted(folds))
-            + ") : les écarts observés tiennent en partie au découpage, pas seulement aux modèles. "
-              "Réentraînez-les avec le même nombre de blocs pour une comparaison stricte."
-        )
+        warnings.append(tr("mdl.cmp.warn_folds",
+                           folds=", ".join(str(f) for f in sorted(folds))))
     baseline_ids = {r.get("baseline", {}).get("model_id") for r in selected if r.get("baseline")}
     if len(baseline_ids) > 1:
-        warnings.append("Les modèles comparés n'ont pas tous la même référence : la baseline affichée est "
-                        "celle du modèle le plus récent.")
+        warnings.append(tr("mdl.cmp.warn_baselines"))
     if not any(row["is_frozen"] for row in rows):
-        warnings.append("Aucun de ces modèles n'a encore été mesuré sur le jeu de test : la comparaison "
-                        "porte uniquement sur la validation croisée, ce qui est la bonne façon de procéder "
-                        "à ce stade.")
+        warnings.append(tr("mdl.cmp.warn_no_frozen"))
 
     return {
         "target": next(iter(targets)) if targets else None,
         "submodule": next(iter(submodules)) if submodules else None,
-        "submodule_label": SUBMODULE_LABELS.get(next(iter(submodules)), None) if submodules else None,
+        "submodule_label": submodule_label(next(iter(submodules))) if submodules else None,
         "columns": columns,
         "rows": rows,
         "best": best,
         "warnings": warnings,
-        "note_fr": (
-            "Toutes les valeurs proviennent de la validation croisée sur le jeu d'entraînement. "
-            "Le jeu de test n'intervient qu'une seule fois, à la toute fin, sur le modèle retenu."
-        ),
+        "note_fr": tr("mdl.cmp.note"),
     }
 
 
@@ -346,21 +330,18 @@ def compare_runs(session_id: str, run_ids: list[str]) -> dict:
 def _tuning_availability(model_id: str) -> tuple[bool, str | None]:
     entry = MODEL_REGISTRY.get(model_id)
     if entry is None:
-        raise HTTPException(status_code=400, detail=f"Modèle inconnu : {model_id}")
+        raise HTTPException(status_code=400, detail=tr("mdl.unknown_model", model_id=model_id))
+    label = model_label(model_id)
     if not entry.get("available", False):
-        return False, f"Le modèle « {entry['label']} » n'est pas encore disponible."
+        return False, tr("mdl.tune.model_unavailable", label=label)
     if entry.get("engine") != "sklearn":
-        return False, (f"« {entry['label']} » est un modèle économétrique : ses coefficients sont estimés "
-                       "par maximum de vraisemblance, il n'y a pas d'hyperparamètre à régler par validation "
-                       "croisée. Comparez-le aux autres modèles plutôt que de le régler.")
+        return False, tr("mdl.tune.econometric", label=label)
     sub = entry.get("submodule")
     subs = sub if isinstance(sub, list) else [sub]
     if entry["task"] == "regression" and "continuous" not in subs:
-        return False, (f"« {entry['label']} » suit un chemin d'entraînement spécifique à sa famille : "
-                       "le réglage automatique n'est pas proposé pour ce modèle.")
+        return False, tr("mdl.tune.family_specific", label=label)
     if not (entry.get("hyperparams") or {}).get("schema"):
-        return False, (f"« {entry['label']} » n'a aucun hyperparamètre à régler : ses résultats ne dépendent "
-                       "que des données et du découpage.")
+        return False, tr("mdl.tune.no_hyperparams", label=label)
     return True, None
 
 
@@ -405,15 +386,13 @@ def _build_param_space(model_id: str, n_points: int, param_space: dict | None) -
         if len(values) > 1:
             space[name] = values
     if not space:
-        raise HTTPException(
-            status_code=400,
-            detail="Aucun hyperparamètre à explorer pour ce modèle avec les bornes du registre.",
-        )
+        raise HTTPException(status_code=400, detail=tr("mdl.tune.no_param_space"))
     return space
 
 
 def _readable_space(space: dict, model_id: str) -> list[dict]:
-    schema = (MODEL_REGISTRY[model_id].get("hyperparams") or {}).get("schema") or {}
+    entry = _localize_entry(MODEL_REGISTRY[model_id])
+    schema = (entry.get("hyperparams") or {}).get("schema") or {}
     return [{"name": name,
              "label_fr": (schema.get(name) or {}).get("label_fr", name),
              "values": values,
@@ -426,14 +405,12 @@ def _tuning_context(session_id: str, model_id: str, cv_folds: int):
     entry = MODEL_REGISTRY[model_id]
     X_train, y_train, _, _, setup = ml_utils._split_frames(session_id)
     if entry["task"] != setup["task"]:
-        raise HTTPException(status_code=400,
-                            detail="Ce modèle ne correspond pas au type de problème configuré à l'étape 1.")
+        raise HTTPException(status_code=400, detail=tr("mdl.tune.task_mismatch"))
 
     mask = y_train.notna()
     X_train, y_train = X_train.loc[mask], y_train.loc[mask]
     if len(y_train) < max(20, 2 * cv_folds):
-        raise HTTPException(status_code=400,
-                            detail="Trop peu d'observations d'entraînement valides pour une recherche fiable.")
+        raise HTTPException(status_code=400, detail=tr("mdl.tune.too_few_obs"))
 
     numeric, categorical = ml_utils._feature_types(X_train)
 
@@ -443,24 +420,24 @@ def _tuning_context(session_id: str, model_id: str, cv_folds: int):
         n_classes = int(y_train.nunique())
         min_count = int(y_train.value_counts().min())
         if min_count < cv_folds:
-            raise HTTPException(
-                status_code=400,
-                detail=f"La classe la plus rare ne compte que {min_count} observation(s) d'entraînement : "
-                       f"impossible de stratifier {cv_folds} blocs. Réduisez le nombre de blocs.",
-            )
+            raise HTTPException(status_code=400,
+                                detail=tr("mdl.tune.rare_class_folds", n=min_count, folds=cv_folds))
         cv = StratifiedKFold(n_splits=cv_folds, shuffle=True, random_state=RANDOM_STATE)
         make_pipeline = lambda p: ml_classification.build_clf_pipeline(model_id, p, numeric, categorical)
         scoring = "roc_auc" if n_classes == 2 else "f1_macro"
-        scoring_label = "AUC (ROC)" if n_classes == 2 else "F1 macro"
+        scoring_key = "auc" if n_classes == 2 else "f1_macro"
+        scoring_label = tr("mdl.tune.scoring_auc") if n_classes == 2 else tr("mdl.tune.scoring_f1_macro")
         scoring_higher_is_better = True
     else:
         cv = KFold(n_splits=cv_folds, shuffle=True, random_state=RANDOM_STATE)
         make_pipeline = lambda p: ml_utils.build_pipeline(model_id, p, numeric, categorical)
         scoring = "neg_root_mean_squared_error"
-        scoring_label = "RMSE"
+        scoring_key = "rmse"
+        scoring_label = tr("mdl.tune.scoring_rmse")
         scoring_higher_is_better = False
 
-    return X_train, y_train, cv, make_pipeline, scoring, scoring_label, scoring_higher_is_better
+    return (X_train, y_train, cv, make_pipeline, scoring, scoring_label,
+            scoring_higher_is_better, scoring_key)
 
 
 def estimate_tuning(session_id: str, model_id: str, search: str, n_iter: int,
@@ -477,12 +454,11 @@ def estimate_tuning(session_id: str, model_id: str, search: str, n_iter: int,
 
     if total_fits > MAX_TOTAL_FITS:
         if search == "grid":
-            message = (f"La recherche exhaustive demanderait {n_grid} combinaisons × {cv_folds} blocs "
-                       f"= {total_fits} ajustements, au-delà de la limite de {MAX_TOTAL_FITS}. "
-                       "Choisissez la recherche aléatoire, ou réduisez le nombre de blocs.")
+            message = tr("mdl.tune.grid_over_limit", n_grid=n_grid, folds=cv_folds,
+                         total=total_fits, limit=MAX_TOTAL_FITS)
         else:
-            message = (f"{n_candidates} essais × {cv_folds} blocs = {total_fits} ajustements, au-delà de la "
-                       f"limite de {MAX_TOTAL_FITS}. Réduisez le nombre d'essais ou de blocs.")
+            message = tr("mdl.tune.random_over_limit", n=n_candidates, folds=cv_folds,
+                         total=total_fits, limit=MAX_TOTAL_FITS)
         return {"available": False, "message_fr": message,
                 "n_candidates": n_candidates, "total_fits": total_fits, "max_total_fits": MAX_TOTAL_FITS}
 
@@ -501,11 +477,7 @@ def estimate_tuning(session_id: str, model_id: str, search: str, n_iter: int,
         "max_total_fits": MAX_TOTAL_FITS,
         "estimated_seconds": estimated,
         "space": _readable_space(space, model_id),
-        "message_fr": (
-            f"{n_candidates} combinaison(s) seront essayées, chacune validée sur {cv_folds} blocs, "
-            f"soit {total_fits} ajustements. La recherche se fait uniquement sur le jeu d'entraînement : "
-            "le jeu de test reste intact."
-        ),
+        "message_fr": tr("mdl.tune.estimate_msg", n=n_candidates, folds=cv_folds, total=total_fits),
     }
 
 
@@ -517,9 +489,9 @@ def _points_for(search: str) -> int:
 def tune_model(session_id: str, model_id: str, search: str = "random", n_iter: int = 20,
                cv_folds: int = 5, param_space: dict | None = None) -> dict:
     if search not in ("grid", "random"):
-        raise HTTPException(status_code=400, detail="Type de recherche inconnu : utilisez « grid » ou « random ».")
+        raise HTTPException(status_code=400, detail=tr("mdl.tune.unknown_search"))
     if not (3 <= cv_folds <= 10):
-        raise HTTPException(status_code=400, detail="Le nombre de blocs de validation croisée doit être entre 3 et 10.")
+        raise HTTPException(status_code=400, detail=tr("mdl.tune.folds_range"))
 
     available, reason = _tuning_availability(model_id)
     if not available:
@@ -530,13 +502,10 @@ def tune_model(session_id: str, model_id: str, search: str = "random", n_iter: i
     n_candidates = n_grid if search == "grid" else max(1, min(int(n_iter), n_grid))
     total_fits = n_candidates * cv_folds
     if total_fits > MAX_TOTAL_FITS:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Recherche trop coûteuse : {total_fits} ajustements, au-delà de la limite de "
-                   f"{MAX_TOTAL_FITS}. Réduisez le nombre d'essais ou de blocs, ou passez en recherche aléatoire.",
-        )
+        raise HTTPException(status_code=400,
+                            detail=tr("mdl.tune.too_costly", total=total_fits, limit=MAX_TOTAL_FITS))
 
-    X_train, y_train, cv, make_pipeline, scoring, scoring_label, higher = \
+    X_train, y_train, cv, make_pipeline, scoring, scoring_label, higher, scoring_key = \
         _tuning_context(session_id, model_id, cv_folds)
 
     pipeline = make_pipeline(ml_utils.resolve_params(model_id, "equilibre", None))
@@ -553,11 +522,8 @@ def tune_model(session_id: str, model_id: str, search: str = "random", n_iter: i
     try:
         searcher.fit(X_train, y_train)
     except Exception as exc:  # honnête plutôt que silencieux
-        raise HTTPException(
-            status_code=400,
-            detail=f"La recherche a échoué ({type(exc).__name__}). Essayez avec moins d'essais, "
-                   "un autre modèle, ou vérifiez les variables retenues à l'étape 1.",
-        )
+        raise HTTPException(status_code=400,
+                            detail=tr("mdl.tune.search_failed", error=type(exc).__name__))
 
     results = searcher.cv_results_
     trials = []
@@ -573,11 +539,7 @@ def tune_model(session_id: str, model_id: str, search: str = "random", n_iter: i
             "score_std": float(results["std_test_score"][i]),
         })
     if not trials:
-        raise HTTPException(
-            status_code=400,
-            detail="Aucune combinaison n'a pu être évaluée : les réglages explorés ne conviennent pas à ces "
-                   "données. Essayez un autre modèle ou revoyez les variables de l'étape 1.",
-        )
+        raise HTTPException(status_code=400, detail=tr("mdl.tune.no_combination"))
 
     trials.sort(key=lambda t: t["score"], reverse=higher)
     trials = trials[:50]
@@ -587,16 +549,16 @@ def tune_model(session_id: str, model_id: str, search: str = "random", n_iter: i
     # On repasse par le chemin d'entraînement normal : mêmes métriques, même
     # baseline, mêmes diagnostics que n'importe quel autre modèle de la liste.
     run = ml_utils.train_model(session_id, model_id, None, dict(best_params), cv_folds)
-    run["preset"] = "réglé"
+    # Champs STOCKÉS : uniquement des codes stables (relocalisés à la lecture).
+    run["preset"] = "tuned"
     run["tuning"] = {
-        "search": search,
-        "search_label_fr": "recherche exhaustive (grille)" if search == "grid" else "recherche aléatoire",
+        "search": search,                       # "grid" | "random"
         "n_candidates": n_candidates,
         "n_grid": n_grid,
         "cv_folds": cv_folds,
         "total_fits": total_fits,
-        "scoring": scoring,
-        "scoring_label_fr": scoring_label,
+        "scoring": scoring,                      # code scikit-learn
+        "scoring_key": scoring_key,             # "auc" | "f1_macro" | "rmse" (clé de catalogue)
         "higher_is_better": higher,
         "best_params": best_params,
         "best_score": trials[0]["score"],
@@ -606,6 +568,7 @@ def tune_model(session_id: str, model_id: str, search: str = "random", n_iter: i
     runs[run["run_id"]] = run
     set_value(session_id, "modeling_runs", runs)
 
+    search_label = tr("mdl.tune.search_grid") if search == "grid" else tr("mdl.tune.search_random")
     return {
         "run": ml_utils.public_run(run),
         "best_params": best_params,
@@ -613,14 +576,9 @@ def tune_model(session_id: str, model_id: str, search: str = "random", n_iter: i
         "n_trials_shown": len(trials),
         "scoring_label_fr": scoring_label,
         "higher_is_better": higher,
-        "search_label_fr": run["tuning"]["search_label_fr"],
+        "search_label_fr": search_label,
         "total_fits": total_fits,
-        "message_fr": (
-            f"Meilleurs réglages retenus par {run['tuning']['search_label_fr']} sur {n_candidates} "
-            f"combinaison(s), évaluées en validation croisée à {cv_folds} blocs sur le jeu d'entraînement. "
-            "Le modèle réglé a ensuite été entraîné normalement : il apparaît dans la liste, à côté des "
-            "autres, avec sa propre baseline. Le jeu de test n'a pas été touché."
-        ),
+        "message_fr": tr("mdl.tune.result_msg", search=search_label, n=n_candidates, folds=cv_folds),
     }
 
 
@@ -644,12 +602,12 @@ def delete_run(session_id: str, run_id: str) -> dict:
     runs = ml_utils.get_runs(session_id)
     run = runs.get(run_id)
     if run is None:
-        raise HTTPException(status_code=404, detail="Modèle entraîné introuvable pour cette session.")
-    label = run.get("label", "ce modèle")
+        raise HTTPException(status_code=404, detail=tr("mdl.run.not_found"))
+    label = run.get("label") or tr("mdl.run.this_model")
     del runs[run_id]
     set_value(session_id, "modeling_runs", runs)
     return {
         "deleted": run_id,
         "remaining": len(runs),
-        "message_fr": f"« {label} » a été retiré de la liste. Les autres modèles ne sont pas affectés.",
+        "message_fr": tr("mdl.run.deleted_msg", label=label),
     }

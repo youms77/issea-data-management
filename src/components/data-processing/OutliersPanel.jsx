@@ -1,48 +1,16 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useData } from '../../context/DataContext.jsx'
 import { Alert, Button, Empty, Input, Label, Panel, PanelBody, PanelHeader, Select, Pill } from '../ui.jsx'
 import api from '../../lib/api.js'
+import { fmtInt } from '../../lib/format.js'
 
-const METHODS = [
-  {
-    id: 'iqr',
-    label: 'IQR (Inter-Quartile)',
-    desc: "Outlier si hors de [Q1 - k·IQR, Q3 + k·IQR]. Non paramétrique, robuste. Par défaut k = 1.5.",
-    params: ['iqr_k'],
-  },
-  {
-    id: 'zscore',
-    label: 'Z-score',
-    desc: 'Outlier si |z| > seuil, où z = (x - moyenne) / écart-type. Suppose une distribution ~ normale.',
-    params: ['z_threshold'],
-  },
-  {
-    id: 'iforest',
-    label: 'Isolation Forest',
-    desc: 'Méthode non supervisée par partitionnement aléatoire. Robuste aux distributions complexes.',
-    params: ['contamination'],
-  },
-]
-
-const STRATEGIES = [
-  { id: 'clip', label: 'Winsoriser (borner)', desc: 'Remplace les valeurs extrêmes par les bornes. Préserve la taille du dataset.' },
-  { id: 'nan',  label: 'Remplacer par NaN',   desc: 'Transforme en valeurs manquantes, à traiter ensuite via imputation.' },
-  { id: 'drop', label: 'Supprimer les lignes', desc: 'Attention : diminue la taille du dataset de façon permanente.' },
-  {
-    id: 'log',
-    label: 'Transformation logarithmique',
-    desc: "Applique log(x + 1) à TOUTE la colonne (pas seulement aux valeurs détectées). Réduit l'asymétrie et l'effet des valeurs extrêmes sans les supprimer. Nécessite des valeurs ≥ 0.",
-    wholeColumn: true,
-  },
-  {
-    id: 'boxcox',
-    label: 'Transformation de Box-Cox',
-    desc: "Trouve automatiquement la puissance qui rapproche la distribution d'une gaussienne, sur TOUTE la colonne. Nécessite des valeurs strictement positives (> 0).",
-    wholeColumn: true,
-  },
-]
+const METHOD_IDS = ['iqr', 'zscore', 'iforest']
+const STRATEGY_IDS = ['clip', 'nan', 'drop', 'log', 'boxcox']
+const WHOLE_COLUMN_STRATEGIES = new Set(['log', 'boxcox'])
 
 export default function OutliersPanel() {
+  const { t } = useTranslation('dataProcessing')
   const { loaded, variableTypes, sessionId, refresh } = useData()
   const numCols = variableTypes?.numeric || []
 
@@ -59,9 +27,8 @@ export default function OutliersPanel() {
   const [treated, setTreated] = useState(null)
   const [warnings, setWarnings] = useState([])
 
-  const methodDef = METHODS.find((m) => m.id === method)
-  const strategyDef = STRATEGIES.find((s) => s.id === strategy)
   const canClip = method !== 'iforest'  // iforest n'a pas de bornes explicites
+  const strategyWholeColumn = WHOLE_COLUMN_STRATEGIES.has(strategy)
 
   const payload = () => ({
     column,
@@ -107,49 +74,49 @@ export default function OutliersPanel() {
     }
   }
 
-  if (!loaded) return <Empty title="Aucun dataset" description="Importez d'abord un fichier." />
+  if (!loaded) return <Empty title={t('outliers.empty')} description={t('outliers.emptyBody')} />
   if (numCols.length === 0) {
-    return <Empty title="Aucune variable numérique" description="La détection d'outliers nécessite des variables numériques." />
+    return <Empty title={t('outliers.noneTitle')} description={t('outliers.noneBody')} />
   }
 
   return (
     <div className="space-y-6">
       <Panel>
-        <PanelHeader>Détection</PanelHeader>
+        <PanelHeader>{t('outliers.detectionTitle')}</PanelHeader>
         <PanelBody>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <Label>Variable numérique</Label>
+              <Label>{t('outliers.numericVariable')}</Label>
               <Select
                 value={column}
                 onChange={(e) => { setColumn(e.target.value); setDetection(null); setTreated(null); setWarnings([]) }}
               >
-                <option value="">Choisir…</option>
+                <option value="">{t('outliers.choose')}</option>
                 {numCols.map((c) => <option key={c} value={c}>{c}</option>)}
               </Select>
             </div>
             <div>
-              <Label>Méthode</Label>
+              <Label>{t('outliers.method')}</Label>
               <Select value={method} onChange={(e) => { setMethod(e.target.value); setDetection(null) }}>
-                {METHODS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                {METHOD_IDS.map((id) => <option key={id} value={id}>{t(`outliers.methods.${id}.label`)}</option>)}
               </Select>
             </div>
             <div>
               {method === 'iqr' && (
                 <>
-                  <Label>Coefficient k</Label>
+                  <Label>{t('outliers.coefficientK')}</Label>
                   <Input type="number" step="0.1" min="0.5" max="5" value={iqrK} onChange={(e) => setIqrK(e.target.value)} />
                 </>
               )}
               {method === 'zscore' && (
                 <>
-                  <Label>Seuil |z|</Label>
+                  <Label>{t('outliers.thresholdZ')}</Label>
                   <Input type="number" step="0.1" min="1" max="6" value={zThr} onChange={(e) => setZThr(e.target.value)} />
                 </>
               )}
               {method === 'iforest' && (
                 <>
-                  <Label>Contamination (proportion)</Label>
+                  <Label>{t('outliers.contamination')}</Label>
                   <Input type="number" step="0.01" min="0.01" max="0.5" value={contamination} onChange={(e) => setContamination(e.target.value)} />
                 </>
               )}
@@ -157,9 +124,9 @@ export default function OutliersPanel() {
           </div>
 
           <div className="mt-4 pt-4 border-t border-app">
-            <div className="eyebrow fg-subtle mb-1">Description</div>
-            <p className="text-[13px] fg-muted max-w-2xl mb-4">{methodDef.desc}</p>
-            <Button onClick={detect} loading={busy} disabled={!column}>Détecter</Button>
+            <div className="eyebrow fg-subtle mb-1">{t('outliers.description')}</div>
+            <p className="text-[13px] fg-muted max-w-2xl mb-4">{t(`outliers.methods.${method}.desc`)}</p>
+            <Button onClick={detect} loading={busy} disabled={!column}>{t('outliers.detect')}</Button>
           </div>
         </PanelBody>
       </Panel>
@@ -172,48 +139,47 @@ export default function OutliersPanel() {
 
           <Panel>
             <PanelHeader aside={<Pill tone={detection.n_outliers > 0 ? 'warn' : 'success'}>
-              {detection.n_outliers} à traiter
+              {t('outliers.toTreat', { count: detection.n_outliers })}
             </Pill>}>
-              Traitement
+              {t('outliers.treatmentTitle')}
             </PanelHeader>
             <PanelBody>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                 <div className="md:col-span-2">
-                  <Label>Stratégie</Label>
+                  <Label>{t('outliers.strategy')}</Label>
                   <Select value={strategy} onChange={(e) => setStrategy(e.target.value)}>
-                    {STRATEGIES.map((s) => (
+                    {STRATEGY_IDS.map((id) => (
                       <option
-                        key={s.id}
-                        value={s.id}
-                        disabled={s.id === 'clip' && !canClip}
+                        key={id}
+                        value={id}
+                        disabled={id === 'clip' && !canClip}
                       >
-                        {s.label}{s.id === 'clip' && !canClip ? ' (indisponible avec Isolation Forest)' : ''}
+                        {t(`outliers.strategies.${id}.label`)}{id === 'clip' && !canClip ? t('outliers.unavailableWithIforest') : ''}
                       </option>
                     ))}
                   </Select>
-                  <p className="text-[12px] fg-muted mt-2">{strategyDef.desc}</p>
+                  <p className="text-[12px] fg-muted mt-2">{t(`outliers.strategies.${strategy}.desc`)}</p>
                 </div>
                 <Button
                   variant="accent"
                   onClick={treat}
                   loading={busy}
-                  disabled={!strategyDef.wholeColumn && detection.n_outliers === 0}
+                  disabled={!strategyWholeColumn && detection.n_outliers === 0}
                 >
-                  {strategyDef.wholeColumn
-                    ? `Transformer la colonne`
-                    : `Traiter les ${detection.n_outliers} outlier(s)`}
+                  {strategyWholeColumn
+                    ? t('outliers.transformColumn')
+                    : t('outliers.treatOutliers', { count: detection.n_outliers })}
                 </Button>
               </div>
-              {strategyDef.wholeColumn && (
+              {strategyWholeColumn && (
                 <p className="text-[12px] fg-subtle mt-2">
-                  Cette transformation s'applique à toute la colonne « {column} », pas seulement aux
-                  {' '}{detection.n_outliers} valeur(s) détectée(s) comme aberrante(s) ci-dessus.
+                  {t('outliers.wholeColumnNote', { column, count: detection.n_outliers })}
                 </p>
               )}
               {treated != null && (
                 <div className="mt-4 space-y-3">
                   <Alert tone="success">
-                    {treated} observation(s) traitée(s) avec la stratégie « {strategyDef.label} ».
+                    {t('outliers.treated', { count: treated, strategy: t(`outliers.strategies.${strategy}.label`) })}
                   </Alert>
                   {warnings.map((w, i) => <Alert key={i} tone="warning">{w}</Alert>)}
                 </div>
@@ -227,24 +193,25 @@ export default function OutliersPanel() {
 }
 
 function DetectionResult({ detection }) {
+  const { t } = useTranslation('dataProcessing')
   return (
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
       <div className="lg:col-span-2">
         <Panel>
-          <PanelHeader>Résultat</PanelHeader>
+          <PanelHeader>{t('outliers.resultTitle')}</PanelHeader>
           <PanelBody>
             <div className="space-y-3">
-              <StatLine label="Méthode" value={detection.method} mono />
-              <StatLine label="Total observations" value={detection.n_total?.toLocaleString('fr-FR')} />
+              <StatLine label={t('outliers.method')} value={detection.method} mono />
+              <StatLine label={t('outliers.totalObs')} value={fmtInt(detection.n_total)} />
               <StatLine
-                label="Outliers détectés"
+                label={t('outliers.outliersDetected')}
                 value={`${detection.n_outliers} · ${detection.pct}%`}
                 accent={detection.n_outliers > 0}
               />
               {detection.bounds && (
                 <>
-                  <StatLine label="Borne inférieure" value={detection.bounds.lower?.toFixed(2)} mono />
-                  <StatLine label="Borne supérieure" value={detection.bounds.upper?.toFixed(2)} mono />
+                  <StatLine label={t('outliers.lowerBound')} value={detection.bounds.lower?.toFixed(2)} mono />
+                  <StatLine label={t('outliers.upperBound')} value={detection.bounds.upper?.toFixed(2)} mono />
                 </>
               )}
               {detection.stats?.q1 != null && (
@@ -261,7 +228,7 @@ function DetectionResult({ detection }) {
 
       <div className="lg:col-span-3">
         <Panel>
-          <PanelHeader>Histogramme</PanelHeader>
+          <PanelHeader>{t('outliers.histogramTitle')}</PanelHeader>
           <PanelBody>
             <Histogram detection={detection} />
           </PanelBody>
@@ -272,8 +239,9 @@ function DetectionResult({ detection }) {
 }
 
 function Histogram({ detection }) {
+  const { t } = useTranslation('dataProcessing')
   const { histogram, bounds } = detection
-  if (!histogram?.counts?.length) return <div className="fg-subtle text-sm">Pas de données</div>
+  if (!histogram?.counts?.length) return <div className="fg-subtle text-sm">{t('outliers.noData')}</div>
 
   const maxC = Math.max(...histogram.counts)
   const minE = histogram.edges[0]

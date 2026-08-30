@@ -19,8 +19,8 @@ import Plot from '../Plot.jsx'
 import { useChartTheme } from '../../../lib/chartTheme.js'
 import { mergeLayout, tickAngle } from '../plotHelpers.js'
 
-export function CorrelationMatrix({ matrix, labels, method }) {
-  const t = useChartTheme()
+export function CorrelationMatrix({ matrix, labels, method, t: tr }) {
+  const theme = useChartTheme()
 
   const { traces, layout, height } = useMemo(() => {
     const n = labels.length
@@ -36,21 +36,21 @@ export function CorrelationMatrix({ matrix, labels, method }) {
       zmin: -1,
       zmax: 1,
       zmid: 0,
-      colorscale: t.diverging,
+      colorscale: theme.diverging,
       xgap: 2,
       ygap: 2,
       hoverongaps: false,
       texttemplate: n <= 14 ? '%{z:.2f}' : '',
-      textfont: { family: t.font.mono, size: n <= 10 ? 11 : 9 },
+      textfont: { family: theme.font.mono, size: n <= 10 ? 11 : 9 },
       colorbar: {
-        title: { text: 'r', font: t.axisTitleFont, side: 'right' },
+        title: { text: tr('charts.correlationMatrix.colorbarTitle'), font: theme.axisTitleFont, side: 'right' },
         thickness: 10,
         len: 0.8,
         outlinewidth: 0,
         tickvals: [-1, -0.5, 0, 0.5, 1],
-        tickfont: { family: t.font.mono, size: 10, color: t.color.subtle },
+        tickfont: { family: theme.font.mono, size: 10, color: theme.color.subtle },
       },
-      hovertemplate: '%{y} × %{x}<br>coefficient : %{z:.4f}<extra></extra>',
+      hovertemplate: tr('charts.hover.correlation') + '<extra></extra>',
     }
 
     // Cellule carrée : une matrice de corrélation se lit mal en rectangle.
@@ -59,16 +59,16 @@ export function CorrelationMatrix({ matrix, labels, method }) {
     return {
       traces: [heat],
       height: Math.round(cell * n + 150),
-      layout: mergeLayout(t.layout, {
+      layout: mergeLayout(theme.layout, {
         xaxis: {
-          ...t.axis,
+          ...theme.axis,
           type: 'category',
           tickangle: tickAngle(labels) || -30,
           gridcolor: 'rgba(0,0,0,0)',
           ticks: '',
         },
         yaxis: {
-          ...t.axis,
+          ...theme.axis,
           type: 'category',
           autorange: 'reversed',
           gridcolor: 'rgba(0,0,0,0)',
@@ -79,24 +79,24 @@ export function CorrelationMatrix({ matrix, labels, method }) {
         margin: { l: 150, r: 12, t: 12, b: 130 },
       }),
     }
-  }, [matrix, labels, t])
+  }, [matrix, labels, theme, tr])
 
   return (
     <Plot
       data={traces}
       layout={layout}
-      config={t.config}
+      config={theme.config}
       style={{ height }}
-      ariaLabel={`Matrice de corrélation de ${labels.length} variables${method ? `, méthode ${method}` : ''}`}
+      ariaLabel={tr('charts.correlationMatrix.ariaLabel', {
+        count: labels.length,
+        methodSuffix: method ? tr('charts.correlationMatrix.ariaLabelMethodSuffix', { method }) : '',
+      })}
     />
   )
 }
 
-export function correlationFootnote(matrixData) {
-  return (
-    `Seul le triangle inférieur est affiché : la matrice est symétrique. ` +
-    `Bleu, les variables varient dans le même sens ; rouge, en sens opposé ; ` +
-    `plus la couleur est pâle, plus le lien est faible. ` +
-    (matrixData?.method ? `Méthode : ${matrixData.method}.` : '')
-  )
+export function correlationFootnote(matrixData, t) {
+  return t('charts.correlationMatrix.footnote', {
+    methodSuffix: matrixData?.method ? t('charts.correlationMatrix.footnoteMethodSuffix', { method: matrixData.method }) : '',
+  })
 }

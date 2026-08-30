@@ -10,6 +10,8 @@ from scipy.stats import entropy, chi2_contingency, fisher_exact
 import warnings
 warnings.filterwarnings('ignore')
 
+from backend.i18n import tr
+
 # --- Seuils de détection pour l'analyse univariée uniquement -------------
 # Au-delà de ce nombre de modalités distinctes, une variable qualitative
 # devient illisible en graphique catégoriel (barres, anneau, treemap) : on
@@ -625,7 +627,7 @@ def get_correlation_analysis(df, method='pearson'):
         
         if len(numeric_cols) < 2:
             return {
-                'error': 'Au moins 2 variables numériques nécessaires pour l\'analyse de corrélation',
+                'error': tr('biv.correlation.need_two_numeric'),
                 'correlation_matrix': None,
                 'strong_correlations': [],
                 'weak_correlations': []
@@ -692,15 +694,15 @@ def classify_correlation_strength(abs_corr):
         str: Strength classification
     """
     if abs_corr >= 0.9:
-        return 'très forte'
+        return tr('biv.strength.very_strong')
     elif abs_corr >= 0.7:
-        return 'forte'
+        return tr('biv.strength.strong')
     elif abs_corr >= 0.5:
-        return 'modérée'
+        return tr('biv.strength.moderate')
     elif abs_corr >= 0.3:
-        return 'faible'
+        return tr('biv.strength.weak')
     else:
-        return 'très faible'
+        return tr('biv.strength.very_weak')
 
 def detect_data_quality_issues(df):
     """
@@ -828,26 +830,26 @@ def validate_bivariate_variables(df, x_var, y_var):
     try:
         # Check if variables exist
         if x_var not in df.columns:
-            return {'valid': False, 'message': f"Variable '{x_var}' non trouvée"}
+            return {'valid': False, 'message': tr('biv.validate.not_found', name=x_var)}
         if y_var not in df.columns:
-            return {'valid': False, 'message': f"Variable '{y_var}' non trouvée"}
+            return {'valid': False, 'message': tr('biv.validate.not_found', name=y_var)}
         # Check if data exists
         if df.empty:
-            return {'valid': False, 'message': "DataFrame vide"}
-        
+            return {'valid': False, 'message': tr('biv.validate.empty_dataframe')}
+
         # Check for sufficient non-null pairs
         valid_pairs = df[[x_var, y_var]].dropna()
         if len(valid_pairs) < 3:
-            return {'valid': False, 'message': f"Pas assez de paires valides (seulement {len(valid_pairs)})"}
+            return {'valid': False, 'message': tr('biv.validate.not_enough_pairs', count=len(valid_pairs))}
         # Check for variance (avoid constant variables)
         if pd.api.types.is_numeric_dtype(df[x_var]) and df[x_var].nunique() == 1:
-            return {'valid': False, 'message': f"Variable '{x_var}' est constante"}
+            return {'valid': False, 'message': tr('biv.validate.constant', name=x_var)}
         if pd.api.types.is_numeric_dtype(df[y_var]) and df[y_var].nunique() == 1:
-            return {'valid': False, 'message': f"Variable '{y_var}' est constante"}
-        return {'valid': True, 'message': 'Variables valides'}
-        
+            return {'valid': False, 'message': tr('biv.validate.constant', name=y_var)}
+        return {'valid': True, 'message': tr('biv.validate.ok')}
+
     except Exception as e:
-        return {'valid': False, 'message': f"Erreur de validation: {str(e)}"}
+        return {'valid': False, 'message': tr('biv.validate.error', error=str(e))}
 
 def determine_analysis_type(df, x_var, y_var):
     """
@@ -929,9 +931,9 @@ def get_bivariate_analysis(df, x_var, y_var, analysis_type='auto',
             results.update(analyze_qualitative_bivariate(clean_data, x_var, y_var, stats_options))
         
         return results
-        
+
     except Exception as e:
-        return {'error': f"Erreur lors de l'analyse: {str(e)}"}
+        return {'error': tr('biv.analysis.error', error=str(e))}
 
 def analyze_quantitative_bivariate(df, x_var, y_var, stats_options=None):
     """
@@ -1042,9 +1044,9 @@ def analyze_quantitative_bivariate(df, x_var, y_var, stats_options=None):
             })
         
         return results
-        
+
     except Exception as e:
-        return {'error': f"Erreur analyse quantitative: {str(e)}"}
+        return {'error': tr('biv.analysis.error_quantitative', error=str(e))}
 
 def analyze_mixed_bivariate(df, x_var, y_var, stats_options=None):
     """
@@ -1164,9 +1166,9 @@ def analyze_mixed_bivariate(df, x_var, y_var, stats_options=None):
                         pass
         
         return results
-        
+
     except Exception as e:
-        return {'error': f"Erreur analyse mixte: {str(e)}"}
+        return {'error': tr('biv.analysis.error_mixed', error=str(e))}
 
 def analyze_qualitative_bivariate(df, x_var, y_var, stats_options=None):
     """
@@ -1277,14 +1279,14 @@ def analyze_qualitative_bivariate(df, x_var, y_var, stats_options=None):
             # McNemar's test for paired data (if applicable)
             try:
                 # This is a simplified version - full McNemar requires paired data
-                results['statistics']['symmetry_note'] = "Test de symétrie disponible pour données appariées"
+                results['statistics']['symmetry_note'] = tr('biv.symmetry_note')
             except Exception:
                 pass
         
         return results
-        
+
     except Exception as e:
-        return {'error': f"Erreur analyse qualitative: {str(e)}"}
+        return {'error': tr('biv.analysis.error_qualitative', error=str(e))}
 
 def calculate_effect_sizes(analysis_type, statistics):
     """
@@ -1305,57 +1307,57 @@ def calculate_effect_sizes(analysis_type, statistics):
             if 'pearson_r' in statistics:
                 r = abs(statistics['pearson_r'])
                 if r < 0.1:
-                    effect_sizes['correlation_interpretation'] = "Négligeable"
+                    effect_sizes['correlation_interpretation'] = tr('biv.effect.negligible')
                 elif r < 0.3:
-                    effect_sizes['correlation_interpretation'] = "Faible"
+                    effect_sizes['correlation_interpretation'] = tr('biv.effect.weak')
                 elif r < 0.5:
-                    effect_sizes['correlation_interpretation'] = "Modérée"
+                    effect_sizes['correlation_interpretation'] = tr('biv.effect.moderate')
                 else:
-                    effect_sizes['correlation_interpretation'] = "Forte"
-            
+                    effect_sizes['correlation_interpretation'] = tr('biv.effect.strong')
+
             # R-squared interpretation
             if 'r_squared' in statistics:
                 r2 = statistics['r_squared']
                 effect_sizes['variance_explained'] = f"{r2*100:.1f}%"
                 if r2 < 0.01:
-                    effect_sizes['r_squared_interpretation'] = "Négligeable"
+                    effect_sizes['r_squared_interpretation'] = tr('biv.effect.negligible')
                 elif r2 < 0.09:
-                    effect_sizes['r_squared_interpretation'] = "Petit effet"
+                    effect_sizes['r_squared_interpretation'] = tr('biv.effect.small')
                 elif r2 < 0.25:
-                    effect_sizes['r_squared_interpretation'] = "Effet modéré"
+                    effect_sizes['r_squared_interpretation'] = tr('biv.effect.medium')
                 else:
-                    effect_sizes['r_squared_interpretation'] = "Grand effet"
-        
+                    effect_sizes['r_squared_interpretation'] = tr('biv.effect.large')
+
         elif analysis_type == 'quant_qual':
             # Eta-squared interpretation (ANOVA)
             if 'eta_squared' in statistics:
                 eta2 = statistics['eta_squared']
                 if eta2 < 0.01:
-                    effect_sizes['eta_squared_interpretation'] = "Négligeable"
+                    effect_sizes['eta_squared_interpretation'] = tr('biv.effect.negligible')
                 elif eta2 < 0.06:
-                    effect_sizes['eta_squared_interpretation'] = "Petit effet"
+                    effect_sizes['eta_squared_interpretation'] = tr('biv.effect.small')
                 elif eta2 < 0.14:
-                    effect_sizes['eta_squared_interpretation'] = "Effet modéré"
+                    effect_sizes['eta_squared_interpretation'] = tr('biv.effect.medium')
                 else:
-                    effect_sizes['eta_squared_interpretation'] = "Grand effet"
-        
+                    effect_sizes['eta_squared_interpretation'] = tr('biv.effect.large')
+
         elif analysis_type == 'qual_qual':
             # Cramer's V interpretation
             if 'cramers_v' in statistics:
                 v = statistics['cramers_v']
                 if v < 0.1:
-                    effect_sizes['cramers_v_interpretation'] = "Association négligeable"
+                    effect_sizes['cramers_v_interpretation'] = tr('biv.effect.association_negligible')
                 elif v < 0.3:
-                    effect_sizes['cramers_v_interpretation'] = "Association faible"
+                    effect_sizes['cramers_v_interpretation'] = tr('biv.effect.association_weak')
                 elif v < 0.5:
-                    effect_sizes['cramers_v_interpretation'] = "Association modérée"
+                    effect_sizes['cramers_v_interpretation'] = tr('biv.effect.association_moderate')
                 else:
-                    effect_sizes['cramers_v_interpretation'] = "Association forte"
-        
+                    effect_sizes['cramers_v_interpretation'] = tr('biv.effect.association_strong')
+
         return effect_sizes
-        
+
     except Exception as e:
-        return {'error': f"Erreur calcul tailles d'effet: {str(e)}"}
+        return {'error': tr('biv.effect.error', error=str(e))}
 
 def generate_bivariate_interpretation(analysis_results):
     """
@@ -1384,42 +1386,46 @@ def generate_bivariate_interpretation(analysis_results):
         if analysis_type == 'quant_quant':
             pearson_r = statistics.get('pearson_r', 0)
             pearson_p = statistics.get('pearson_p', 1)
-            
-            interpretation['summary'] = f"Analyse de corrélation entre {x_var} et {y_var}. "
-            
+
+            interpretation['summary'] = tr('biv.interp.correlation_intro', x=x_var, y=y_var)
+
             if pearson_p < 0.05:
-                direction = "positive" if pearson_r > 0 else "négative"
-                interpretation['summary'] += f"Corrélation {direction} significative (r = {pearson_r:.3f}, p = {pearson_p:.3f})."
-                interpretation['statistical_significance'] = f"La corrélation est statistiquement significative (p < 0.05)."
+                direction = tr('biv.interp.positive') if pearson_r > 0 else tr('biv.interp.negative')
+                interpretation['summary'] += tr('biv.interp.correlation_significant', direction=direction, r=f"{pearson_r:.3f}", p=f"{pearson_p:.3f}")
+                interpretation['statistical_significance'] = tr('biv.interp.correlation_sig_note')
             else:
-                interpretation['summary'] += f"Pas de corrélation significative détectée (r = {pearson_r:.3f}, p = {pearson_p:.3f})."
-                interpretation['statistical_significance'] = f"La corrélation n'est pas statistiquement significative (p ≥ 0.05)."
-        
+                interpretation['summary'] += tr('biv.interp.correlation_not_significant', r=f"{pearson_r:.3f}", p=f"{pearson_p:.3f}")
+                interpretation['statistical_significance'] = tr('biv.interp.correlation_not_sig_note')
+
         elif analysis_type == 'quant_qual':
             f_stat = statistics.get('f_statistic', 0)
             f_p = statistics.get('f_p_value', 1)
-            
-            interpretation['summary'] = f"Analyse de variance de {statistics.get('quant_variable', 'variable quantitative')} selon {statistics.get('qual_variable', 'variable qualitative')}. "
-            
+
+            interpretation['summary'] = tr(
+                'biv.interp.anova_intro',
+                quant=statistics.get('quant_variable') or tr('biv.interp.quant_variable_default'),
+                qual=statistics.get('qual_variable') or tr('biv.interp.qual_variable_default'),
+            )
+
             if f_p < 0.05:
-                interpretation['summary'] += f"Différences significatives entre groupes (F = {f_stat:.3f}, p = {f_p:.3f})."
-                interpretation['statistical_significance'] = "Les différences entre groupes sont statistiquement significatives."
+                interpretation['summary'] += tr('biv.interp.anova_significant', f=f"{f_stat:.3f}", p=f"{f_p:.3f}")
+                interpretation['statistical_significance'] = tr('biv.interp.anova_sig_note')
             else:
-                interpretation['summary'] += f"Pas de différences significatives entre groupes (F = {f_stat:.3f}, p = {f_p:.3f})."
-                interpretation['statistical_significance'] = "Les différences entre groupes ne sont pas statistiquement significatives."
-        
+                interpretation['summary'] += tr('biv.interp.anova_not_significant', f=f"{f_stat:.3f}", p=f"{f_p:.3f}")
+                interpretation['statistical_significance'] = tr('biv.interp.anova_not_sig_note')
+
         elif analysis_type == 'qual_qual':
             chi2_stat = statistics.get('chi2_stat', 0)
             chi2_p = statistics.get('chi2_p', 1)
-            
-            interpretation['summary'] = f"Test d'indépendance entre {x_var} et {y_var}. "
-            
+
+            interpretation['summary'] = tr('biv.interp.chi2_intro', x=x_var, y=y_var)
+
             if chi2_p < 0.05:
-                interpretation['summary'] += f"Les variables sont dépendantes (χ² = {chi2_stat:.3f}, p = {chi2_p:.3f})."
-                interpretation['statistical_significance'] = "Les variables ne sont pas indépendantes (association significative)."
+                interpretation['summary'] += tr('biv.interp.chi2_significant', chi2=f"{chi2_stat:.3f}", p=f"{chi2_p:.3f}")
+                interpretation['statistical_significance'] = tr('biv.interp.chi2_sig_note')
             else:
-                interpretation['summary'] += f"Les variables semblent indépendantes (χ² = {chi2_stat:.3f}, p = {chi2_p:.3f})."
-                interpretation['statistical_significance'] = "Aucune association significative détectée entre les variables."
+                interpretation['summary'] += tr('biv.interp.chi2_not_significant', chi2=f"{chi2_stat:.3f}", p=f"{chi2_p:.3f}")
+                interpretation['statistical_significance'] = tr('biv.interp.chi2_not_sig_note')
         
         # Add effect size interpretation
         effect_sizes = calculate_effect_sizes(analysis_type, statistics)
@@ -1430,9 +1436,9 @@ def generate_bivariate_interpretation(analysis_results):
         interpretation['recommendations'] = generate_recommendations(analysis_results)
         
         return interpretation
-        
+
     except Exception as e:
-        return {'error': f"Erreur génération interprétation: {str(e)}"}
+        return {'error': tr('biv.interp.error', error=str(e))}
 
 def generate_recommendations(analysis_results):
     """
@@ -1455,55 +1461,55 @@ def generate_recommendations(analysis_results):
         # General recommendations
         missing_rate = (total_cases - complete_cases) / total_cases if total_cases > 0 else 0
         if missing_rate > 0.1:
-            recommendations.append(f"Attention: {missing_rate*100:.1f}% de données manquantes. Considérez l'imputation.")
-        
+            recommendations.append(tr('biv.reco.missing_data', pct=f"{missing_rate*100:.1f}"))
+
         # Specific recommendations by analysis type
         if analysis_type == 'quant_quant':
             # Check sample size for correlation
             if complete_cases < 30:
-                recommendations.append("Échantillon petit (n < 30). Interprétez les corrélations avec prudence.")
-            
+                recommendations.append(tr('biv.reco.small_sample'))
+
             # Check for normality
             shapiro_x_p = statistics.get('shapiro_x_p', 1)
             shapiro_y_p = statistics.get('shapiro_y_p', 1)
-            
+
             if shapiro_x_p < 0.05 or shapiro_y_p < 0.05:
-                recommendations.append("Variables non-normales détectées. Considérez la corrélation de Spearman.")
-            
+                recommendations.append(tr('biv.reco.non_normal'))
+
             # Check R-squared
             r_squared = statistics.get('r_squared', 0)
             if r_squared < 0.1:
-                recommendations.append("Faible variance expliquée. Explorez d'autres variables ou relations non-linéaires.")
-        
+                recommendations.append(tr('biv.reco.low_r_squared'))
+
         elif analysis_type == 'quant_qual':
             # Check group sizes
             group_stats = statistics.get('group_stats', {})
             min_group_size = min([stats['count'] for stats in group_stats.values()]) if group_stats else 0
-            
+
             if min_group_size < 5:
-                recommendations.append("Certains groupes ont moins de 5 observations. Résultats à interpréter avec prudence.")
-            
+                recommendations.append(tr('biv.reco.small_groups'))
+
             # Check variance equality
             levene_p = statistics.get('levene_p', 1)
             if levene_p < 0.05:
-                recommendations.append("Variances inégales détectées. Considérez le test de Welch ou une transformation.")
-        
+                recommendations.append(tr('biv.reco.unequal_variances'))
+
         elif analysis_type == 'qual_qual':
             # Check expected frequencies
             low_freq_cells = statistics.get('low_freq_cells', 0)
             total_cells = statistics.get('n_rows', 1) * statistics.get('n_cols', 1)
-            
+
             if low_freq_cells > total_cells * 0.2:
-                recommendations.append("Plus de 20% des cellules ont des effectifs < 5. Considérez le test exact de Fisher ou regroupez les modalités.")
-            
+                recommendations.append(tr('biv.reco.low_freq_cells'))
+
             # Check table size
             if statistics.get('n_rows', 0) == 2 and statistics.get('n_cols', 0) == 2:
-                recommendations.append("Tableau 2×2 détecté. Le test exact de Fisher est disponible.")
-        
+                recommendations.append(tr('biv.reco.two_by_two'))
+
         return recommendations
-        
+
     except Exception as e:
-        return [f"Erreur génération recommandations: {str(e)}"]
+        return [tr('biv.reco.error', error=str(e))]
     
 
 
@@ -1516,21 +1522,21 @@ def validate_pca_variables(df, columns):
     try:
         missing = [c for c in columns if c not in df.columns]
         if missing:
-            return {'valid': False, 'message': f"Variable(s) introuvable(s) : {', '.join(missing)}"}
+            return {'valid': False, 'message': tr('mv.pca.vars_not_found', names=', '.join(missing))}
         if len(columns) < 2:
-            return {'valid': False, 'message': "Sélectionnez au moins 2 variables quantitatives"}
+            return {'valid': False, 'message': tr('mv.pca.need_two_quant')}
         non_numeric = [c for c in columns if not pd.api.types.is_numeric_dtype(df[c])]
         if non_numeric:
-            return {'valid': False, 'message': f"Variable(s) non quantitative(s) : {', '.join(non_numeric)}"}
+            return {'valid': False, 'message': tr('mv.pca.non_numeric', names=', '.join(non_numeric))}
         clean = df[columns].dropna()
         if len(clean) < len(columns) + 1:
-            return {'valid': False, 'message': "Pas assez d'observations complètes (voir Traitement > Valeurs manquantes)"}
+            return {'valid': False, 'message': tr('mv.pca.not_enough_obs')}
         constant = [c for c in columns if df[c].dropna().nunique() <= 1]
         if constant:
-            return {'valid': False, 'message': f"Variable(s) constante(s), sans variance : {', '.join(constant)}"}
-        return {'valid': True, 'message': 'Variables valides'}
+            return {'valid': False, 'message': tr('mv.pca.constant_vars', names=', '.join(constant))}
+        return {'valid': True, 'message': tr('mv.valid')}
     except Exception as e:
-        return {'valid': False, 'message': f"Erreur de validation : {str(e)}"}
+        return {'valid': False, 'message': tr('mv.validation_error', error=str(e))}
 
 
 def _pca_adequacy_verdict(kmo_total):
@@ -1569,7 +1575,7 @@ def get_pca_adequacy(df, columns):
             'verdict': _pca_adequacy_verdict(kmo_total),
         }
     except Exception as e:
-        return {'error': f"Erreur lors du calcul d'adéquation : {str(e)}"}
+        return {'error': tr('mv.adequacy_error', error=str(e))}
 
 
 def get_pca_analysis(df, columns, n_components='auto', scale='reduced'):
@@ -1584,12 +1590,12 @@ def get_pca_analysis(df, columns, n_components='auto', scale='reduced'):
         if not validation['valid']:
             return {'error': validation['message']}
         if scale not in ('reduced', 'raw'):
-            return {'error': "Le paramètre d'échelle doit être 'reduced' ou 'raw'"}
+            return {'error': tr('mv.pca.scale_param')}
 
         clean = df[columns].dropna().reset_index(drop=True)
         max_k = min(len(columns), len(clean) - 1)
         if max_k < 2:
-            return {'error': "Pas assez d'observations ou de variables pour une ACP"}
+            return {'error': tr('mv.pca.not_enough_for_pca')}
 
         rescale_std = (scale == 'reduced')
         full_pca = prince.PCA(
@@ -1641,7 +1647,7 @@ def get_pca_analysis(df, columns, n_components='auto', scale='reduced'):
             'individuals_contributions': row_contrib_df.reset_index().rename(columns={'index': 'id'}).to_dict(orient='records'),
         }
     except Exception as e:
-        return {'error': f"Erreur lors de l'ACP : {str(e)}"}
+        return {'error': tr('mv.pca.error', error=str(e))}
     
 # ==================================================================
 # Analyse multivariée — AFC (Correspondances, 2 variables catégorielles)
@@ -1651,27 +1657,27 @@ def validate_ca_variables(df, x, y):
     """Valide un couple de variables pour une AFC. Returns: {'valid','message'}"""
     try:
         if x not in df.columns:
-            return {'valid': False, 'message': f"Variable '{x}' introuvable"}
+            return {'valid': False, 'message': tr('mv.ca.var_not_found', name=x)}
         if y not in df.columns:
-            return {'valid': False, 'message': f"Variable '{y}' introuvable"}
+            return {'valid': False, 'message': tr('mv.ca.var_not_found', name=y)}
         if x == y:
-            return {'valid': False, 'message': "Sélectionnez deux variables différentes"}
+            return {'valid': False, 'message': tr('mv.ca.pick_two_different')}
         if detect_variable_type(df[x]) != 'qualitative':
-            return {'valid': False, 'message': f"'{x}' n'est pas une variable catégorielle"}
+            return {'valid': False, 'message': tr('mv.ca.not_categorical', name=x)}
         if detect_variable_type(df[y]) != 'qualitative':
-            return {'valid': False, 'message': f"'{y}' n'est pas une variable catégorielle"}
+            return {'valid': False, 'message': tr('mv.ca.not_categorical', name=y)}
         clean = df[[x, y]].dropna()
         if len(clean) < 5:
-            return {'valid': False, 'message': "Pas assez d'observations complètes"}
+            return {'valid': False, 'message': tr('mv.ca.not_enough_obs')}
         ct = pd.crosstab(clean[x], clean[y])
         if ct.shape[0] < 2 or ct.shape[1] < 2:
-            return {'valid': False, 'message': "Tableau de contingence dégénéré (une seule ligne ou colonne après nettoyage)"}
+            return {'valid': False, 'message': tr('mv.ca.degenerate_table')}
         rares = ct.index[ct.sum(axis=1) == 1].tolist() + ct.columns[ct.sum(axis=0) == 1].tolist()
         if rares:
-            return {'valid': False, 'message': f"Modalité(s) n'apparaissant qu'une fois : {', '.join(map(str, rares))}"}
-        return {'valid': True, 'message': 'Variables valides'}
+            return {'valid': False, 'message': tr('mv.ca.singleton_modalities', names=', '.join(map(str, rares)))}
+        return {'valid': True, 'message': tr('mv.valid')}
     except Exception as e:
-        return {'valid': False, 'message': f"Erreur de validation : {str(e)}"}
+        return {'valid': False, 'message': tr('mv.validation_error', error=str(e))}
 
 
 def get_ca_adequacy(df, x, y):
@@ -1693,7 +1699,7 @@ def get_ca_adequacy(df, x, y):
             'alert_low_freq': low_freq_pct > 20,
         }
     except Exception as e:
-        return {'error': f"Erreur lors du calcul d'adéquation : {str(e)}"}
+        return {'error': tr('mv.adequacy_error', error=str(e))}
 
 
 def get_ca_analysis(df, x, y):
@@ -1731,7 +1737,7 @@ def get_ca_analysis(df, x, y):
             'contingency_table': ct.reset_index().to_dict(orient='records'),
         }
     except Exception as e:
-        return {'error': f"Erreur lors de l'AFC : {str(e)}"}
+        return {'error': tr('mv.ca.error', error=str(e))}
     
 
 # ==================================================================
@@ -1743,21 +1749,21 @@ def validate_mca_variables(df, columns):
     try:
         missing = [c for c in columns if c not in df.columns]
         if missing:
-            return {'valid': False, 'message': f"Variable(s) introuvable(s) : {', '.join(missing)}"}
+            return {'valid': False, 'message': tr('mv.pca.vars_not_found', names=', '.join(missing))}
         if len(columns) < 2:
-            return {'valid': False, 'message': "Sélectionnez au moins 2 variables catégorielles"}
+            return {'valid': False, 'message': tr('mv.mca.need_two_qual')}
         non_qual = [c for c in columns if detect_variable_type(df[c]) != 'qualitative']
         if non_qual:
-            return {'valid': False, 'message': f"Variable(s) non catégorielle(s) : {', '.join(non_qual)}"}
+            return {'valid': False, 'message': tr('mv.mca.non_qual', names=', '.join(non_qual))}
         clean = df[columns].dropna()
         if len(clean) < 5:
-            return {'valid': False, 'message': "Pas assez d'observations complètes"}
+            return {'valid': False, 'message': tr('mv.ca.not_enough_obs')}
         single_modality = [c for c in columns if clean[c].nunique() < 2]
         if single_modality:
-            return {'valid': False, 'message': f"Variable(s) à une seule modalité après nettoyage : {', '.join(single_modality)}"}
-        return {'valid': True, 'message': 'Variables valides'}
+            return {'valid': False, 'message': tr('mv.mca.single_modality', names=', '.join(single_modality))}
+        return {'valid': True, 'message': tr('mv.valid')}
     except Exception as e:
-        return {'valid': False, 'message': f"Erreur de validation : {str(e)}"}
+        return {'valid': False, 'message': tr('mv.validation_error', error=str(e))}
 
 
 def get_mca_adequacy(df, columns):
@@ -1790,7 +1796,7 @@ def get_mca_adequacy(df, columns):
             'alert_rare_modality': alert_rare, 'alert_disproportionate': alert_disproportionate,
         }
     except Exception as e:
-        return {'error': f"Erreur lors du calcul d'adéquation : {str(e)}"}
+        return {'error': tr('mv.adequacy_error', error=str(e))}
 
 
 def _cronbach_alpha(p, eigenvalue):
@@ -1851,7 +1857,7 @@ def get_mca_analysis(df, columns, n_components='auto'):
             'modalities_contributions': _fmt(mca.column_contributions_ * 100, 'modality', split_variable=True),
         }
     except Exception as e:
-        return {'error': f"Erreur lors de l'ACM : {str(e)}"}
+        return {'error': tr('mv.mca.error', error=str(e))}
     
 
 # ==================================================================
@@ -1864,7 +1870,7 @@ def attach_individual_groups(result, df, color_by):
     if not color_by:
         return result
     if color_by not in df.columns:
-        return {'error': f"Variable de coloration '{color_by}' introuvable"}
+        return {'error': tr('mv.color_var_not_found', name=color_by)}
     kept_index = df[result['columns']].dropna().index
     values = df.loc[kept_index, color_by].reset_index(drop=True)
     for i, ind in enumerate(result['individuals']):
@@ -1881,7 +1887,7 @@ def cluster_records_by_coords(records, axes, n_clusters):
     from sklearn.cluster import KMeans
     n = len(records)
     if n < 2:
-        return records, {'error': "Pas assez de points à regrouper"}
+        return records, {'error': tr('mv.not_enough_points')}
     k = max(2, min(int(n_clusters), n))
     X = np.array([[float(r.get(a, 0.0)) for a in axes] for r in records])
     labels = KMeans(n_clusters=k, n_init=10, random_state=42).fit_predict(X)

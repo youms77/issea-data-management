@@ -33,6 +33,7 @@ from scipy import stats as sstats
 
 from backend.session_store import get_value, set_value
 from backend.serialization import clean
+from backend.i18n import tr
 
 # Clés de session (isolées du reste de la modélisation).
 _DESIGN_KEY = "anova_design"
@@ -42,12 +43,8 @@ MAX_FACTORS = 5
 MIN_CELL_WARN = 5  # avertissement (jamais blocage) sous 5 observations par cellule
 
 # Rappel du tableau de périmètre, réutilisé dans les messages « non disponible ».
-_SCOPE_NOTE = (
-    "Compositions prises en charge : (1) de 1 à 5 facteurs tous indépendants, "
-    "avec ou sans covariable(s) ; (2) de 1 à 5 facteurs tous à mesure répétée, "
-    "sans covariable ; (3) exactement 1 facteur indépendant croisé avec "
-    "1 facteur à mesure répétée, sans covariable."
-)
+def _scope_note() -> str:
+    return tr("mdl.anv.scope_note")
 
 
 # ======================================================================
@@ -59,14 +56,7 @@ def _import_pingouin():
         import pingouin as pg  # noqa: WPS433 (import local voulu)
         return pg
     except ImportError:
-        raise HTTPException(
-            status_code=400,
-            detail=(
-                "Le paquet « pingouin » n'est pas installé sur le serveur. Il est "
-                "nécessaire pour les plans à mesure répétée et les plans mixtes. "
-                "Installez-le (pip install pingouin) puis relancez le backend."
-            ),
-        )
+        raise HTTPException(status_code=400, detail=tr("mdl.anv.pingouin_missing"))
 
 
 # ======================================================================
@@ -76,10 +66,7 @@ def _import_pingouin():
 def _get_df(session_id: str) -> pd.DataFrame:
     df = get_value(session_id, "processed_data")
     if df is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Session ou données introuvables. Importez d'abord un fichier au Prétraitement.",
-        )
+        raise HTTPException(status_code=404, detail=tr("mdl.anv.no_data"))
     return df
 
 
@@ -95,9 +82,9 @@ def _pretty_source(name: str) -> str:
     """« C(F1):C(F2) » → « F1 × F2 » ; « cov » reste « cov »."""
     name = str(name).strip()
     if name in ("Residual", "Résidu", "Residuals"):
-        return "Résidu"
+        return tr("mdl.anv.source.residual")
     if name == "Intercept":
-        return "Constante"
+        return tr("mdl.anv.source.intercept")
     parts = name.split(":")
     cleaned = []
     for part in parts:
@@ -171,13 +158,9 @@ def _detect_composition(factors: list[dict]) -> tuple[str, str]:
         return "mixed_1x1", ""
 
     # Mélange non pris en charge : on explique PRÉCISÉMENT lequel.
-    detail = (
-        f"Le plan choisi combine {len(indep)} facteur(s) indépendant(s) et "
-        f"{len(rep)} facteur(s) à mesure répétée. Seul le cas « exactement "
-        "1 indépendant × 1 répété » est pris en charge pour les plans mixtes : "
-        "au-delà, l'estimation demande un modèle à effets mixtes (variances de "
-        "sujet imbriquées) qui sort du cadre de ce module. "
-        + _SCOPE_NOTE
+    detail = tr(
+        "mdl.anv.mix_unsupported",
+        n_indep=len(indep), n_rep=len(rep), scope=_scope_note(),
     )
     return "unsupported", detail
 
@@ -194,34 +177,34 @@ def build_design(session_id: str, target: str, factors: list[dict],
 
     # --- Validations élémentaires -------------------------------------
     if target not in df.columns:
-        raise HTTPException(status_code=400, detail=f"La variable cible « {target} » n'existe pas dans les données.")
+        raise HTTPException(status_code=400, detail=tr("mdl.anv.target_missing", target=target))
     if not _is_numeric(df[target]):
-        raise HTTPException(status_code=400, detail=f"La cible « {target} » doit être numérique pour une ANOVA/ANCOVA.")
+        raise HTTPException(status_code=400, detail=tr("mdl.anv.target_not_numeric", target=target))
     if not (1 <= len(factors) <= MAX_FACTORS):
-        raise HTTPException(status_code=400, detail=f"Choisissez de 1 à {MAX_FACTORS} facteur(s).")
+        raise HTTPException(status_code=400, detail=tr("mdl.anv.factor_count", max=MAX_FACTORS))
 
     factor_names = []
     for f in factors:
         name, ftype = f.get("name"), f.get("type")
         if name not in df.columns:
-            raise HTTPException(status_code=400, detail=f"Le facteur « {name} » n'existe pas dans les données.")
+            raise HTTPException(status_code=400, detail=tr("mdl.anv.factor_missing", name=name))
         if ftype not in ("independent", "repeated"):
-            raise HTTPException(status_code=400, detail=f"Type de facteur invalide pour « {name} » (indépendant / répété attendu).")
+            raise HTTPException(status_code=400, detail=tr("mdl.anv.factor_type_invalid", name=name))
         n_mod = int(df[name].dropna().nunique())
         if n_mod < 2:
-            raise HTTPException(status_code=400, detail=f"Le facteur « {name} » doit avoir au moins 2 modalités (il en a {n_mod}).")
+            raise HTTPException(status_code=400, detail=tr("mdl.anv.factor_too_few_modalities", name=name, n=n_mod))
         factor_names.append(name)
 
     if len(set(factor_names)) != len(factor_names):
-        raise HTTPException(status_code=400, detail="Un même facteur est sélectionné plusieurs fois.")
+        raise HTTPException(status_code=400, detail=tr("mdl.anv.factor_duplicate"))
 
     for cov in covariates:
         if cov not in df.columns:
-            raise HTTPException(status_code=400, detail=f"La covariable « {cov} » n'existe pas dans les données.")
+            raise HTTPException(status_code=400, detail=tr("mdl.anv.cov_missing", cov=cov))
         if not _is_numeric(df[cov]):
-            raise HTTPException(status_code=400, detail=f"La covariable « {cov} » doit être numérique.")
+            raise HTTPException(status_code=400, detail=tr("mdl.anv.cov_not_numeric", cov=cov))
         if cov in factor_names or cov == target:
-            raise HTTPException(status_code=400, detail=f"La covariable « {cov} » ne peut pas être aussi la cible ou un facteur.")
+            raise HTTPException(status_code=400, detail=tr("mdl.anv.cov_conflict", cov=cov))
 
     has_repeated = any(f["type"] == "repeated" for f in factors)
     composition, msg = _detect_composition(factors)
@@ -231,13 +214,7 @@ def build_design(session_id: str, target: str, factors: list[dict],
         return clean({
             "available": False,
             "composition": "unsupported",
-            "message_fr": (
-                "Le plan combine au moins un facteur à mesure répétée avec une ou "
-                "plusieurs covariable(s). L'ANCOVA à mesure répétée n'est pas prise "
-                "en charge ici : elle suppose une modélisation de la covariance "
-                "intra-sujet qui dépasse le cadre de ce module. Retirez la (les) "
-                "covariable(s) ou repassez tous les facteurs en indépendants. " + _SCOPE_NOTE
-            ),
+            "message_fr": tr("mdl.anv.rm_ancova_unsupported", scope=_scope_note()),
         })
 
     if composition == "unsupported":
@@ -246,12 +223,9 @@ def build_design(session_id: str, target: str, factors: list[dict],
     # --- Sujet obligatoire dès qu'un facteur est répété ---------------
     if has_repeated:
         if not subject_id:
-            raise HTTPException(
-                status_code=400,
-                detail="Un identifiant d'individu (colonne sujet) est obligatoire pour un plan à mesure répétée.",
-            )
+            raise HTTPException(status_code=400, detail=tr("mdl.anv.subject_required"))
         if subject_id not in df.columns:
-            raise HTTPException(status_code=400, detail=f"La colonne sujet « {subject_id} » n'existe pas dans les données.")
+            raise HTTPException(status_code=400, detail=tr("mdl.anv.subject_missing", subject=subject_id))
 
     # --- Effectifs par cellule (croisement de tous les facteurs) ------
     work_cols = [target, *factor_names, *covariates]
@@ -263,19 +237,13 @@ def build_design(session_id: str, target: str, factors: list[dict],
     warnings = []
     small_cells = [c for c in cell_rows if 0 < c["n"] < MIN_CELL_WARN]
     if small_cells:
-        warnings.append(
-            f"{len(small_cells)} cellule(s) comptent moins de {MIN_CELL_WARN} observations : "
-            "les tests restent calculés, mais leur puissance et leur fiabilité en pâtissent."
-        )
+        warnings.append(tr("mdl.anv.warn_small_cells", count=len(small_cells), threshold=MIN_CELL_WARN))
     empty_cells = [c for c in cell_rows if c["n"] == 0]
     if empty_cells:
-        warnings.append(f"{len(empty_cells)} cellule(s) sont vides (aucune observation pour cette combinaison de modalités).")
+        warnings.append(tr("mdl.anv.warn_empty_cells", count=len(empty_cells)))
     balanced = _is_balanced(cell_rows)
     if composition == "independent" and not balanced:
-        warnings.append(
-            "Le plan est déséquilibré (effectifs inégaux entre cellules) : la décomposition "
-            "de type III sera utilisée à l'entraînement."
-        )
+        warnings.append(tr("mdl.anv.warn_unbalanced"))
 
     design = {
         "target": target,
@@ -293,7 +261,7 @@ def build_design(session_id: str, target: str, factors: list[dict],
     return clean({
         "available": True,
         "composition": composition,
-        "composition_label": _COMPOSITION_LABELS[composition],
+        "composition_label": _composition_label(composition),
         "target": target,
         "factors": design["factors"],
         "covariates": covariates,
@@ -306,12 +274,8 @@ def build_design(session_id: str, target: str, factors: list[dict],
     })
 
 
-_COMPOSITION_LABELS = {
-    "independent": "Facteurs indépendants",
-    "repeated": "Mesures répétées",
-    "mixed_1x1": "Plan mixte (1 indépendant × 1 répété)",
-    "unsupported": "Composition non prise en charge",
-}
+def _composition_label(code: str) -> str:
+    return tr(f"mdl.anv.comp.{code}")
 
 
 # ======================================================================
@@ -321,7 +285,7 @@ _COMPOSITION_LABELS = {
 def _get_design(session_id: str) -> dict:
     design = get_value(session_id, _DESIGN_KEY)
     if not design:
-        raise HTTPException(status_code=400, detail="Aucun plan validé : construisez d'abord le plan (étape de configuration).")
+        raise HTTPException(status_code=400, detail=tr("mdl.anv.no_design"))
     return design
 
 
@@ -371,7 +335,7 @@ def _train_independent(df: pd.DataFrame, design: dict) -> dict:
 
     work = df[[target, *factor_names, *covariates]].dropna()
     if len(work) < len(factor_names) + len(covariates) + 2:
-        raise HTTPException(status_code=400, detail="Trop peu d'observations complètes pour ajuster le modèle.")
+        raise HTTPException(status_code=400, detail=tr("mdl.anv.too_few_obs"))
 
     # Formule : croisement complet des facteurs + covariables en additif.
     factor_term = "*".join(f"C(Q('{f}'))" for f in factor_names)
@@ -400,7 +364,7 @@ def _train_independent(df: pd.DataFrame, design: dict) -> dict:
             "p_value": float(p) if pd.notna(p) else None,
             "p_corrected": None,
             "eta2": _partial_eta2(ss, ss_resid),
-            "eta2_kind": "partiel",
+            "eta2_kind": tr("mdl.anv.eta_partial"),
             "significant": bool(pd.notna(p) and p < 0.05),
         })
 
@@ -417,10 +381,7 @@ def _train_independent(df: pd.DataFrame, design: dict) -> dict:
     return {
         "engine": "statsmodels",
         "anova_type": f"Type {'II' if typ == 2 else 'III'}",
-        "anova_type_note": (
-            "Décomposition de type II (plan équilibré)." if typ == 2 else
-            "Décomposition de type III (plan déséquilibré : effectifs inégaux entre cellules)."
-        ),
+        "anova_type_note": tr("mdl.anv.type2_note") if typ == 2 else tr("mdl.anv.type3_note"),
         "anova_table": anova_rows,
         "slopes_homogeneity": slopes,
         "cells": cell_rows,
@@ -483,19 +444,10 @@ def _slopes_homogeneity(work: pd.DataFrame, target: str, factor_names: list[str]
 
     if any_sig:
         status = "warning"
-        verdict = (
-            "Au moins une interaction facteur × covariable est significative : les pentes "
-            "de la covariable diffèrent selon les modalités du facteur. L'ANCOVA standard "
-            "(pentes communes) devient alors difficile à interpréter, car les effets ajustés "
-            "dépendent de la valeur de la covariable. Ce résultat n'est pas caché : à "
-            "prendre comme une limite d'interprétation."
-        )
+        verdict = tr("mdl.anv.slopes_sig")
     else:
         status = "ok"
-        verdict = (
-            "Aucune interaction facteur × covariable n'est significative : l'hypothèse de "
-            "pentes communes est plausible, l'ANCOVA standard est appropriée."
-        )
+        verdict = tr("mdl.anv.slopes_ok")
     return {"status": status, "verdict_fr": verdict, "terms": rows}
 
 
@@ -536,7 +488,7 @@ def _rows_from_pingouin(table: pd.DataFrame, eng: str) -> tuple[list[dict], list
     df1_col = "ddof1" if "ddof1" in table.columns else "DF1"
     df2_col = "ddof2" if "ddof2" in table.columns else "DF2"
     eta_col = "ng2" if "ng2" in table.columns else ("np2" if "np2" in table.columns else None)
-    eta_kind = "généralisé" if eta_col == "ng2" else "partiel"
+    eta_kind = tr("mdl.anv.eta_generalized") if eta_col == "ng2" else tr("mdl.anv.eta_partial")
     has_gg = "p_GG_corr" in table.columns
 
     rows, sphericity_notes = [], []
@@ -566,7 +518,7 @@ def _pretty_interaction(src: str) -> str:
     """rm_anova/mixed_anova : « A * B » ou « Interaction » → « A × B »."""
     s = str(src).strip()
     if s.lower() == "interaction":
-        return "Interaction"
+        return tr("mdl.anv.interaction")
     return s.replace(" * ", " × ")
 
 
@@ -581,14 +533,7 @@ def _train_repeated(df: pd.DataFrame, design: dict) -> dict:
         table = pg.rm_anova(data=work, dv=target, within=factor_names,
                             subject=subject, detailed=True)
     except Exception as e:  # structure de données inadaptée aux mesures répétées
-        raise HTTPException(
-            status_code=400,
-            detail=(
-                "Le calcul en mesures répétées a échoué : vérifiez que chaque individu "
-                "(colonne sujet) possède bien une observation pour chaque combinaison de "
-                f"modalités des facteurs. Détail technique : {e}"
-            ),
-        )
+        raise HTTPException(status_code=400, detail=tr("mdl.anv.rm_failed", error=e))
     rows, _ = _rows_from_pingouin(table, "rm")
 
     # Sphéricité : nécessaire dès qu'un facteur répété a > 2 modalités.
@@ -600,11 +545,8 @@ def _train_repeated(df: pd.DataFrame, design: dict) -> dict:
 
     return {
         "engine": "pingouin (rm_anova)",
-        "anova_type": "Mesures répétées",
-        "anova_type_note": (
-            "Chaque effet est testé à p non corrigée ET à p corrigée par Greenhouse-Geisser. "
-            "Si la sphéricité est rejetée, privilégiez la version corrigée."
-        ),
+        "anova_type": tr("mdl.anv.type_repeated"),
+        "anova_type_note": tr("mdl.anv.repeated_note"),
         "anova_table": rows,
         "slopes_homogeneity": None,
         "cells": cell_rows,
@@ -630,14 +572,7 @@ def _train_mixed(df: pd.DataFrame, design: dict) -> dict:
         table = pg.mixed_anova(data=work, dv=target, within=within,
                                between=between, subject=subject)
     except Exception as e:
-        raise HTTPException(
-            status_code=400,
-            detail=(
-                "Le calcul du plan mixte a échoué : vérifiez que chaque individu appartient "
-                "à UNE seule modalité du facteur indépendant et possède une observation pour "
-                f"chaque modalité du facteur répété. Détail technique : {e}"
-            ),
-        )
+        raise HTTPException(status_code=400, detail=tr("mdl.anv.mixed_failed", error=e))
     rows, _ = _rows_from_pingouin(table, "mixed")
     sphericity = _sphericity_block(pg, work, target, [within], subject)
 
@@ -646,12 +581,8 @@ def _train_mixed(df: pd.DataFrame, design: dict) -> dict:
 
     return {
         "engine": "pingouin (mixed_anova)",
-        "anova_type": "Plan mixte",
-        "anova_type_note": (
-            "L'effet inter-sujets (facteur indépendant), l'effet intra-sujets (facteur répété) "
-            "et leur interaction sont testés. L'epsilon de Greenhouse-Geisser accompagne "
-            "l'effet répété."
-        ),
+        "anova_type": tr("mdl.anv.type_mixed"),
+        "anova_type_note": tr("mdl.anv.mixed_note"),
         "anova_table": rows,
         "slopes_homogeneity": None,
         "cells": cell_rows,
@@ -671,10 +602,7 @@ def _sphericity_block(pg, work, target, within_factors, subject) -> dict:
         return {
             "applicable": False,
             "status": "ok",
-            "message_fr": (
-                "La sphéricité ne s'applique pas ici (facteur répété à 2 modalités seulement) : "
-                "aucune correction n'est nécessaire."
-            ),
+            "message_fr": tr("mdl.anv.spher_na"),
         }
     try:
         res = pg.sphericity(data=work, dv=target, within=within_factors, subject=subject)
@@ -683,17 +611,11 @@ def _sphericity_block(pg, work, target, within_factors, subject) -> dict:
         W = float(res.W) if res.W is not None else None
     except Exception as e:
         return {"applicable": True, "status": "warning",
-                "message_fr": f"La sphéricité n'a pas pu être testée sur ces données ({e})."}
+                "message_fr": tr("mdl.anv.spher_failed", error=e)}
     if spher:
-        status, msg = "ok", (
-            f"Sphéricité respectée (test de Mauchly, W = {W:.3f}, p = {pval:.3f}). "
-            "La lecture de la p non corrigée est appropriée."
-        )
+        status, msg = "ok", tr("mdl.anv.spher_ok", w=W, p=pval)
     else:
-        status, msg = "warning", (
-            f"Sphéricité rejetée (test de Mauchly, W = {W:.3f}, p = {pval:.3f}). "
-            "Privilégiez la p corrigée par Greenhouse-Geisser."
-        )
+        status, msg = "warning", tr("mdl.anv.spher_rejected", w=W, p=pval)
     return {"applicable": True, "status": status, "spherical": spher,
             "W": W, "p_value": pval, "message_fr": msg}
 
@@ -712,7 +634,7 @@ def _within_cell_residuals(work, target, factor_names) -> dict:
 def train_anova(session_id: str) -> dict:
     design = _get_design(session_id)
     if design["composition"] == "unsupported":
-        raise HTTPException(status_code=400, detail="La composition du plan n'est pas prise en charge.")
+        raise HTTPException(status_code=400, detail=tr("mdl.anv.comp_unsupported"))
     df = _get_df(session_id)
 
     if design["composition"] == "independent":
@@ -723,7 +645,7 @@ def train_anova(session_id: str) -> dict:
         result = _train_mixed(df, design)
 
     result["composition"] = design["composition"]
-    result["composition_label"] = _COMPOSITION_LABELS[design["composition"]]
+    result["composition_label"] = _composition_label(design["composition"])
     result["target"] = design["target"]
     result["factors"] = design["factors"]
     result["covariates"] = design["covariates"]
@@ -741,7 +663,7 @@ def train_anova(session_id: str) -> dict:
 def _get_result(session_id: str) -> dict:
     result = get_value(session_id, _RESULT_KEY)
     if not result:
-        raise HTTPException(status_code=400, detail="Aucun modèle entraîné : lancez d'abord l'entraînement.")
+        raise HTTPException(status_code=400, detail=tr("mdl.anv.no_result"))
     return result
 
 
@@ -757,22 +679,15 @@ def anova_diagnostics(session_id: str) -> dict:
         try:
             stat, p = sstats.levene(*groups, center="median")
             if p < 0.05:
-                status, msg = "warning", (
-                    f"Test de Levene significatif (p = {p:.3f}) : les variances diffèrent "
-                    "entre cellules (hétéroscédasticité). Les tests F restent lisibles mais "
-                    "à interpréter avec prudence ; un plan équilibré atténue ce problème."
-                )
+                status, msg = "warning", tr("mdl.anv.diag.levene_warning", p=p)
             else:
-                status, msg = "ok", (
-                    f"Test de Levene non significatif (p = {p:.3f}) : l'hypothèse d'égalité "
-                    "des variances entre cellules est plausible."
-                )
-            diagnostics.append({"id": "levene", "label_fr": "Homogénéité des variances (Levene)",
+                status, msg = "ok", tr("mdl.anv.diag.levene_ok", p=p)
+            diagnostics.append({"id": "levene", "label_fr": tr("mdl.anv.diag.levene_label"),
                                 "status": status, "message_fr": msg,
                                 "details": {"statistic": float(stat), "p_value": float(p)}})
         except Exception as e:
-            diagnostics.append({"id": "levene", "label_fr": "Homogénéité des variances (Levene)",
-                                "status": "warning", "message_fr": f"Test de Levene impossible ({e}).",
+            diagnostics.append({"id": "levene", "label_fr": tr("mdl.anv.diag.levene_label"),
+                                "status": "warning", "message_fr": tr("mdl.anv.diag.levene_failed", error=e),
                                 "details": {}})
 
     # --- Normalité des résidus (Shapiro global + par cellule) ---
@@ -781,22 +696,15 @@ def anova_diagnostics(session_id: str) -> dict:
         try:
             w, p = sstats.shapiro(all_resid[:5000])  # borne : Shapiro sature au-delà
             if p < 0.05:
-                status, msg = "warning", (
-                    f"Test de Shapiro-Wilk global significatif (p = {p:.3f}) : les résidus "
-                    "s'écartent de la normalité. Avec un échantillon suffisant, l'ANOVA reste "
-                    "robuste (théorème central limite) ; inspectez aussi le QQ-plot."
-                )
+                status, msg = "warning", tr("mdl.anv.diag.shapiro_global_warning", p=p)
             else:
-                status, msg = "ok", (
-                    f"Test de Shapiro-Wilk global non significatif (p = {p:.3f}) : la normalité "
-                    "des résidus est plausible."
-                )
-            diagnostics.append({"id": "shapiro_global", "label_fr": "Normalité des résidus (Shapiro-Wilk global)",
+                status, msg = "ok", tr("mdl.anv.diag.shapiro_global_ok", p=p)
+            diagnostics.append({"id": "shapiro_global", "label_fr": tr("mdl.anv.diag.shapiro_global_label"),
                                 "status": status, "message_fr": msg,
                                 "details": {"statistic": float(w), "p_value": float(p)}})
         except Exception as e:
-            diagnostics.append({"id": "shapiro_global", "label_fr": "Normalité des résidus (Shapiro-Wilk global)",
-                                "status": "warning", "message_fr": f"Test de Shapiro impossible ({e}).",
+            diagnostics.append({"id": "shapiro_global", "label_fr": tr("mdl.anv.diag.shapiro_global_label"),
+                                "status": "warning", "message_fr": tr("mdl.anv.diag.shapiro_global_failed", error=e),
                                 "details": {}})
 
     per_cell = []
@@ -812,15 +720,15 @@ def anova_diagnostics(session_id: str) -> dict:
     if per_cell:
         n_bad = sum(1 for x in per_cell if not x["normal"])
         status = "ok" if n_bad == 0 else "warning"
-        msg = ("Aucune cellule ne rejette la normalité." if n_bad == 0
-               else f"{n_bad} cellule(s) sur {len(per_cell)} rejettent la normalité (p < 0,05).")
-        diagnostics.append({"id": "shapiro_cells", "label_fr": "Normalité des résidus par cellule",
+        msg = (tr("mdl.anv.diag.shapiro_cells_ok") if n_bad == 0
+               else tr("mdl.anv.diag.shapiro_cells_warning", n_bad=n_bad, total=len(per_cell)))
+        diagnostics.append({"id": "shapiro_cells", "label_fr": tr("mdl.anv.diag.shapiro_cells_label"),
                             "status": status, "message_fr": msg, "details": {"per_cell": per_cell}})
 
     # --- Sphéricité (déjà obtenue à l'entraînement, on ne recalcule pas) ---
     sph = result.get("sphericity")
     if sph and sph.get("applicable") is not False:
-        diagnostics.append({"id": "sphericity", "label_fr": "Sphéricité (Mauchly)",
+        diagnostics.append({"id": "sphericity", "label_fr": tr("mdl.anv.diag.sphericity_label"),
                             "status": sph.get("status", "ok"),
                             "message_fr": sph.get("message_fr", ""), "details": sph})
 
@@ -844,7 +752,7 @@ def anova_posthoc(session_id: str, factor: str, method: str | None = None) -> di
     factor_names = design["factor_names"]
 
     if factor not in factor_names:
-        raise HTTPException(status_code=400, detail=f"Le facteur « {factor} » ne fait pas partie du plan.")
+        raise HTTPException(status_code=400, detail=tr("mdl.anv.posthoc.factor_not_in_plan", factor=factor))
 
     ftype = next(f["type"] for f in design["factors"] if f["name"] == factor)
     method = (method or "holm").lower()
@@ -857,11 +765,7 @@ def anova_posthoc(session_id: str, factor: str, method: str | None = None) -> di
     # Tukey : seulement pour un facteur indépendant sur plan équilibré.
     if method == "tukey":
         if ftype != "independent" or not design["balanced"]:
-            raise HTTPException(
-                status_code=400,
-                detail="Le test de Tukey n'est proposé que pour un facteur indépendant sur plan équilibré. "
-                       "Utilisez la correction de Holm-Bonferroni pour les autres cas.",
-            )
+            raise HTTPException(status_code=400, detail=tr("mdl.anv.posthoc.tukey_restricted"))
         tk = pg.pairwise_tukey(data=work, dv=target, between=factor)
         pairs = [{
             "a": str(r["A"]), "b": str(r["B"]),

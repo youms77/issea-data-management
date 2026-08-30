@@ -1,13 +1,15 @@
+import { useTranslation } from 'react-i18next'
 import { Card } from '../ui.jsx'
 
 export default function AnalysisSummary({ summary }) {
+  const { t } = useTranslation('univariate')
   if (!summary) return null
   const stats = [
-    { label: 'Variables analysées', value: summary.n_variables },
-    { label: 'Quantitatives',       value: summary.n_quantitative },
-    { label: 'Catégorielles',       value: summary.n_qualitative },
-    { label: 'Texte',               value: summary.n_texte ?? 0 },
-    { label: 'Graphiques générés',  value: summary.n_variables },
+    { label: t('summary.variablesAnalyzed'), value: summary.n_variables },
+    { label: t('summary.quantitative'), value: summary.n_quantitative },
+    { label: t('summary.categorical'), value: summary.n_qualitative },
+    { label: t('summary.text'), value: summary.n_texte ?? 0 },
+    { label: t('summary.chartsGenerated'), value: summary.n_variables },
   ]
   return (
     <Card className="mb-6">

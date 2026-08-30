@@ -9,6 +9,7 @@
    commune qui n'existe pas.
    ========================================================================== */
 
+import { useTranslation } from 'react-i18next'
 import { Empty } from '../ui.jsx'
 import { Sparkles } from 'lucide-react'
 import { useData } from '../../context/DataContext.jsx'
@@ -18,13 +19,14 @@ import AssociationWorkflow from './AssociationWorkflow.jsx'
 
 export default function SpecializedWorkflow({ models = [], submoduleId, variables = [] }) {
   const { loaded } = useData()
+  const { t } = useTranslation('modeling')
 
   if (!loaded) {
     return (
       <Empty
         icon={Sparkles}
-        title="Aucun jeu de données en session"
-        description="Passez par le module Prétraitement pour charger un fichier, puis revenez ici."
+        title={t('spe.noDataset.title')}
+        description={t('spe.noDataset.description')}
       />
     )
   }

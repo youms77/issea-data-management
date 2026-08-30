@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SlidersHorizontal, Table2, Activity, ListChecks, FileDown } from 'lucide-react'
 import { Empty, Section } from '../ui.jsx'
 import { useData } from '../../context/DataContext.jsx'
@@ -15,15 +16,16 @@ import AnovaDesignBuilder from './AnovaDesignBuilder.jsx'
  * `available` marque ce qui est déjà câblé — les étapes 2 à 5 arrivent aux
  * lots suivants (même convention que le "Comparaison des modèles" du flux
  * générique : grisées mais cliquables, l'écran explique quoi faire). */
-const ANOVA_STEPS = [
-  { id: 'design', label: 'Configuration du plan', icon: SlidersHorizontal, available: true },
-  { id: 'results', label: 'Tableau ANOVA & interaction', icon: Table2, available: false },
-  { id: 'diagnostics', label: 'Diagnostics', icon: Activity, available: false },
-  { id: 'posthoc', label: 'Comparaisons post-hoc', icon: ListChecks, available: false },
-  { id: 'export', label: 'Export', icon: FileDown, available: false },
+const ANOVA_STEP_CODES = [
+  { id: 'design', icon: SlidersHorizontal, available: true },
+  { id: 'results', icon: Table2, available: false },
+  { id: 'diagnostics', icon: Activity, available: false },
+  { id: 'posthoc', icon: ListChecks, available: false },
+  { id: 'export', icon: FileDown, available: false },
 ]
 
 export default function AnovaWorkflow() {
+  const { t } = useTranslation('modeling')
   const { sessionId, loaded } = useData()
   const [step, setStep] = useState('design')
 
@@ -60,7 +62,7 @@ export default function AnovaWorkflow() {
       setDesign(res)
       setDesignInput({ target, factors, covariates, subjectId })
     } catch (e) {
-      setValidationError(e.message || 'La validation du plan a échoué.')
+      setValidationError(e.message || t('anova.validateFailed'))
       setDesign(null)
     } finally {
       setValidating(false)
@@ -71,16 +73,20 @@ export default function AnovaWorkflow() {
    * a été validé (une composition non prise en charge n'est pas un plan
    * exploitable, donc pas "fait" au sens de la progression). */
   const steps = useMemo(
-    () => ANOVA_STEPS.map((s) => ({ ...s, done: s.id === 'design' ? !!design?.available : false })),
-    [design],
+    () => ANOVA_STEP_CODES.map((s) => ({
+      ...s,
+      label: t(`anova.steps.${s.id}`),
+      done: s.id === 'design' ? !!design?.available : false,
+    })),
+    [design, t],
   )
 
   if (!loaded) {
     return (
       <Empty
         icon={SlidersHorizontal}
-        title="Aucun jeu de données en session"
-        description="Passez par le module Prétraitement pour charger un fichier, puis revenez ici."
+        title={t('anova.noDataset.title')}
+        description={t('anova.noDataset.description')}
       />
     )
   }
@@ -91,8 +97,8 @@ export default function AnovaWorkflow() {
 
       <div className="min-w-0">
         {step === 'design' && (
-          <Section eyebrow="Étape 1" title="Configurer le plan."
-            subtitle="Choisissez la cible, composez vos facteurs (indépendants ou à mesure répétée) et, si besoin, une ou plusieurs covariables.">
+          <Section eyebrow={t('anova.step1.eyebrow')} title={t('anova.step1.title')}
+            subtitle={t('anova.step1.subtitle')}>
             <AnovaDesignBuilder
               variables={variables}
               loadingVariables={loadingVariables}
@@ -105,31 +111,19 @@ export default function AnovaWorkflow() {
         )}
 
         {step === 'results' && (
-          <StepPlaceholder
-            title="Tableau ANOVA & graphique d'interaction (bientôt)"
-            design={design}
-          />
+          <StepPlaceholder title={t('anova.placeholder.results')} design={design} />
         )}
 
         {step === 'diagnostics' && (
-          <StepPlaceholder
-            title="Diagnostics (Levene, Shapiro, sphéricité) : bientôt"
-            design={design}
-          />
+          <StepPlaceholder title={t('anova.placeholder.diagnostics')} design={design} />
         )}
 
         {step === 'posthoc' && (
-          <StepPlaceholder
-            title="Comparaisons post-hoc (bientôt)"
-            design={design}
-          />
+          <StepPlaceholder title={t('anova.placeholder.posthoc')} design={design} />
         )}
 
         {step === 'export' && (
-          <StepPlaceholder
-            title="Export du rapport (bientôt)"
-            design={design}
-          />
+          <StepPlaceholder title={t('anova.placeholder.export')} design={design} />
         )}
       </div>
     </div>
@@ -140,12 +134,13 @@ export default function AnovaWorkflow() {
  * message change selon qu'un plan disponible a déjà été validé ou non, pour
  * guider l'utilisateur vers la bonne étape. */
 function StepPlaceholder({ title, design }) {
+  const { t } = useTranslation('modeling')
   if (!design?.available) {
     return (
       <Empty
         icon={SlidersHorizontal}
-        title="Configurez d'abord le plan"
-        description="Retournez à l'étape « Configuration du plan » et validez une composition disponible."
+        title={t('anova.placeholder.configFirstTitle')}
+        description={t('anova.placeholder.configFirstDescription')}
       />
     )
   }
@@ -153,7 +148,7 @@ function StepPlaceholder({ title, design }) {
     <Empty
       icon={Table2}
       title={title}
-      description="Cette étape arrive dans un prochain lot. Le plan est déjà validé côté serveur : rien à refaire quand elle sera disponible."
+      description={t('anova.placeholder.upcomingDescription')}
     />
   )
 }

@@ -1,0 +1,516 @@
+{
+  "page": {
+    "moduleEyebrow": "Module 01 · Processing",
+    "moduleTagline": "From raw data to an analyzable dataset",
+    "heroTitlePrefix": "Cleaning is already",
+    "heroTitleAccent": "analysis",
+    "heroTitleSuffix": ".",
+    "heroSubtitle": "Ten steps, one continuous flow. Every operation is reversible at the session level: explore freely, nothing is written to your disk before export.",
+    "steps": {
+      "import": {
+        "eyebrow": "Step 01",
+        "title": "Import your dataset.",
+        "subtitle": "CSV or XLSX, up to 100 MB. Separator and encoding detection is automatic."
+      },
+      "overview": {
+        "eyebrow": "Step 02",
+        "title": "Data overview.",
+        "subtitle": "Key metrics, duplicates, variable types, and first rows. A quick look before diving in."
+      },
+      "columns": {
+        "eyebrow": "Step 03",
+        "title": "Manage your columns.",
+        "subtitle": "Rename to clarify. Drop what's not useful."
+      },
+      "types": {
+        "eyebrow": "Step 04",
+        "title": "Fix the types.",
+        "subtitle": "Force conversion when automatic detection gets it wrong: dates as text, postal codes as integers, misread booleans."
+      },
+      "categorical": {
+        "eyebrow": "Step 05",
+        "title": "Categorical variables.",
+        "subtitle": "Explore distributions, harmonize categories through recoding."
+      },
+      "discretize": {
+        "eyebrow": "Step 06",
+        "title": "Discretization.",
+        "subtitle": "Five methods to turn a continuous variable into classes."
+      },
+      "missing": {
+        "eyebrow": "Step 07",
+        "title": "Missing values.",
+        "subtitle": "Map first, decide second: impute, globally or per column, or drop the observations and variables involved."
+      },
+      "outliers": {
+        "eyebrow": "Step 08",
+        "title": "Outliers.",
+        "subtitle": "Detect outliers (IQR, Z-score, Isolation Forest) and choose a suitable treatment strategy."
+      },
+      "prepare": {
+        "eyebrow": "Step 09",
+        "title": "Preparation for analysis.",
+        "subtitle": "Normalization and encoding, optional here. If you apply nothing, a default version will be generated when needed."
+      },
+      "export": {
+        "eyebrow": "Step 10",
+        "title": "Export.",
+        "subtitle": "Download your cleaned dataset, or move straight to analysis."
+      }
+    }
+  },
+  "sidebar": {
+    "summary": "Summary",
+    "noSession": "No session",
+    "noSessionBody": "Import a file to get started.",
+    "activeSession": "Active session",
+    "rows": "rows",
+    "cols": "cols.",
+    "sections": {
+      "import": {
+        "label": "Import",
+        "tip": "CSV · XLSX"
+      },
+      "overview": {
+        "label": "Overview",
+        "tip": "Summary · Duplicates"
+      },
+      "columns": {
+        "label": "Columns",
+        "tip": "Rename · Drop"
+      },
+      "types": {
+        "label": "Types",
+        "tip": "Forced conversion"
+      },
+      "categorical": {
+        "label": "Categorical",
+        "tip": "Distribution · Recoding"
+      },
+      "discretize": {
+        "label": "Discretization",
+        "tip": "Binning into classes"
+      },
+      "missing": {
+        "label": "Missing",
+        "tip": "Imputation · Deletion"
+      },
+      "outliers": {
+        "label": "Outliers",
+        "tip": "Detection · Treatment"
+      },
+      "prepare": {
+        "label": "Preparation",
+        "tip": "Normalization · Encoding"
+      },
+      "export": {
+        "label": "Export",
+        "tip": "CSV · XLSX"
+      }
+    }
+  },
+  "upload": {
+    "tooLarge": "File too large: 100 MB limit.",
+    "loadError": "Error while uploading.",
+    "loaded": "Loaded",
+    "session": "Session {{id}}",
+    "replace": "Replace",
+    "newSession": "New session",
+    "dropHere": "Drop your file here",
+    "orBrowse": "Or click to browse. {{csv}} and {{xlsx}} accepted, up to 100 MB.",
+    "browse": "Browse",
+    "orDrag": "or drag and drop"
+  },
+  "demo": {
+    "title": "No file at hand?",
+    "subtitle": "Load the demo dataset that ships with the platform and walk through every feature, from import to modelling, with nothing to prepare.",
+    "meta": "{{rows}} rows · {{numeric}} numeric · {{other}} qualitative",
+    "source": "Source: {{source}}",
+    "load": "Load the demo dataset",
+    "loadError": "The demo dataset could not be loaded."
+  },
+  "overview": {
+    "empty": "No dataset",
+    "emptyBody": "Import a CSV or XLSX file to see the overview.",
+    "metrics": {
+      "rows": {
+        "label": "Rows",
+        "sub": "observations"
+      },
+      "cols": {
+        "label": "Columns",
+        "sub": "variables"
+      },
+      "duplicates": {
+        "label": "Duplicates",
+        "sub": "duplicated rows"
+      },
+      "missing": {
+        "label": "Missing",
+        "sub": "empty cells"
+      }
+    },
+    "previewTitle": "Data preview",
+    "previewAside": "First 5 rows",
+    "typesTitle": "Variable types",
+    "typesColSuffix": "cols.",
+    "typeLabels": {
+      "numeric": "Numeric",
+      "categorical": "Categorical",
+      "datetime": "Date",
+      "boolean": "Boolean"
+    },
+    "noTypeDetected": "No type detected.",
+    "duplicatesNone": "No duplicates detected in this dataset.",
+    "duplicatesNoneBadge": "0 duplicates",
+    "duplicatesFound": "Duplicates detected",
+    "duplicatesBadge": "{{count}} duplicated rows",
+    "duplicatesIntro": "Duplicates can bias descriptive and multivariate analyses. Inspect them before deciding.",
+    "inspect": "Inspect duplicates",
+    "sampleLabel": "Sample: first {{count}} rows involved",
+    "strategy": "Strategy",
+    "keepFirst": "Keep the first occurrence",
+    "keepLast": "Keep the last occurrence",
+    "removeDuplicates": "Remove duplicates",
+    "duplicatesRemoved": "{{count}} duplicated row(s) removed.",
+    "missingTopTitle": "Top {{n}} missing values",
+    "missingCells": "cells",
+    "allClean": "All clean.",
+    "noMissingDetected": "No missing values detected.",
+    "moreColumns": "+ {{count}} other column(s) affected",
+    "allColumnsShown": "All affected columns are shown",
+    "seeDetail": "See detail in the Missing section"
+  },
+  "columns": {
+    "empty": "No dataset",
+    "emptyBody": "Import a file first.",
+    "renameTitle": "Rename a column",
+    "existingColumn": "Existing column",
+    "choose": "Choose…",
+    "newName": "New name",
+    "newNamePlaceholder": "e.g. monthly_income",
+    "rename": "Rename",
+    "renamed": "\"{{oldName}}\" → \"{{newName}}\"",
+    "dropTitle": "Drop columns",
+    "columnsToDrop": "Columns to drop",
+    "confirmDrop": "Confirm dropping {{count}}",
+    "drop": "Drop ({{count}})",
+    "cancel": "Cancel",
+    "dropped": "{{count}} column(s) dropped."
+  },
+  "types": {
+    "empty": "No dataset",
+    "emptyBody": "Import a file first.",
+    "intro": "Automatic type detection can be wrong: for example, a postal code read as an integer, or a date stored as text. Force the conversion if needed.",
+    "column": "Column",
+    "choose": "Choose…",
+    "currentType": "Current type",
+    "convertTo": "Convert to",
+    "chooseTarget": "Choose the new type…",
+    "formatOptional": "Format (optional)",
+    "formatPlaceholder": "e.g. %d/%m/%Y or %Y-%m-%d %H:%M",
+    "formatHint": "Leave empty for automatic detection.",
+    "trueValuesLabel": "Values considered as",
+    "trueValuesTrue": "true",
+    "trueValuesHint": "All other values will be interpreted as false. Comma-separated, case-insensitive.",
+    "apply": "Apply conversion",
+    "converted": "{{column}}: {{before}} → {{after}}",
+    "coerced": " · {{count}} unconvertible value(s) turned into NaN",
+    "targets": {
+      "to_numeric": {
+        "label": "Numeric",
+        "hint": "Forces conversion to float/int. Unconvertible values become NaN."
+      },
+      "to_datetime": {
+        "label": "Date / Time",
+        "hint": "Automatic detection, or explicit format (e.g. %d/%m/%Y)."
+      },
+      "to_category": {
+        "label": "Categorical",
+        "hint": "Converts to category dtype, useful for fixed-category variables."
+      },
+      "to_string": {
+        "label": "Text (string)",
+        "hint": "Forces to string, for example to keep a postal code as text."
+      },
+      "to_boolean": {
+        "label": "Boolean",
+        "hint": "Interprets \"true/false\" values, customizable."
+      }
+    }
+  },
+  "categorical": {
+    "empty": "No dataset",
+    "emptyBody": "Import a file first.",
+    "noneTitle": "No categorical variable",
+    "noneBody": "Your dataset only contains numeric variables.",
+    "variableLabel": "Categorical variable",
+    "chooseVariable": "Choose a variable…",
+    "availableCount": "{{count}} categorical variable(s) available",
+    "analyzing": "Analyzing…",
+    "recodeTitle": "Recode a category",
+    "existingValue": "Existing value",
+    "newValue": "New value",
+    "newValuePlaceholder": "e.g. Other",
+    "recode": "Recode",
+    "recoded": "\"{{oldValue}}\" → \"{{newValue}}\"",
+    "uniqueModalities": "Unique categories",
+    "observations": "Observations",
+    "missingObs": "Missing",
+    "distributionTitle": "Distribution",
+    "top20": "Top 20",
+    "countsTableTitle": "Frequency table",
+    "modality": "Category"
+  },
+  "discretize": {
+    "empty": "No dataset",
+    "emptyBody": "Import a file first.",
+    "noneTitle": "No numeric variable",
+    "noneBody": "Discretization requires numeric variables.",
+    "numericVariable": "Numeric variable",
+    "chooseVariable": "Choose a variable…",
+    "method": "Method",
+    "chooseMethod": "Choose a method…",
+    "description": "Description",
+    "paramsTitle": "Parameters",
+    "nBins": "Number of classes",
+    "quantiles": "Quantiles (comma-separated)",
+    "breaks": "Breakpoints",
+    "breaksPlaceholder": "e.g. 18, 35, 65",
+    "preview": "Preview",
+    "createColumn": "Create the {{column}}_gr column",
+    "newColumnNote": "A new column will be added to the dataset, the original column is kept.",
+    "columnCreated": "Column {{name}} created successfully.",
+    "distributionFor": "Planned distribution for {{column}}",
+    "classesCount": "{{count}} classes",
+    "breakpointsTitle": "Breakpoints",
+    "boundsLabel": "Bounds",
+    "methods": {
+      "equal_width": {
+        "label": "Equal width",
+        "description": "Divides the [min, max] range into k classes of equal width. Simple, sensitive to extreme values."
+      },
+      "equal_freq": {
+        "label": "Equal frequency",
+        "description": "Builds k classes each containing the same number of observations. Robust, ignores units."
+      },
+      "quantile": {
+        "label": "Custom quantiles",
+        "description": "Define arbitrary quantiles (e.g. 0.25, 0.5, 0.75), useful for business thresholds."
+      },
+      "semi_auto": {
+        "label": "Natural Breaks (Jenks)",
+        "description": "Optimizes within-class similarity (Fisher-Jenks). Ideal for heterogeneous data."
+      },
+      "manual": {
+        "label": "Manual breakpoints",
+        "description": "Specify your own cut points (e.g. 18, 35, 65). Min and max are added automatically."
+      }
+    }
+  },
+  "missing": {
+    "empty": "No dataset",
+    "emptyBody": "Import a file first.",
+    "loadingMap": "Loading the map…",
+    "mapTitle": "Missing values map",
+    "mapLegend": "Each cell represents an observation. In {{color}}: missing value.",
+    "mapLegendColor": "color",
+    "mapScrollHint": " Scroll vertically to see other rows.",
+    "cellTooltip": "{{column}}, row {{row}}: {{state}}",
+    "cellMissing": "missing",
+    "cellPresent": "present",
+    "pctByColumn": "% of missing values per column",
+    "tabGlobal": "Global imputation",
+    "tabColumn": "By column",
+    "tabDrop": "Deletion",
+    "globalIntro": "Global imputation applies the method to all eligible columns.",
+    "columnIntro": "Column imputation targets a single variable. Useful for mixed strategies.",
+    "method": "Method",
+    "constantValue": "Constant value",
+    "constantPlaceholder": "e.g. 0 or 'Unknown'",
+    "constantPlaceholderShort": "e.g. 0",
+    "applyGlobal": "Apply globally",
+    "column": "Column",
+    "choose": "Choose…",
+    "apply": "Apply",
+    "imputed": "{{count}} cell(s) imputed. {{remaining}} missing value(s) remain.",
+    "imputedColumn": "{{count}} cell(s) imputed in {{column}}.",
+    "dropIntro": "Imputing is not mandatory. When values are missing independently of what you're studying, dropping the affected observations stays unbiased, whereas replacing them with the mean artificially tightens the distribution and weakens relationships between variables.",
+    "requiredColumns": "Variables that must be filled in",
+    "removeAbove": "Remove columns above (%)",
+    "estimateLoss": "Estimate the loss",
+    "chooseAtLeastOne": "Choose at least one variable.",
+    "rowsBefore": "Observations before",
+    "rowsAfter": "Observations after",
+    "loss": "Loss",
+    "colsAfter": "Variables after",
+    "confirmDrop": "Confirm deletion",
+    "irreversible": "This action cannot be undone.",
+    "methods": {
+      "mean": "Mean",
+      "median": "Median",
+      "mode": "Mode",
+      "constant": "Constant",
+      "knn": "KNN (k=5)"
+    },
+    "dropModes": {
+      "rows_any": {
+        "title": "Complete-case analysis",
+        "description": "Keep only fully filled-in observations. This is the default behavior of most statistics software."
+      },
+      "rows_subset": {
+        "title": "Require certain variables",
+        "description": "Only drop an observation if the variables that matter for your analysis are missing for it. Cheaper than complete cases."
+      },
+      "columns_threshold": {
+        "title": "Remove overly empty variables",
+        "description": "Drop columns beyond a missing-value rate. No observation is lost."
+      }
+    }
+  },
+  "outliers": {
+    "empty": "No dataset",
+    "emptyBody": "Import a file first.",
+    "noneTitle": "No numeric variable",
+    "noneBody": "Outlier detection requires numeric variables.",
+    "detectionTitle": "Detection",
+    "numericVariable": "Numeric variable",
+    "choose": "Choose…",
+    "method": "Method",
+    "coefficientK": "Coefficient k",
+    "thresholdZ": "Threshold |z|",
+    "contamination": "Contamination (proportion)",
+    "description": "Description",
+    "detect": "Detect",
+    "resultTitle": "Result",
+    "histogramTitle": "Histogram",
+    "noData": "No data",
+    "totalObs": "Total observations",
+    "outliersDetected": "Outliers detected",
+    "lowerBound": "Lower bound",
+    "upperBound": "Upper bound",
+    "treatmentTitle": "Treatment",
+    "toTreat": "{{count}} to treat",
+    "strategy": "Strategy",
+    "unavailableWithIforest": " (unavailable with Isolation Forest)",
+    "transformColumn": "Transform the column",
+    "treatOutliers": "Treat {{count}} outlier(s)",
+    "wholeColumnNote": "This transformation applies to the whole \"{{column}}\" column, not only to the {{count}} value(s) flagged as outliers above.",
+    "treated": "{{count}} observation(s) treated with the \"{{strategy}}\" strategy.",
+    "methods": {
+      "iqr": {
+        "label": "IQR (Inter-Quartile)",
+        "desc": "Outlier if outside [Q1 - k·IQR, Q3 + k·IQR]. Non-parametric, robust. Default k = 1.5."
+      },
+      "zscore": {
+        "label": "Z-score",
+        "desc": "Outlier if |z| > threshold, where z = (x - mean) / std. Assumes an approximately normal distribution."
+      },
+      "iforest": {
+        "label": "Isolation Forest",
+        "desc": "Unsupervised method based on random partitioning. Robust to complex distributions."
+      }
+    },
+    "strategies": {
+      "clip": {
+        "label": "Winsorize (cap)",
+        "desc": "Replaces extreme values with the bounds. Preserves the dataset size."
+      },
+      "nan": {
+        "label": "Replace with NaN",
+        "desc": "Turns into missing values, to be handled afterwards through imputation."
+      },
+      "drop": {
+        "label": "Drop rows",
+        "desc": "Warning: permanently reduces the dataset size."
+      },
+      "log": {
+        "label": "Logarithmic transform",
+        "desc": "Applies log(x + 1) to the WHOLE column (not just the detected values). Reduces skewness and the effect of extreme values without removing them. Requires values ≥ 0."
+      },
+      "boxcox": {
+        "label": "Box-Cox transform",
+        "desc": "Automatically finds the power that brings the distribution closer to Gaussian, over the WHOLE column. Requires strictly positive values (> 0)."
+      }
+    }
+  },
+  "prepare": {
+    "empty": "No dataset",
+    "emptyBody": "Import a file first.",
+    "optionalStep": "Optional step.",
+    "autoBanner": "If you do nothing here, an \"analysis-ready\" version will be generated automatically when using PCA or modeling (Z-score standardization and Label encoding by default). The relevant modules will flag this clearly.",
+    "tabScaling": "Normalization",
+    "tabEncoding": "Encoding",
+    "noNumeric": "No numeric variable available for normalization.",
+    "noCategorical": "No categorical variable available for encoding.",
+    "scalingIntro": "Rescales one or more numeric variables. Essential before any PCA, clustering or penalized regression.",
+    "encodingIntro": "Turns categorical variables into numeric representations usable by modeling algorithms.",
+    "columnsToScale": "Columns to normalize",
+    "columnsToEncode": "Columns to encode",
+    "all": "All",
+    "none": "None",
+    "already": "already {{method}}",
+    "method": "Method",
+    "normalize": "Normalize ({{count}})",
+    "encode": "Encode ({{count}})",
+    "replaceNote": "The transformation replaces the selected columns.",
+    "scaled": "{{count}} column(s) normalized with the \"{{method}}\" method.",
+    "encoded": "{{count}} column(s) encoded with the \"{{method}}\" method.",
+    "onehotNote": " New binary columns were created.",
+    "onehotHint": "Creates one column per category, limited to 50 categories per variable.",
+    "defineOrderTitle": "Define the order",
+    "defineOrderBody": "Reorder the categories from lowest to highest (the first = 0, the last = n-1).",
+    "loadModalities": "Load categories",
+    "clickToEditOrder": "Click \"Load categories\" to edit the order.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "orderNotDefined": "Order not defined for \"{{column}}\". Click \"Define the order\".",
+    "loadColumnError": "Could not read \"{{column}}\": {{error}}",
+    "logTitle": "Recorded transformations",
+    "logOperations": "{{count}} operations",
+    "logIntro": "These transformations will be preserved when the \"analysis-ready\" version is generated automatically.",
+    "logScaling": "Normalization",
+    "logEncoding": "Encoding",
+    "scalingMethods": {
+      "zscore": {
+        "label": "Z-score (standardization)",
+        "desc": "Centers (mean = 0) and scales (std = 1). Standard for PCA, linear regression, neural networks."
+      },
+      "minmax": {
+        "label": "Min-Max (0 → 1)",
+        "desc": "Rescales into [0, 1]. Preserves the shape of the distribution. Sensitive to outliers."
+      },
+      "robust": {
+        "label": "Robust (median + IQR)",
+        "desc": "Uses median and IQR instead of mean and std. Recommended in the presence of outliers."
+      }
+    },
+    "encodingMethods": {
+      "label": {
+        "label": "Label Encoding",
+        "desc": "One integer per category. Suited to decision trees. Avoid in linear regression on nominal variables."
+      },
+      "onehot": {
+        "label": "One-Hot Encoding",
+        "desc": "One binary column per category. Suited to low-cardinality nominal variables."
+      },
+      "ordinal": {
+        "label": "Ordinal Encoding",
+        "desc": "Like Label but with an order you define. Use it for ordinal variables (e.g. Low < Medium < High)."
+      }
+    }
+  },
+  "export": {
+    "empty": "No dataset",
+    "emptyBody": "Import a file first.",
+    "downloadTitle": "Download",
+    "filename": "File name",
+    "format": "Format",
+    "download": "Download",
+    "downloaded": "File {{name}}.{{format}} downloaded.",
+    "sourceFile": "Original source:",
+    "readyTitle": "Ready for analysis.",
+    "readyBody": "Your dataset is cleaned and ready to be explored. Move on to descriptive statistics.",
+    "goUnivariate": "Univariate analysis"
+  }
+}

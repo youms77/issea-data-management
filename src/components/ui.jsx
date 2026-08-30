@@ -20,6 +20,7 @@ import {
   useRef,
 } from 'react'
 import { ArrowRight, Loader2, Info, Check, X, AlertTriangle } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 /* Petit utilitaire pour assembler des classes conditionnelles proprement. */
 export function cn(...parts) {
@@ -412,6 +413,7 @@ export function Tabs({ items = [], value, onChange, className = '' }) {
    MODAL — boîte de dialogue centrée, overlay en verre, Échap pour fermer.
    ========================================================================== */
 export function Modal({ open, onClose, title, children, footer, className = '' }) {
+  const { t } = useTranslation()
   useEffect(() => {
     if (!open) return
     const onKey = (e) => e.key === 'Escape' && onClose?.()
@@ -436,7 +438,7 @@ export function Modal({ open, onClose, title, children, footer, className = '' }
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <h3 className="text-fg text-[15px] font-semibold">{title}</h3>
-          <button onClick={onClose} aria-label="Fermer" className={cn('text-subtle hover:text-fg rounded-token p-1', focusRing)}>
+          <button onClick={onClose} aria-label={t('close')} className={cn('text-subtle hover:text-fg rounded-token p-1', focusRing)}>
             <X size={16} strokeWidth={2} />
           </button>
         </div>
@@ -470,6 +472,7 @@ export function Empty({ title, description, action, icon: Icon }) {
    tones : neutral | info | success | warning | danger
    ========================================================================== */
 export function Alert({ children, tone = 'neutral', title, onClose }) {
+  const { t } = useTranslation()
   const conf = {
     neutral: { color: 'var(--fg-subtle)', Icon: Info },
     info: { color: 'var(--info)', Icon: Info },
@@ -489,7 +492,7 @@ export function Alert({ children, tone = 'neutral', title, onClose }) {
         <div className="text-muted">{children}</div>
       </div>
       {onClose && (
-        <button onClick={onClose} aria-label="Fermer" className="text-subtle hover:text-fg">
+        <button onClick={onClose} aria-label={t('close')} className="text-subtle hover:text-fg">
           <X size={14} strokeWidth={2} />
         </button>
       )}
@@ -505,6 +508,7 @@ export function Alert({ children, tone = 'neutral', title, onClose }) {
 const ToastContext = createContext(null)
 
 export function ToastProvider({ children }) {
+  const { t } = useTranslation()
   const [toasts, setToasts] = useState([])
   const idRef = useRef(0)
 
@@ -524,19 +528,19 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={{ show }}>
       {children}
       <div className="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 w-[320px] max-w-[calc(100vw-2rem)]">
-        {toasts.map((t) => {
+        {toasts.map((toast) => {
           const color =
-            t.tone === 'success' ? 'var(--success)' :
-            t.tone === 'danger' ? 'var(--danger)' :
-            t.tone === 'warning' ? 'var(--warning)' : 'var(--accent)'
+            toast.tone === 'success' ? 'var(--success)' :
+            toast.tone === 'danger' ? 'var(--danger)' :
+            toast.tone === 'warning' ? 'var(--warning)' : 'var(--accent)'
           return (
             <div
-              key={t.id}
+              key={toast.id}
               className="reveal glass border rounded-token-md shadow-token-lg px-4 py-3 text-[13px] text-fg flex items-start gap-2"
               style={{ borderLeft: `3px solid ${color}` }}
             >
-              <span className="flex-1">{t.message}</span>
-              <button onClick={() => remove(t.id)} aria-label="Fermer" className="text-subtle hover:text-fg">
+              <span className="flex-1">{toast.message}</span>
+              <button onClick={() => remove(toast.id)} aria-label={t('close')} className="text-subtle hover:text-fg">
                 <X size={14} strokeWidth={2} />
               </button>
             </div>

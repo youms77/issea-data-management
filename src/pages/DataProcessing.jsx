@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import Sidebar from '../components/data-processing/Sidebar.jsx'
 import UploadZone from '../components/data-processing/UploadZone.jsx'
 import DataOverview from '../components/data-processing/DataOverview.jsx'
@@ -22,6 +23,7 @@ export default function DataProcessingPage() {
 }
 
 function Inner() {
+  const { t } = useTranslation('dataProcessing')
   const { loaded } = useData()
 
   return (
@@ -36,9 +38,9 @@ function Inner() {
             <Section
               id="import"
               num="01" total={10}
-              eyebrow="Étape 01"
-              title="Importez votre dataset."
-              subtitle="CSV ou XLSX, jusqu'à 100 Mo. La détection des séparateurs et encodages est automatique."
+              eyebrow={t('page.steps.import.eyebrow')}
+              title={t('page.steps.import.title')}
+              subtitle={t('page.steps.import.subtitle')}
             >
               <UploadZone />
             </Section>
@@ -46,9 +48,9 @@ function Inner() {
             <Section
               id="overview"
               num="02" total={10}
-              eyebrow="Étape 02"
-              title="Aperçu des données."
-              subtitle="Métriques clés, doublons, types de variables, et premières lignes. Un coup d'œil avant de plonger."
+              eyebrow={t('page.steps.overview.eyebrow')}
+              title={t('page.steps.overview.title')}
+              subtitle={t('page.steps.overview.subtitle')}
               disabled={!loaded}
             >
               <DataOverview />
@@ -57,9 +59,9 @@ function Inner() {
             <Section
               id="columns"
               num="03" total={10}
-              eyebrow="Étape 03"
-              title="Gérez vos colonnes."
-              subtitle="Renommez pour clarifier. Supprimez ce qui n'est pas utile."
+              eyebrow={t('page.steps.columns.eyebrow')}
+              title={t('page.steps.columns.title')}
+              subtitle={t('page.steps.columns.subtitle')}
               disabled={!loaded}
             >
               <ColumnManagement />
@@ -68,9 +70,9 @@ function Inner() {
             <Section
               id="types"
               num="04" total={10}
-              eyebrow="Étape 04"
-              title="Corrigez les types."
-              subtitle="Forcez la conversion quand la détection automatique se trompe : dates en texte, codes postaux en entiers, booléens mal interprétés."
+              eyebrow={t('page.steps.types.eyebrow')}
+              title={t('page.steps.types.title')}
+              subtitle={t('page.steps.types.subtitle')}
               disabled={!loaded}
             >
               <TypeConverter />
@@ -79,9 +81,9 @@ function Inner() {
             <Section
               id="categorical"
               num="05" total={10}
-              eyebrow="Étape 05"
-              title="Variables catégorielles."
-              subtitle="Explorez les distributions, harmonisez les modalités par recodage."
+              eyebrow={t('page.steps.categorical.eyebrow')}
+              title={t('page.steps.categorical.title')}
+              subtitle={t('page.steps.categorical.subtitle')}
               disabled={!loaded}
             >
               <CategoricalExplorer />
@@ -90,9 +92,9 @@ function Inner() {
             <Section
               id="discretize"
               num="06" total={10}
-              eyebrow="Étape 06"
-              title="Discrétisation."
-              subtitle="Cinq méthodes pour transformer une variable continue en classes."
+              eyebrow={t('page.steps.discretize.eyebrow')}
+              title={t('page.steps.discretize.title')}
+              subtitle={t('page.steps.discretize.subtitle')}
               disabled={!loaded}
             >
               <Discretizer />
@@ -101,9 +103,9 @@ function Inner() {
             <Section
               id="missing"
               num="07" total={10}
-              eyebrow="Étape 07"
-              title="Valeurs manquantes."
-              subtitle="Cartographiez d'abord, décidez ensuite : imputer, globalement ou par colonne, ou supprimer les observations et les variables concernées."
+              eyebrow={t('page.steps.missing.eyebrow')}
+              title={t('page.steps.missing.title')}
+              subtitle={t('page.steps.missing.subtitle')}
               disabled={!loaded}
             >
               <MissingValues />
@@ -112,9 +114,9 @@ function Inner() {
             <Section
               id="outliers"
               num="08" total={10}
-              eyebrow="Étape 08"
-              title="Valeurs aberrantes."
-              subtitle="Détectez les outliers (IQR, Z-score, Isolation Forest) et choisissez une stratégie de traitement adaptée."
+              eyebrow={t('page.steps.outliers.eyebrow')}
+              title={t('page.steps.outliers.title')}
+              subtitle={t('page.steps.outliers.subtitle')}
               disabled={!loaded}
             >
               <OutliersPanel />
@@ -123,9 +125,9 @@ function Inner() {
             <Section
               id="prepare"
               num="09" total={10}
-              eyebrow="Étape 09"
-              title="Préparation pour l'analyse."
-              subtitle="Normalisation et encodage, facultatifs ici. Si vous n'appliquez rien, une version par défaut sera générée au besoin."
+              eyebrow={t('page.steps.prepare.eyebrow')}
+              title={t('page.steps.prepare.title')}
+              subtitle={t('page.steps.prepare.subtitle')}
               disabled={!loaded}
             >
               <Preparer />
@@ -134,9 +136,9 @@ function Inner() {
             <Section
               id="export"
               num="10" total={10}
-              eyebrow="Étape 10"
-              title="Export."
-              subtitle="Téléchargez votre dataset nettoyé, ou passez directement à l'analyse."
+              eyebrow={t('page.steps.export.eyebrow')}
+              title={t('page.steps.export.title')}
+              subtitle={t('page.steps.export.subtitle')}
               disabled={!loaded}
             >
               <Exporter />
@@ -156,6 +158,7 @@ function Inner() {
    Le mouvement reste sobre et respecte prefers-reduced-motion (géré globalement).
 --------------------------------------------------------------------------- */
 function PageHeader() {
+  const { t } = useTranslation('dataProcessing')
   return (
     <div className="relative border-b border-app overflow-hidden">
       <div className="absolute inset-0 bg-grid opacity-30 pointer-events-none" aria-hidden="true" />
@@ -167,8 +170,8 @@ function PageHeader() {
           className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4"
         >
           <span className="h-px w-8" style={{ background: 'var(--accent)' }} />
-          <span className="eyebrow text-accent">Module 01 · Traitement</span>
-          <span className="eyebrow fg-subtle">De la donnée brute au dataset analysable</span>
+          <span className="eyebrow text-accent">{t('page.moduleEyebrow')}</span>
+          <span className="eyebrow fg-subtle">{t('page.moduleTagline')}</span>
         </motion.div>
 
         <motion.h1
@@ -177,7 +180,7 @@ function PageHeader() {
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           className="fg-default text-3xl lg:text-4xl font-semibold tracking-tight max-w-3xl"
         >
-          Nettoyer, c'est déjà <span className="text-accent">analyser</span>.
+          {t('page.heroTitlePrefix')} <span className="text-accent">{t('page.heroTitleAccent')}</span>{t('page.heroTitleSuffix')}
         </motion.h1>
 
         <motion.p
@@ -186,8 +189,7 @@ function PageHeader() {
           transition={{ duration: 0.5, delay: 0.1 }}
           className="mt-3 fg-muted max-w-2xl text-[14px] leading-relaxed"
         >
-          Dix étapes, un flux continu. Chaque opération est réversible au niveau session :
-          vous pouvez explorer librement, rien n'est écrit sur votre disque avant l'export.
+          {t('page.heroSubtitle')}
         </motion.p>
       </div>
     </div>

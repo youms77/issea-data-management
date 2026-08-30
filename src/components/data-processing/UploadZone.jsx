@@ -1,13 +1,16 @@
 import { useRef, useState } from 'react'
 import { Upload, File as FileIcon, Trash2, RotateCcw } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Alert, Button, Pill } from '../ui.jsx'
 import { useData } from '../../context/DataContext.jsx'
+import DemoDataset from './DemoDataset.jsx'
 import api from '../../lib/api.js'
 
 const ACCEPT = '.csv,.xlsx,.xls'
 const MAX_SIZE = 100 * 1024 * 1024 // 100 Mo
 
 export default function UploadZone() {
+  const { t } = useTranslation('dataProcessing')
   const { sessionId, filename, loaded, ingest, reset } = useData()
   const inputRef = useRef(null)
   const [dragOver, setDragOver] = useState(false)
@@ -19,7 +22,7 @@ export default function UploadZone() {
     if (!files || !files.length) return
     const file = files[0]
     if (file.size > MAX_SIZE) {
-      setError('Fichier trop volumineux : limite 100 Mo.')
+      setError(t('upload.tooLarge'))
       return
     }
     setBusy(true)
@@ -27,7 +30,7 @@ export default function UploadZone() {
       const data = await api.upload(file, sessionId)
       ingest(data, file.name)
     } catch (e) {
-      setError(e.message || 'Erreur lors du chargement.')
+      setError(e.message || t('upload.loadError'))
     } finally {
       setBusy(false)
     }
@@ -44,9 +47,9 @@ export default function UploadZone() {
           <div className="min-w-0 flex-1">
             <div className="fg-default text-base font-semibold truncate">{filename}</div>
             <div className="flex items-center gap-2 mt-1">
-              <Pill tone="success">Chargé</Pill>
+              <Pill tone="success">{t('upload.loaded')}</Pill>
               <span className="font-mono text-[11px] fg-subtle">
-                Session {sessionId?.slice(0, 8)}
+                {t('upload.session', { id: sessionId?.slice(0, 8) })}
               </span>
             </div>
           </div>
@@ -59,10 +62,10 @@ export default function UploadZone() {
             onClick={() => inputRef.current?.click()}
             loading={busy}
           >
-            Remplacer
+            {t('upload.replace')}
           </Button>
           <Button variant="ghost" size="sm" icon={Trash2} onClick={reset}>
-            Nouvelle session
+            {t('upload.newSession')}
           </Button>
           <input
             ref={inputRef}
@@ -99,15 +102,14 @@ export default function UploadZone() {
             <Upload size={20} strokeWidth={1.5} />
           </div>
           <div className="fg-default text-xl font-semibold mb-1.5">
-            Déposez votre fichier ici
+            {t('upload.dropHere')}
           </div>
           <p className="fg-muted text-[13px] mb-6 max-w-md mx-auto leading-relaxed">
-            Ou cliquez pour parcourir. <span className="fg-default">CSV</span> et{' '}
-            <span className="fg-default">XLSX</span> acceptés, jusqu'à 100 Mo.
+            {t('upload.orBrowse', { csv: 'CSV', xlsx: 'XLSX' })}
           </p>
           <div className="inline-flex items-center gap-3">
-            <Button loading={busy}>Parcourir</Button>
-            <span className="font-mono text-[11px] fg-subtle">ou glisser-déposer</span>
+            <Button loading={busy}>{t('upload.browse')}</Button>
+            <span className="font-mono text-[11px] fg-subtle">{t('upload.orDrag')}</span>
           </div>
         </div>
 
@@ -131,6 +133,10 @@ export default function UploadZone() {
           {error}
         </Alert>
       )}
+
+      {/* Sous la zone de dépôt, jamais dedans : c'est une seconde porte
+          d'entrée pour qui n'a pas de fichier, pas une option de l'import. */}
+      <DemoDataset />
     </div>
   )
 }

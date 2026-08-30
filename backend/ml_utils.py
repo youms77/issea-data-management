@@ -35,7 +35,8 @@ from sklearn.svm import SVR
 from sklearn.neural_network import MLPRegressor
 
 from backend.constants import DEFAULTS
-from backend.ml_registry import MODEL_REGISTRY, PRECHECK_LABELS
+from backend.i18n import lang_get, tr
+from backend.ml_registry import MODEL_REGISTRY, PRECHECK_LABELS, model_label
 from backend.session_store import get_value, set_value
 
 RANDOM_STATE = DEFAULTS.get("RANDOM_STATE", 42)
@@ -49,14 +50,14 @@ def get_modeling_df(session_id: str) -> pd.DataFrame:
     """DataFrame traité de la session (même source que la page Multivariée)."""
     df = get_value(session_id, "processed_data")
     if df is None:
-        raise HTTPException(status_code=404, detail="Session ou données introuvables. Importez d'abord un fichier au Prétraitement.")
+        raise HTTPException(status_code=404, detail=tr("mdl.session.not_found"))
     return df
 
 
 def get_setup(session_id: str) -> dict:
     setup = get_value(session_id, "modeling_setup")
     if not setup:
-        raise HTTPException(status_code=400, detail="Aucune configuration : préparez d'abord les données à l'étape 1.")
+        raise HTTPException(status_code=400, detail=tr("mdl.session.no_setup"))
     return setup
 
 
@@ -67,7 +68,7 @@ def get_runs(session_id: str) -> dict:
 def get_run(session_id: str, run_id: str) -> dict:
     run = get_runs(session_id).get(run_id)
     if not run:
-        raise HTTPException(status_code=404, detail="Modèle entraîné introuvable pour cette session.")
+        raise HTTPException(status_code=404, detail=tr("mdl.session.run_not_found"))
     return run
 
 
@@ -79,11 +80,8 @@ def _split_frames(session_id: str):
 
     missing_cols = [c for c in [target, *features] if c not in df.columns]
     if missing_cols:
-        raise HTTPException(
-            status_code=400,
-            detail="Colonnes absentes des données actuelles : " + ", ".join(missing_cols)
-            + ". Refaites la préparation des données (étape 1).",
-        )
+        raise HTTPException(status_code=400,
+                            detail=tr("mdl.session.columns_absent", names=", ".join(missing_cols)))
 
     train_idx = [i for i in setup["train_idx"] if i in df.index]
     test_idx = [i for i in setup["test_idx"] if i in df.index]
@@ -152,11 +150,7 @@ def _make_estimator(model_id: str, params: dict):
         try:
             from xgboost import XGBRegressor  # import paresseux
         except ImportError:
-            raise HTTPException(
-                status_code=400,
-                detail="Le paquet « xgboost » n'est pas installé sur le serveur. "
-                       "Installez-le (pip install xgboost) puis relancez le backend.",
-            )
+            raise HTTPException(status_code=400, detail=tr("mdl.clf.xgboost_missing"))
         return XGBRegressor(n_estimators=int(p.get("n_estimators", 300)),
                             learning_rate=float(p.get("learning_rate", 0.05)),
                             max_depth=int(p.get("max_depth", 4)),
@@ -172,7 +166,7 @@ def _make_estimator(model_id: str, params: dict):
                             alpha=float(p.get("alpha", 0.001)),
                             max_iter=int(p.get("max_iter", 500)),
                             random_state=RANDOM_STATE)
-    raise HTTPException(status_code=400, detail=f"Modèle inconnu ou non branché : {model_id}")
+    raise HTTPException(status_code=400, detail=tr("mdl.unknown_model", model_id=model_id))
 
 
 def build_pipeline(model_id: str, params: dict, numeric_cols: list[str], categorical_cols: list[str]) -> Pipeline:
@@ -210,7 +204,7 @@ def resolve_params(model_id: str, preset: str | None, params: dict | None) -> di
     """Paramètres effectifs = préréglage du registre, éventuellement surchargé."""
     entry = MODEL_REGISTRY.get(model_id)
     if entry is None:
-        raise HTTPException(status_code=400, detail=f"Modèle inconnu : {model_id}")
+        raise HTTPException(status_code=400, detail=tr("mdl.unknown_model", model_id=model_id))
     presets = entry["hyperparams"].get("presets", {})
     effective = dict(presets.get(preset or "equilibre", presets.get("equilibre", {})))
     if params:
@@ -222,10 +216,18 @@ def resolve_params(model_id: str, preset: str | None, params: dict | None) -> di
 #  Contrôles préalables (sur le TRAIN uniquement — jamais le test)
 # ======================================================================
 
+def _precheck_label(check_id):
+    """Libellé du contrôle, localisé à la lecture (FR par défaut, EN via surcouche)."""
+    if lang_get() == "en":
+        from backend.ml_registry_en import PRECHECK_LABELS_EN
+        return PRECHECK_LABELS_EN.get(check_id, PRECHECK_LABELS.get(check_id, check_id))
+    return PRECHECK_LABELS.get(check_id, check_id)
+
+
 def _check(check_id, status, message_fr, details=None):
     return {
         "id": check_id,
-        "label_fr": PRECHECK_LABELS.get(check_id, check_id),
+        "label_fr": _precheck_label(check_id),
         "status": status,          # "ok" | "warning" | "error"
         "message_fr": message_fr,
         "details": details or {},
@@ -235,7 +237,7 @@ def _check(check_id, status, message_fr, details=None):
 def run_prechecks(session_id: str, model_id: str) -> list[dict]:
     entry = MODEL_REGISTRY.get(model_id)
     if entry is None:
-        raise HTTPException(status_code=400, detail=f"Modèle inconnu : {model_id}")
+        raise HTTPException(status_code=400, detail=tr("mdl.unknown_model", model_id=model_id))
     X_train, y_train, _, _, setup = _split_frames(session_id)
     wanted = entry.get("prechecks", [])
     results = []
@@ -245,12 +247,11 @@ def run_prechecks(session_id: str, model_id: str) -> list[dict]:
     if "sample_size" in wanted:
         ratio = n / p
         if n < 10 * p:
-            status, msg = "warning", (
-                f"{n} observations pour {p} variables (ratio {ratio:.0f}). "
-                "En dessous de 10 observations par variable, les estimations deviennent instables."
-            )
+            status = "warning"
+            msg = tr("mdl.sample_size.warning", n=n, p=p, ratio=ratio)
         else:
-            status, msg = "ok", f"{n} observations d'entraînement pour {p} variables (ratio {ratio:.0f}) : suffisant."
+            status = "ok"
+            msg = tr("mdl.sample_size.ok", n=n, p=p, ratio=ratio)
         results.append(_check("sample_size", status, msg, {"n": n, "p": p, "ratio": round(ratio, 1)}))
 
     if "missing_values" in wanted:
@@ -260,12 +261,11 @@ def run_prechecks(session_id: str, model_id: str) -> list[dict]:
         max_pct = float(worst.iloc[0]) if len(worst) else 0.0
         if max_pct > 30:
             status = "warning"
-            msg = (f"Jusqu'à {max_pct:.0f} % de valeurs manquantes sur certaines variables. "
-                   "Elles seront imputées automatiquement (médiane / mode), mais un traitement au Prétraitement serait préférable.")
+            msg = tr("mdl.missing.warning", max_pct=max_pct)
         elif max_pct > 0:
-            status, msg = "ok", "Quelques valeurs manquantes : elles seront imputées automatiquement dans le pipeline."
+            status, msg = "ok", tr("mdl.missing.ok_some")
         else:
-            status, msg = "ok", "Aucune valeur manquante dans les variables retenues."
+            status, msg = "ok", tr("mdl.missing.ok_none")
         results.append(_check("missing_values", status, msg, {"per_variable": per_var}))
 
     if "target_distribution" in wanted:
@@ -282,15 +282,13 @@ def run_prechecks(session_id: str, model_id: str) -> list[dict]:
         )
         if is_count_like:
             status = "warning"
-            msg = ("La cible ressemble à un comptage (entiers positifs, peu de valeurs distinctes) : "
-                   "envisagez le sous-module « Comptage » (Poisson, binomiale négative) quand il sera disponible.")
+            msg = tr("mdl.target_dist.count_like")
         elif abs(skew) > 2:
             status = "warning"
-            msg = (f"La cible est très asymétrique (asymétrie = {skew:.2f}) : "
-                   "envisagez le sous-module « Positive asymétrique » ou une transformation (log) au Prétraitement.")
+            msg = tr("mdl.target_dist.skewed", skew=skew)
         else:
             status = "ok"
-            msg = f"Distribution de la cible sans anomalie majeure (asymétrie = {skew:.2f})."
+            msg = tr("mdl.target_dist.ok", skew=skew)
         results.append(_check("target_distribution", status, msg, {
             "histogram": hist,
             "skewness": round(skew, 3),
@@ -300,7 +298,7 @@ def run_prechecks(session_id: str, model_id: str) -> list[dict]:
 
     if "vif" in wanted:
         numeric, _ = _feature_types(X_train)
-        vif_rows, status, msg = [], "ok", "Pas de multicolinéarité préoccupante entre les explicatives numériques."
+        vif_rows, status, msg = [], "ok", tr("mdl.vif.ok")
         if len(numeric) >= 2:
             try:
                 import statsmodels.api as sm
@@ -317,14 +315,13 @@ def run_prechecks(session_id: str, model_id: str) -> list[dict]:
                         vif_rows.append({"variable": col, "vif": round(v, 2), "level": level})
                     worst = max((r["vif"] for r in vif_rows), default=0)
                     if worst > 10:
-                        status, msg = "warning", ("VIF > 10 sur au moins une variable : multicolinéarité forte. "
-                                                  "Les coefficients d'un modèle linéaire deviennent instables ; Ridge ou Elastic Net y sont robustes.")
+                        status, msg = "warning", tr("mdl.vif.high")
                     elif worst > 5:
-                        status, msg = "warning", "VIF entre 5 et 10 sur certaines variables : multicolinéarité à surveiller."
+                        status, msg = "warning", tr("mdl.vif.moderate")
             except Exception:
-                msg = "Le VIF n'a pas pu être calculé sur ces données (variables insuffisantes ou dégénérées)."
+                msg = tr("mdl.vif.failed")
         else:
-            msg = "Moins de deux explicatives numériques : le VIF ne s'applique pas."
+            msg = tr("mdl.vif.not_applicable")
         results.append(_check("vif", status, msg, {"per_variable": vif_rows,
                                                    "thresholds": {"attention": 5, "fort": 10}}))
 
@@ -338,10 +335,9 @@ def run_prechecks(session_id: str, model_id: str) -> list[dict]:
             if s.nunique() <= 1 or top_share > 0.98:
                 flagged.append({"variable": str(col), "dominant_share_pct": round(float(top_share) * 100, 1)})
         if flagged:
-            status, msg = "warning", ("Certaines variables sont quasi constantes : elles n'apportent presque "
-                                      "aucune information et peuvent être retirées.")
+            status, msg = "warning", tr("mdl.nzv.warning")
         else:
-            status, msg = "ok", "Aucune variable quasi constante parmi les explicatives."
+            status, msg = "ok", tr("mdl.nzv.ok")
         results.append(_check("near_zero_variance", status, msg, {"per_variable": flagged}))
 
     # --- Prechecks spécifiques classification (effectifs par classe, séparation parfaite) ---
@@ -403,7 +399,7 @@ def _linear_coefficients(fitted_pipeline: Pipeline) -> list[dict] | None:
     rows = [{"variable": n, "coefficient": float(c)} for n, c in zip(names, coef)]
     intercept = getattr(model, "intercept_", None)
     if intercept is not None:
-        rows.insert(0, {"variable": "(constante)", "coefficient": float(np.ravel([intercept])[0])})
+        rows.insert(0, {"variable": tr("mdl.intercept"), "coefficient": float(np.ravel([intercept])[0])})
     return rows
 
 
@@ -419,7 +415,7 @@ def _ols_summary(fitted_pipeline: Pipeline, X_train, y_train) -> dict | None:
         Xt = sm.add_constant(Xt[keep], has_constant="add")
         y = pd.to_numeric(pd.Series(np.asarray(y_train, dtype=float)), errors="coerce")
         res = sm.OLS(y.values, Xt.values, missing="drop").fit()
-        labels = ["(constante)"] + keep
+        labels = [tr("mdl.intercept")] + keep
         conf = res.conf_int()
         rows = []
         for i, name in enumerate(labels):
@@ -455,20 +451,21 @@ def estimate_training_time(session_id: str, model_id: str, preset: str | None,
 
     entry = MODEL_REGISTRY.get(model_id)
     if entry is None:
-        raise HTTPException(status_code=400, detail=f"Modèle inconnu : {model_id}")
+        raise HTTPException(status_code=400, detail=tr("mdl.unknown_model", model_id=model_id))
     if not entry.get("available", False):
-        raise HTTPException(status_code=400, detail=f"Le modèle « {entry['label']} » n'est pas encore disponible.")
+        raise HTTPException(status_code=400,
+                            detail=tr("mdl.reg.model_unavailable", label=model_label(model_id)))
 
     X_train, y_train, _, _, setup = _split_frames(session_id)
     if entry["task"] != setup["task"]:
-        raise HTTPException(status_code=400, detail="Ce modèle ne correspond pas au type de problème configuré à l'étape 1.")
+        raise HTTPException(status_code=400, detail=tr("mdl.reg.task_mismatch"))
 
     mask = y_train.notna()
     X_train, y_train = X_train.loc[mask], y_train.loc[mask]
     n_full = len(X_train)
     if n_full < 10000:
         return {"estimated_seconds": None, "n_obs": n_full,
-                "message_fr": "Base trop petite pour que l'estimation soit utile : l'entraînement sera de toute façon quasi instantané."}
+                "message_fr": tr("mdl.est.too_small")}
 
     effective = resolve_params(model_id, preset, params)
     numeric, categorical = _feature_types(X_train)
@@ -513,8 +510,7 @@ def estimate_training_time(session_id: str, model_id: str, preset: str | None,
 
     if t1 <= 0 and t2 <= 0:
         return {"estimated_seconds": None, "n_obs": n_full,
-                "message_fr": "Impossible de fournir une estimation fiable pour ces réglages : "
-                              "lancez l'entraînement pour voir directement le résultat (vous pourrez l'annuler à tout moment)."}
+                "message_fr": tr("mdl.est.unreliable")}
 
     if n2 > n1 and t1 > 0 and t2 > 0:
         b = float(np.clip(np.log(t2 / t1) / np.log(n2 / n1), 0.5, 3.0))  # borne de sécurité
@@ -527,17 +523,17 @@ def estimate_training_time(session_id: str, model_id: str, preset: str | None,
     return {
         "estimated_seconds": estimated,
         "n_obs": n_full,
-        "message_fr": "Estimation approximative, fondée sur un essai à petite échelle : le temps réel "
-                      "peut varier selon la charge du serveur et les réglages choisis.",
+        "message_fr": tr("mdl.est.approx"),
     }
 
 def train_model(session_id: str, model_id: str, preset: str | None,
                 params: dict | None, cv_folds: int = 5) -> dict:
     entry = MODEL_REGISTRY.get(model_id)
     if entry is None:
-        raise HTTPException(status_code=400, detail=f"Modèle inconnu : {model_id}")
+        raise HTTPException(status_code=400, detail=tr("mdl.unknown_model", model_id=model_id))
     if not entry.get("available", False):
-        raise HTTPException(status_code=400, detail=f"Le modèle « {entry['label']} » n'est pas encore disponible.")
+        raise HTTPException(status_code=400,
+                            detail=tr("mdl.reg.model_unavailable", label=model_label(model_id)))
 
     # --- Aiguillage classification : tout le pipeline classification vit dans ml_classification ---
     if entry["task"] == "classification":
@@ -556,12 +552,12 @@ def train_model(session_id: str, model_id: str, preset: str | None,
 
     X_train, y_train, _, _, setup = _split_frames(session_id)
     if entry["task"] != setup["task"]:
-        raise HTTPException(status_code=400, detail="Ce modèle ne correspond pas au type de problème configuré à l'étape 1.")
+        raise HTTPException(status_code=400, detail=tr("mdl.reg.task_mismatch"))
 
     mask = y_train.notna()
     X_train, y_train = X_train.loc[mask], y_train.loc[mask]
     if len(y_train) < max(20, 2 * cv_folds):
-        raise HTTPException(status_code=400, detail="Trop peu d'observations d'entraînement valides pour une validation croisée fiable.")
+        raise HTTPException(status_code=400, detail=tr("mdl.reg.too_few_obs_cv"))
 
     effective = resolve_params(model_id, preset, params)
     numeric, categorical = _feature_types(X_train)
@@ -578,7 +574,7 @@ def train_model(session_id: str, model_id: str, preset: str | None,
         b_params = resolve_params(baseline_id, "equilibre", None)
         b_pipe = build_pipeline(baseline_id, b_params, numeric, categorical)
         b_metrics, _ = _cv_metrics_and_oof(b_pipe, X_train, y_train, cv_folds)
-        baseline_payload = {"model_id": baseline_id, "label": b_entry["label"], "metrics": b_metrics}
+        baseline_payload = {"model_id": baseline_id, "label": model_label(baseline_id), "metrics": b_metrics}
 
     coefficients = _linear_coefficients(pipeline)
     summary = _ols_summary(pipeline, X_train, y_train) if model_id == "reg_linear" else None
@@ -587,8 +583,8 @@ def train_model(session_id: str, model_id: str, preset: str | None,
     run = {
         "run_id": run_id,
         "model_id": model_id,
-        "label": entry["label"],
-        "preset": preset or ("personnalisé" if params else "equilibre"),
+        "label": model_label(model_id),
+        "preset": preset or ("custom" if params else "equilibre"),
         "params": effective,
         "cv_folds": cv_folds,
         "validation_metrics": metrics,
@@ -611,8 +607,22 @@ def train_model(session_id: str, model_id: str, preset: str | None,
 
 
 def public_run(run: dict) -> dict:
-    """Version JSON-safe d'un run (sans le pipeline ni les objets internes)."""
-    return {k: v for k, v in run.items() if not k.startswith("_")}
+    """Version JSON-safe d'un run (sans le pipeline ni les objets internes).
+
+    Le libellé du modèle (et celui de sa baseline) est STOCKÉ en français dans le
+    run ; il est relocalisé ici, à la lecture, selon la langue courante — comme
+    tout champ traduit conservé en session."""
+    from backend.ml_registry import model_label
+
+    out = {k: v for k, v in run.items() if not k.startswith("_")}
+    if out.get("model_id"):
+        out["label"] = model_label(out["model_id"])
+    base = out.get("baseline")
+    if isinstance(base, dict) and base.get("model_id"):
+        base = dict(base)
+        base["label"] = model_label(base["model_id"])
+        out["baseline"] = base
+    return out
 
 
 # ======================================================================
@@ -663,24 +673,20 @@ def compute_diagnostics(session_id: str, run_id: str) -> dict:
         "run_id": run_id,
         "residuals_vs_fitted": {
             "points": rvf,
-            "message_fr": "Les points doivent former un nuage sans structure autour de zéro. "
-                          "Des résidus en éventail suggèrent une variance non constante ; une courbe suggère une relation non linéaire manquée.",
+            "message_fr": tr("mdl.reg.diag.residuals_vs_fitted"),
         },
         "residuals_hist": {
             "bins": hist,
-            "message_fr": "Un histogramme approximativement symétrique et centré sur zéro est attendu. "
-                          "Une forte asymétrie ou des queues épaisses peuvent affaiblir les tests du modèle linéaire.",
+            "message_fr": tr("mdl.reg.diag.residuals_hist"),
         },
         "qq_plot": {
             "points": qq,
-            "message_fr": "Si les résidus suivent une loi normale, les points s'alignent sur la diagonale. "
-                          "Des écarts aux extrémités signalent des valeurs extrêmes ou des queues épaisses.",
+            "message_fr": tr("mdl.reg.diag.qq_plot"),
         },
         "observed_vs_predicted": {
             "points": ovp,
             "identity": {"min": lo, "max": hi},
-            "message_fr": "Plus les points sont proches de la diagonale y = x, meilleures sont les prédictions. "
-                          "Un aplatissement horizontal indique que le modèle prédit mal les valeurs extrêmes.",
+            "message_fr": tr("mdl.reg.diag.observed_vs_predicted"),
         },
     }
 
@@ -701,14 +707,12 @@ def evaluate_on_test(session_id: str, run_id: str) -> dict:
         from backend import ml_classification
         return ml_classification.evaluate_on_test_classification(session_id, run_id)
     if run.get("is_frozen"):
-        raise HTTPException(status_code=400,
-                            detail="Ce modèle est déjà figé : il a été évalué sur le jeu de test. "
-                                   "Pour continuer à expérimenter, entraînez un nouveau modèle (on n'optimise jamais sur le test).")
+        raise HTTPException(status_code=400, detail=tr("mdl.reg.already_frozen"))
     _, _, X_test, y_test, _ = _split_frames(session_id)
     mask = y_test.notna()
     X_test, y_test = X_test.loc[mask], y_test.loc[mask]
     if len(y_test) == 0:
-        raise HTTPException(status_code=400, detail="Le jeu de test ne contient aucune observation valide.")
+        raise HTTPException(status_code=400, detail=tr("mdl.reg.empty_test"))
 
     y_pred = np.asarray(run["_pipeline"].predict(X_test), dtype=float)
     y_true = np.asarray(y_test.values, dtype=float)
@@ -746,7 +750,7 @@ def predict_rows(session_id: str, run_id: str, new_df: pd.DataFrame) -> pd.DataF
     missing = [c for c in expected if c not in new_df.columns]
     if missing:
         raise HTTPException(status_code=400,
-                            detail="Colonnes manquantes dans les données à prédire : " + ", ".join(missing))
+                            detail=tr("mdl.reg.missing_columns", names=", ".join(missing)))
     X = new_df[expected].copy()
     for col in run["_features"]["numeric"]:
         X[col] = pd.to_numeric(X[col], errors="coerce")
@@ -770,9 +774,10 @@ def _fmt(v, digits=4):
 
 
 def build_report_html(session_id: str, run_id: str, prechecks: list[dict] | None = None) -> str:
+    from backend.ml_registry import _localize_entry
     run = get_run(session_id, run_id)
     setup = get_setup(session_id)
-    entry = MODEL_REGISTRY[run["model_id"]]
+    entry = _localize_entry(MODEL_REGISTRY[run["model_id"]])
 
     if entry.get("submodule") == "count":
         from backend import ml_count
@@ -787,40 +792,42 @@ def build_report_html(session_id: str, run_id: str, prechecks: list[dict] | None
     def metric_row(name, m):
         return f"<tr><td>{name}</td><td class='num'>{_fmt(m['mean'])}</td><td class='num'>± {_fmt(m['std'], 3)}</td></tr>"
 
+    _th = lambda k: tr(f"mdl.rep.th.{k}")
     val_rows = "".join(metric_row(k.upper(), m) for k, m in run["validation_metrics"].items())
 
     baseline_html = ""
     if run.get("baseline"):
         b = run["baseline"]
         b_rows = "".join(metric_row(k.upper(), m) for k, m in b["metrics"].items())
+        b_label = model_label(b["model_id"]) if b.get("model_id") else b.get("label", "")
         baseline_html = (
-            f"<h3>Modèle de référence (baseline) : {b['label']}</h3>"
-            f"<table><tr><th>Métrique</th><th>Validation croisée</th><th>Écart-type</th></tr>{b_rows}</table>"
-            "<p class='note'>La baseline est entraînée automatiquement sur les mêmes données et les mêmes découpages, "
-            "pour situer la performance du modèle choisi.</p>"
+            f"<h3>{tr('mdl.rep.baseline_h', label=b_label)}</h3>"
+            f"<table><tr><th>{_th('metric')}</th><th>{_th('cv')}</th><th>{_th('std')}</th></tr>{b_rows}</table>"
+            f"<p class='note'>{tr('mdl.rep.baseline_note')}</p>"
         )
 
-    test_html = "<p class='note'>Ce modèle n'a pas été évalué sur le jeu de test.</p>"
+    test_html = f"<p class='note'>{tr('mdl.rep.no_test')}</p>"
     if run.get("is_frozen") and run.get("test_metrics"):
-        t = run["test_metrics"]
+        tm = run["test_metrics"]
         test_html = (
-            "<table><tr><th>Métrique</th><th>Jeu de test</th></tr>"
-            f"<tr><td>RMSE</td><td class='num'>{_fmt(t['rmse'])}</td></tr>"
-            f"<tr><td>MAE</td><td class='num'>{_fmt(t['mae'])}</td></tr>"
-            f"<tr><td>R²</td><td class='num'>{_fmt(t['r2'])}</td></tr>"
-            f"</table><p class='note'>Évaluation finale réalisée une seule fois, sur {t['n_test']} observations de test.</p>"
+            f"<table><tr><th>{_th('metric')}</th><th>{_th('test_set')}</th></tr>"
+            f"<tr><td>RMSE</td><td class='num'>{_fmt(tm['rmse'])}</td></tr>"
+            f"<tr><td>MAE</td><td class='num'>{_fmt(tm['mae'])}</td></tr>"
+            f"<tr><td>R²</td><td class='num'>{_fmt(tm['r2'])}</td></tr>"
+            f"</table><p class='note'>{tr('mdl.rep.test_note', n=tm['n_test'])}</p>"
         )
 
     hypo_html = "".join(f"<li>{h}</li>" for h in entry["hypotheses"])
 
     prechecks_html = ""
     if prechecks:
-        status_fr = {"ok": "OK", "warning": "Attention", "error": "Problème"}
+        status_map = {s: tr(f"mdl.status.{s}") for s in ("ok", "warning", "error")}
         rows = "".join(
-            f"<tr><td>{c['label_fr']}</td><td>{status_fr.get(c['status'], c['status'])}</td><td>{c['message_fr']}</td></tr>"
+            f"<tr><td>{c['label_fr']}</td><td>{status_map.get(c['status'], c['status'])}</td><td>{c['message_fr']}</td></tr>"
             for c in prechecks
         )
-        prechecks_html = f"<h2>Contrôles préalables</h2><table><tr><th>Contrôle</th><th>Statut</th><th>Détail</th></tr>{rows}</table>"
+        prechecks_html = (f"<h2>{tr('mdl.rep.h.prechecks')}</h2>"
+                          f"<table><tr><th>{_th('check')}</th><th>{_th('status')}</th><th>{_th('detail')}</th></tr>{rows}</table>")
 
     coef_html = ""
     if run.get("summary"):
@@ -831,34 +838,35 @@ def build_report_html(session_id: str, run_id: str, prechecks: list[dict] | None
             for r in s["coefficients"]
         )
         coef_html = (
-            "<h2>Coefficients estimés (moindres carrés ordinaires)</h2>"
-            "<table><tr><th>Variable</th><th>Coefficient</th><th>Erreur-type</th><th>p-value</th></tr>"
+            f"<h2>{tr('mdl.rep.h.coefficients_ols')}</h2>"
+            f"<table><tr><th>{_th('variable')}</th><th>{_th('coefficient')}</th><th>{_th('std_error')}</th><th>{_th('p_value')}</th></tr>"
             f"{rows}</table>"
-            f"<p class='note'>R² ajusté = {_fmt(s['r2_adj'])} · Statistique F = {_fmt(s['f_statistic'])} "
-            f"(p = {_fmt(s['f_pvalue'], 3)}) · n = {s['n_obs']}</p>"
+            f"<p class='note'>{tr('mdl.rep.ols_note', r2adj=_fmt(s['r2_adj']), f=_fmt(s['f_statistic']), p=_fmt(s['f_pvalue'], 3), n=s['n_obs'])}</p>"
         )
     elif run.get("coefficients"):
         rows = "".join(
             f"<tr><td>{r['variable']}</td><td class='num'>{_fmt(r['coefficient'])}</td></tr>"
             for r in run["coefficients"]
         )
-        coef_html = ("<h2>Coefficients estimés</h2>"
-                     f"<table><tr><th>Variable</th><th>Coefficient</th></tr>{rows}</table>")
+        coef_html = (f"<h2>{tr('mdl.rep.h.coefficients')}</h2>"
+                     f"<table><tr><th>{_th('variable')}</th><th>{_th('coefficient')}</th></tr>{rows}</table>")
 
     params_html = "".join(f"<tr><td>{k}</td><td class='num'>{v}</td></tr>" for k, v in run["params"].items()) \
-        or "<tr><td colspan='2'>Aucun hyperparamètre (réglages par défaut).</td></tr>"
+        or f"<tr><td colspan='2'>{tr('mdl.rep.no_hyperparams')}</td></tr>"
 
-    generated = datetime.now(timezone.utc).strftime("%d/%m/%Y %H:%M UTC")
+    generated = datetime.now(timezone.utc).strftime(tr("mdl.rep.date_fmt"))
     n_train, n_test = len(setup["train_idx"]), len(setup["test_idx"])
+    label = model_label(run["model_id"])
+    preset_lbl = tr(f"mdl.reg.preset_custom") if run["preset"] == "custom" else run["preset"]
 
     from backend import ml_effects  # tables permutation/PDP/SHAP déjà calculées (jamais de calcul ici)
     effects_html = ml_effects.effects_report_html(run)
 
     return f"""<!DOCTYPE html>
-<html lang="fr">
+<html lang="{tr('mdl.rep.lang')}">
 <head>
 <meta charset="utf-8">
-<title>Rapport de résultats : {entry['label']}</title>
+<title>{tr('mdl.rep.title', label=label)}</title>
 <style>
   body {{ font-family: Georgia, 'Times New Roman', serif; color: #1c1b19; max-width: 860px; margin: 40px auto; padding: 0 24px; line-height: 1.55; }}
   h1 {{ font-size: 24px; border-bottom: 2px solid #1c1b19; padding-bottom: 8px; }}
@@ -874,39 +882,39 @@ def build_report_html(session_id: str, run_id: str, prechecks: list[dict] | None
 </style>
 </head>
 <body>
-<h1>Rapport de résultats : {entry['label']}</h1>
-<p class="note">ISSEA Data Management · généré le {generated} · identifiant du modèle entraîné : {run_id}</p>
+<h1>{tr('mdl.rep.title', label=label)}</h1>
+<p class="note">{tr('mdl.rep.generated', date=generated, run_id=run_id)}</p>
 
-<h2>Configuration</h2>
+<h2>{tr('mdl.rep.h.configuration')}</h2>
 <table>
-  <tr><th>Variable cible</th><td>{setup['target']}</td></tr>
-  <tr><th>Variables explicatives</th><td>{', '.join(setup['features'])}</td></tr>
-  <tr><th>Séparation train / test</th><td>{n_train} observations d'entraînement · {n_test} observations de test</td></tr>
-  <tr><th>Validation</th><td>Validation croisée à {run['cv_folds']} blocs sur le jeu d'entraînement</td></tr>
-  <tr><th>Préréglage</th><td>{run['preset']}</td></tr>
+  <tr><th>{_th('target')}</th><td>{setup['target']}</td></tr>
+  <tr><th>{_th('features')}</th><td>{', '.join(setup['features'])}</td></tr>
+  <tr><th>{_th('split')}</th><td>{tr('mdl.rep.split_value', n_train=n_train, n_test=n_test)}</td></tr>
+  <tr><th>{_th('validation')}</th><td>{tr('mdl.rep.validation_value', folds=run['cv_folds'])}</td></tr>
+  <tr><th>{_th('preset')}</th><td>{preset_lbl}</td></tr>
 </table>
 
-<h2>Hypothèses et conditions du modèle</h2>
+<h2>{tr('mdl.rep.h.assumptions')}</h2>
 <ul>{hypo_html}</ul>
 <p class="note">{entry['notes']}</p>
 
 {prechecks_html}
 
-<h2>Hyperparamètres effectifs</h2>
-<table><tr><th>Paramètre</th><th>Valeur</th></tr>{params_html}</table>
+<h2>{tr('mdl.rep.h.hyperparams')}</h2>
+<table><tr><th>{_th('param')}</th><th>{_th('value')}</th></tr>{params_html}</table>
 
-<h2>Performance en validation (jeu d'entraînement, validation croisée)</h2>
-<table><tr><th>Métrique</th><th>Moyenne</th><th>Écart-type</th></tr>{val_rows}</table>
+<h2>{tr('mdl.rep.h.validation')}</h2>
+<table><tr><th>{_th('metric')}</th><th>{_th('mean')}</th><th>{_th('std')}</th></tr>{val_rows}</table>
 {baseline_html}
 
-<h2>Évaluation finale sur le jeu de test</h2>
+<h2>{tr('mdl.rep.h.test')}</h2>
 {test_html}
 
 {coef_html}
 
 {effects_html}
 
-<p class="note">Rapport généré automatiquement à partir des seuls résultats calculés par l'application.</p>
+<p class="note">{tr('mdl.rep.footer')}</p>
 </body>
 </html>"""
 
@@ -922,29 +930,29 @@ def create_or_reuse_setup(session_id: str, task: str, target: str, features: lis
     df = get_modeling_df(session_id)
 
     if target not in df.columns:
-        raise HTTPException(status_code=400, detail=f"La variable cible « {target} » n'existe pas dans les données.")
+        raise HTTPException(status_code=400, detail=tr("mdl.setup.target_absent", target=target))
     features = [f for f in features if f != target]
     missing = [f for f in features if f not in df.columns]
     if missing:
-        raise HTTPException(status_code=400, detail="Variables explicatives introuvables : " + ", ".join(missing))
+        raise HTTPException(status_code=400, detail=tr("mdl.setup.features_absent", names=", ".join(missing)))
     if not features:
-        raise HTTPException(status_code=400, detail="Choisissez au moins une variable explicative.")
+        raise HTTPException(status_code=400, detail=tr("mdl.setup.no_features"))
 
     warnings = []
     y_raw = df[target]
     n_missing_target = int(y_raw.isna().sum())
     if n_missing_target:
-        warnings.append(f"{n_missing_target} observation(s) sans valeur de cible seront écartées.")
+        warnings.append(tr("mdl.setup.warn_missing_target", n=n_missing_target))
 
     valid_index = df.index[y_raw.notna()]
     if task == "regression":
         y_num = pd.to_numeric(df.loc[valid_index, target], errors="coerce")
         n_bad = int(y_num.isna().sum())
         if n_bad:
-            warnings.append(f"{n_bad} valeur(s) de cible non numériques seront écartées.")
+            warnings.append(tr("mdl.setup.warn_non_numeric_target", n=n_bad))
             valid_index = valid_index[y_num.notna().values]
         if df.loc[valid_index, target].nunique() <= 1:
-            raise HTTPException(status_code=400, detail="La cible est constante : rien à modéliser.")
+            raise HTTPException(status_code=400, detail=tr("mdl.setup.target_constant"))
 
     # --- Validation du sous-module de classification (nombre de modalités) ---
     if task == "classification":
@@ -952,38 +960,25 @@ def create_or_reuse_setup(session_id: str, task: str, target: str, features: lis
         n_classes = int(labels.nunique())
         present = list(labels.value_counts().index)
         if n_classes < 2:
-            raise HTTPException(status_code=400, detail="La cible n'a qu'une seule modalité : rien à classer.")
+            raise HTTPException(status_code=400, detail=tr("mdl.setup.target_single_class"))
         if submodule == "binary" and n_classes != 2:
-            raise HTTPException(
-                status_code=400,
-                detail=f"La classification binaire attend exactement 2 modalités, or la cible en a {n_classes}. "
-                       "Choisissez le sous-module « Multinomiale » ou « Ordinale ».",
-            )
+            raise HTTPException(status_code=400, detail=tr("mdl.setup.binary_needs_2", n=n_classes))
         if submodule in ("multinomial", "ordinal") and n_classes < 3:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Ce sous-module attend au moins 3 modalités, or la cible en a {n_classes}. "
-                       "Choisissez le sous-module « Binaire ».",
-            )
+            raise HTTPException(status_code=400, detail=tr("mdl.setup.needs_3plus", n=n_classes))
         if submodule == "ordinal":
             if not class_order:
-                raise HTTPException(
-                    status_code=400,
-                    detail="La classification ordinale exige l'ordre des modalités (du plus petit au plus grand).",
-                )
+                raise HTTPException(status_code=400, detail=tr("mdl.setup.ordinal_needs_order"))
             order_set, present_set = set(map(str, class_order)), set(present)
             if order_set != present_set:
                 manquantes = present_set - order_set
                 en_trop = order_set - present_set
                 bouts = []
                 if manquantes:
-                    bouts.append("absentes de l'ordre : " + ", ".join(sorted(manquantes)))
+                    bouts.append(tr("mdl.setup.order_absent", names=", ".join(sorted(manquantes))))
                 if en_trop:
-                    bouts.append("inconnues dans les données : " + ", ".join(sorted(en_trop)))
-                raise HTTPException(
-                    status_code=400,
-                    detail="L'ordre des modalités doit couvrir exactement les modalités présentes (" + " ; ".join(bouts) + ").",
-                )
+                    bouts.append(tr("mdl.setup.order_unknown", names=", ".join(sorted(en_trop))))
+                raise HTTPException(status_code=400,
+                                    detail=tr("mdl.setup.order_mismatch", parts=" ; ".join(bouts)))
 
     # --- GARDE-FOU : le split ne se retire jamais ---
     existing = get_value(session_id, "modeling_setup")
@@ -1001,7 +996,7 @@ def create_or_reuse_setup(session_id: str, task: str, target: str, features: lis
         if existing:
             # Changer de cible / de taille recrée un split ET invalide les runs
             set_value(session_id, "modeling_runs", {})
-            warnings.append("La configuration a changé : les modèles entraînés précédemment ont été supprimés.")
+            warnings.append(tr("mdl.setup.warn_config_changed"))
         strat = None
         if stratify and task == "classification":
             strat = df.loc[valid_index, target]
@@ -1044,7 +1039,7 @@ def create_or_reuse_setup(session_id: str, task: str, target: str, features: lis
                           "classes": [{"label": str(k), "count": int(v)} for k, v in vc.items()]}
         small = [c["label"] for c in target_preview["classes"] if c["count"] < 30]
         if small:
-            warnings.append("Classes avec moins de 30 observations d'entraînement : " + ", ".join(small))
+            warnings.append(tr("mdl.setup.warn_small_classes", names=", ".join(small)))
 
     return {
         "reused_existing_split": reused,

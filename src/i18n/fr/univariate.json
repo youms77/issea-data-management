@@ -1,0 +1,286 @@
+{
+  "page": {
+    "moduleEyebrow": "Module 02 · Analyse univariée",
+    "moduleTagline": "Une variable à la fois",
+    "heroTitlePrefix": "Avant de comparer,",
+    "heroTitleAccent": "décrire",
+    "heroTitleSuffix": ".",
+    "heroSubtitle": "Quatre étapes. Pour chaque variable sélectionnée, on produit la forme, les statistiques et les contrôles de qualité qui conditionnent ce que l'on pourra en faire ensuite.",
+    "analysisError": "Erreur lors de l'analyse",
+    "steps": {
+      "select": { "eyebrow": "Étape 01", "title": "Sélectionnez vos variables.", "subtitle": "Une cible filtrable avec aperçu du type, de l'unicité et des manquants. Cochez ce que vous voulez inspecter." },
+      "analysis": { "eyebrow": "Étape 02", "title": "Analyse variable par variable.", "subtitle": "Pour chaque variable, un graphique et une lecture statistique complète. Changez le type de graphique à la volée." },
+      "compare": { "eyebrow": "Étape 03", "title": "Vue comparative.", "subtitle": "Toutes les variables côte à côte, un repère rapide avant de passer au bivarié." },
+      "export": { "eyebrow": "Étape 04", "title": "Export.", "subtitle": "Emportez votre analyse, ou enchaînez sur l'analyse bivariée." }
+    },
+    "emptyAnalysisLoadedTitle": "Sélectionnez puis lancez l'analyse.",
+    "emptyAnalysisLoadedBody": "Les résultats de chaque variable apparaîtront ici : graphique à gauche, statistiques à droite.",
+    "emptyAnalysisNotLoadedTitle": "Aucun dataset en session.",
+    "emptyAnalysisNotLoadedBody": "Passez par le module Traitement pour charger un fichier, puis revenez ici.",
+    "emptyComparisonTitle": "En attente d'une analyse",
+    "emptyComparisonBody": "Le tableau comparatif apparaîtra une fois l'analyse lancée."
+  },
+  "sidebar": {
+    "summary": "Sommaire",
+    "activeSession": "Session active",
+    "rows": "lignes",
+    "cols": "col.",
+    "noSession": "Aucune session",
+    "noSessionBody": "Chargez d'abord un dataset dans le module Traitement.",
+    "sections": {
+      "select": { "label": "Variables", "tip": "Choix · Type" },
+      "analysis": { "label": "Analyse", "tip": "Stats · Graphiques" },
+      "compare": { "label": "Comparaison", "tip": "Synthèse croisée" },
+      "export": { "label": "Export", "tip": "XLSX" }
+    }
+  },
+  "summary": {
+    "variablesAnalyzed": "Variables analysées",
+    "quantitative": "Quantitatives",
+    "categorical": "Catégorielles",
+    "text": "Texte",
+    "chartsGenerated": "Graphiques générés"
+  },
+  "picker": {
+    "noDataset": "Aucun dataset en session. Passez par le module Traitement pour en charger un.",
+    "loadError": "Erreur de chargement des variables",
+    "available": "Disponibles",
+    "counts": "{{total}} variables · {{quant}} quant · {{qual}} catégo · {{texte}} texte",
+    "filterPlaceholder": "Filtrer par nom…",
+    "filterAriaLabel": "Filtrer les variables par nom",
+    "all": "Toutes",
+    "noMatch": "Aucune variable ne correspond au filtre.",
+    "selectAll": "Tout sélectionner ({{count}})",
+    "clear": "Effacer",
+    "uniqueCount": "{{count}} uniques",
+    "selectionTitle": "Sélection",
+    "selectionEmpty": "Cochez une ou plusieurs variables dans la liste ci-dessus.",
+    "analyze": "Analyser",
+    "analyzeCount": "Analyser ({{count}})"
+  },
+  "comparator": {
+    "title": "Synthèse croisée",
+    "variableCount": "{{count}} variables",
+    "columns": {
+      "variable": "Variable",
+      "type": "Type",
+      "n": "N",
+      "missingPct": "Manq. %",
+      "center": "Centre",
+      "dispersion": "Dispersion",
+      "other": "Autre"
+    },
+    "centerLabels": { "mean": "moy.", "top": "top", "mode": "mode" },
+    "dispersionLabels": { "std": "σ", "avgLength": "long. moy.", "concentration": "conc." },
+    "skew": "skew",
+    "modalities": "mod."
+  },
+  "card": {
+    "statistics": "Statistiques",
+    "graphTypeAriaLabel": "Type de graphique",
+    "changeChartError": "Erreur lors du changement de graphique",
+    "n": "n = {{count}}",
+    "groups": {
+      "center": "Centre",
+      "dispersion": "Dispersion",
+      "quantiles": "Quantiles",
+      "shape": "Forme",
+      "normality": "Normalité",
+      "quality": "Qualité",
+      "overview": "Vue d'ensemble",
+      "diversity": "Diversité",
+      "pareto80": "Pareto (80%)",
+      "textShape": "Forme du texte",
+      "topValues": "Valeurs les plus fréquentes"
+    },
+    "rows": {
+      "mean": "Moyenne",
+      "median": "Médiane",
+      "mode": "Mode",
+      "std": "Écart-type",
+      "variance": "Variance",
+      "range": "Étendue",
+      "cv": "CV",
+      "min": "Min",
+      "q1": "Q1",
+      "q3": "Q3",
+      "max": "Max",
+      "iqr": "IQR",
+      "skewness": "Asymétrie",
+      "kurtosis": "Aplatissement",
+      "shapiroP": "Shapiro p-value",
+      "missing": "Manquants",
+      "outliersIqr": "Outliers (IQR)",
+      "uniqueModalities": "Modalités uniques",
+      "modeFrequency": "Fréquence mode",
+      "entropy": "Entropie (Shannon)",
+      "gini": "Indice de Gini",
+      "simpson": "Indice de Simpson",
+      "concentration": "Concentration",
+      "paretoModalities": "Modalités",
+      "filledValues": "Valeurs renseignées",
+      "distinctModalities": "Modalités distinctes",
+      "uniqueValues": "Valeurs uniques",
+      "avgLength": "Longueur moyenne",
+      "avgWordCount": "Mots par valeur (moy.)"
+    },
+    "hints": {
+      "normalCompatible": "compatible avec une loi normale",
+      "normalRejected": "rejet de la normalité",
+      "quasiSymmetric": "quasi-symétrique",
+      "rightSkew": "asymétrie à droite",
+      "leftSkew": "asymétrie à gauche",
+      "nearNormal": "proche de la normale",
+      "heavyTails": "queues lourdes",
+      "lightTails": "queues légères",
+      "maxTheoretical": "max théorique {{value}}",
+      "soPercentModalities": "soit {{pct}}% des modalités",
+      "charSuffix": "car."
+    }
+  },
+  "interpretation": {
+    "title": "Interprétation de l'assistant",
+    "generatedAutomatically": "Générée automatiquement",
+    "copy": "Copier",
+    "copied": "Copié",
+    "idleBody": "Obtenez une lecture en français des résultats ci-dessus : tendances, points d'attention et pistes. Les chiffres restent votre référence : l'assistant les accompagne, il ne les remplace pas.",
+    "generate": "Générer l'interprétation",
+    "unavailableBody": "Interprétation indisponible pour le moment. Le service d'IA n'est pas configuré ou n'a renvoyé aucun texte.",
+    "retry": "Réessayer",
+    "errorBody": "L'interprétation n'a pas pu être générée. Vérifiez votre connexion, puis réessayez."
+  },
+  "export": {
+    "reportTitle": "Rapport Excel",
+    "reportBody_one": "Une feuille de synthèse récapitulant la variable analysée, puis une feuille par variable avec les percentiles (quantitatif) ou les effectifs par modalité (qualitatif).",
+    "reportBody_other": "Une feuille de synthèse récapitulant les {{count}} variables analysées, puis une feuille par variable avec les percentiles (quantitatif) ou les effectifs par modalité (qualitatif).",
+    "download": "Télécharger",
+    "error": "Erreur lors de l'export",
+    "nextStepTitle": "Prochaine étape",
+    "nextStepBody": "Explorez les relations entre variables.",
+    "goBivariate": "Analyse bivariée"
+  },
+  "charts": {
+    "typeMeta": {
+      "quantitative": { "label": "Quantitative", "short": "Quant." },
+      "qualitative": { "label": "Catégorielle", "short": "Catégo." },
+      "texte": { "label": "Texte", "short": "Texte" }
+    },
+    "types": {
+      "histogram": "Histogramme",
+      "density": "Courbe de densité",
+      "ecdf": "Fréquences cumulées",
+      "boxplot": "Boîte à moustaches",
+      "violin": "Graphique en violon",
+      "qq_plot": "Droite de Henry (normalité)",
+      "bar": "Barres horizontales",
+      "pareto": "Diagramme de Pareto",
+      "donut": "Anneau",
+      "treemap": "Aires proportionnelles",
+      "wordcloud": "Nuage de mots"
+    },
+    "axis": {
+      "value": "Valeur",
+      "count": "Effectif",
+      "density": "Densité",
+      "cumulativeProportion": "Proportion cumulée",
+      "theoreticalQuantiles": "Quantiles théoriques (loi normale)",
+      "observedQuantiles": "Quantiles observés",
+      "cumulativePercent": "Cumul (%)"
+    },
+    "hover": {
+      "binRange": "de %{customdata[0]:.4g} à %{customdata[1]:.4g}<br>%{y} observations<extra></extra>",
+      "densityPoint": "valeur %{x:.4g}<br>densité %{y:.3g}<extra></extra>",
+      "outlierValue": "valeur aberrante : %{x:.4g}<extra></extra>",
+      "ecdfPoint": "%{y:.1%} des observations sont ≤ %{x:.4g}<extra></extra>",
+      "qqCloud": "quantile théorique %{x:.3f}<br>quantile observé %{y:.4g}<extra></extra>",
+      "categoryBar": "%{y}<br>%{x} observations (%{customdata} %)<extra></extra>",
+      "donut": "%{label}<br>%{value} observations (%{percent})<extra></extra>",
+      "paretoBar": "%{x}<br>%{y} observations (%{customdata[0]} %)<br>cumul : %{customdata[1]} %<extra></extra>",
+      "paretoLine": "%{x}<br>cumul : %{y:.1f} %<extra></extra>",
+      "treemap": "%{label}<br>%{value} observations (%{percentEntry})<extra></extra>",
+      "violinMedian": "médiane {{value}}<extra></extra>"
+    },
+    "marks": { "mean": "moyenne", "median": "médiane" },
+    "traceNames": { "outliers": "Valeurs aberrantes", "cumulativeFreq": "Fréquences cumulées", "count": "Effectif", "cumulative": "Cumul" },
+    "eightyPercentLabel": "80 %",
+    "ariaLabels": {
+      "histogram": "Histogramme de la distribution",
+      "density": "Courbe de densité",
+      "boxplot": "Boîte à moustaches",
+      "violin": "Graphique en violon",
+      "ecdf": "Courbe des fréquences cumulées",
+      "qq_plot": "Droite de Henry, contrôle de normalité",
+      "bar": "Répartition des modalités",
+      "donut": "Répartition en anneau",
+      "pareto": "Diagramme de Pareto",
+      "treemap": "Répartition en aires proportionnelles"
+    },
+    "wordCloudTooltip_one": "{{count}} occurrence · {{pct}} %",
+    "wordCloudTooltip_other": "{{count}} occurrences · {{pct}} %",
+    "meta": {
+      "histogram": {
+        "title": "Histogramme",
+        "help": "La hauteur d'une barre est le nombre d'observations tombant dans l'intervalle. Le nombre de classes suit la règle de Sturges, appliquée par le serveur. Les deux traits verticaux sont la moyenne (tirets) et la médiane (pointillés) : leur écart mesure l'asymétrie. Moyenne nettement à droite de la médiane, la distribution traîne vers les grandes valeurs, et la moyenne cesse d'être un bon résumé.",
+        "footnote": "{{bins}} classes (règle de Sturges) · n = {{n}}."
+      },
+      "density": {
+        "title": "Courbe de densité",
+        "help": "Même information que l'histogramme, sans avoir à choisir un nombre de classes : la courbe lisse la distribution par estimation à noyau. Elle est plus fidèle pour comparer des formes, et notamment pour repérer une distribution à deux bosses, qu'un découpage grossier peut effacer. En contrepartie elle peut déborder un peu au-delà des valeurs réellement observées.",
+        "footnote": "Densité estimée par noyau gaussien · n = {{n}}."
+      },
+      "boxplot": {
+        "title": "Boîte à moustaches",
+        "help": "Cinq nombres : le trait central est la médiane, la boîte va du premier au troisième quartile et contient donc la moitié centrale des observations, les moustaches s'étendent jusqu'à 1,5 fois l'écart interquartile. Les points au-delà sont signalés comme aberrants au sens de cette règle, ce qui ne veut pas dire qu'ils sont faux : une valeur extrême peut être parfaitement réelle et mérite d'être vérifiée plutôt que supprimée.",
+        "footnote_one": "Médiane {{median}} · Q1 {{q1}} · Q3 {{q3}} · écart interquartile {{iqr}} · {{nOutliers}} valeur au-delà des moustaches sur {{n}}.",
+        "footnote_other": "Médiane {{median}} · Q1 {{q1}} · Q3 {{q3}} · écart interquartile {{iqr}} · {{nOutliers}} valeurs au-delà des moustaches sur {{n}}."
+      },
+      "violin": {
+        "title": "Graphique en violon",
+        "help": "La boîte à moustaches et la courbe de densité réunies : l'épaisseur donne la forme de la distribution, la barre sombre au centre reprend l'écart interquartile et le trait clair la médiane. C'est la seule des trois vues qui révèle une distribution à deux bosses tout en donnant les repères chiffrés.",
+        "footnote": "Médiane {{median}} · Q1 {{q1}} · Q3 {{q3}} · n = {{n}}."
+      },
+      "ecdf": {
+        "title": "Courbe des fréquences cumulées",
+        "help": "La courbe donne, pour chaque valeur, la proportion des observations qui lui sont inférieures ou égales. Elle répond à une question que ni l'histogramme ni la densité ne traitent : ceux-ci montrent OÙ se concentrent les valeurs, celle-ci COMBIEN se trouvent en dessous d'un seuil. On y lit un quantile directement : on part de la proportion voulue sur l'axe vertical, on rejoint la courbe, on redescend sur l'axe horizontal. Les trois repères tracés font ce chemin pour les quartiles. Le tracé est en escalier parce qu'il l'est réellement : chaque marche est une observation. Une marche haute et isolée signale une valeur très fréquente ; un long palier horizontal, un intervalle où rien n'a été observé.",
+        "footnote": "Q1 {{q1}} · médiane {{median}} · Q3 {{q3}} · étendue de {{min}} à {{max}} · n = {{n}}."
+      },
+      "pareto": {
+        "title": "Diagramme de Pareto",
+        "help": "Les barres reprennent les effectifs classés du plus grand au plus petit, la courbe donne le cumul en pourcentage sur l'axe de droite. La lecture tient en une question : combien de modalités faut-il pour couvrir l'essentiel des observations ? On la lit à l'intersection de la courbe et du repère à 80 %. Une courbe qui grimpe très vite indique que quelques modalités concentrent presque tout, et que les suivantes peuvent souvent être regroupées ; une courbe proche de la diagonale indique au contraire une répartition étale, où aucun regroupement ne s'impose. À la différence du diagramme en barres, aucune modalité n'est ici regroupée sous « Autres » : cela déplacerait une masse d'un seul coup et fausserait le cumul.",
+        "footnote_one": "{{nFor80}} modalité sur {{nUnique}} ({{share}} %) couvrent 80 % des {{total}} observations{{truncated}}",
+        "footnote_other": "{{nFor80}} modalités sur {{nUnique}} ({{share}} %) couvrent 80 % des {{total}} observations{{truncated}}",
+        "truncatedSuffix": " · 60 premières modalités affichées.",
+        "notTruncatedSuffix": "."
+      },
+      "qq_plot": {
+        "title": "Droite de Henry",
+        "help": "On porte les quantiles observés contre ceux qu'aurait une loi normale. Si la distribution est normale, les points suivent la droite. Une courbure aux deux extrémités signale des queues plus épaisses que la normale ; une courbure d'un seul côté, une asymétrie. Les points en orange s'écartent de plus de deux écarts-types de la droite. Ce graphique complète le test de Shapiro : sur un grand échantillon, ce test rejette la normalité pour un écart minuscule, alors que le graphique montre si l'écart compte vraiment.",
+        "footnote": "R² de l'alignement = {{r2}} · n = {{n}}. Plus il est proche de 1, plus les points suivent la droite."
+      },
+      "bar": {
+        "title": "Répartition des modalités",
+        "help": "Les modalités sont classées par effectif décroissant et l'intensité de la couleur suit ce rang. Au-delà de vingt modalités, les suivantes sont regroupées sous « Autres » par le serveur, pour que le graphique reste lisible ; le nombre exact de modalités regroupées est indiqué dans son libellé.",
+        "footnote": "{{nUnique}} modalités distinctes · {{total}} observations."
+      },
+      "donut": {
+        "title": "Répartition en anneau",
+        "help": "L'anneau se lit bien jusqu'à cinq ou six parts. Au-delà, l'œil compare mal des angles voisins et les barres horizontales sont nettement plus fiables. Il reste utile quand le message est « une modalité domine » plutôt que « voici le classement complet ».",
+        "footnote": "{{nUnique}} modalités distinctes · {{total}} observations."
+      },
+      "treemap": {
+        "title": "Aires proportionnelles",
+        "help": "La surface de chaque rectangle est proportionnelle à l'effectif de la modalité. C'est la vue qui supporte le mieux un grand nombre de modalités très inégales, là où l'anneau devient illisible et où les barres exigent de longs défilements.",
+        "footnote": "{{nUnique}} modalités distinctes · {{total}} observations."
+      },
+      "wordcloud": {
+        "title": "Nuage de mots",
+        "help": "La taille d'un mot suit sa fréquence. Cette vue sert aux variables que les graphiques catégoriels ne peuvent plus représenter : texte libre, ou plus de cinquante modalités distinctes. Elle donne une impression d'ensemble, pas une mesure : pour comparer deux fréquences précisément, revenez aux barres.",
+        "footnote": "{{mode}} · {{shown}} mots affichés sur {{nUnique}} distincts.",
+        "modeTokens": "Mots comptés dans le texte libre",
+        "modeCategories": "Modalités les plus fréquentes"
+      },
+      "default": { "title": "Graphique" }
+    },
+    "donutWarning": "Avec {{count}} parts, l'œil compare mal des angles voisins. Les barres horizontales donneront une lecture plus fiable."
+  }
+}

@@ -1,0 +1,180 @@
+{
+  "pageTitle": "Getting started guide",
+  "pageDescription": "The order in which to take the modules, what each one helps you decide, and the methodological rules the application enforces.",
+  "firstAnalysis": {
+    "eyebrow": "Getting started",
+    "title": "A first analysis in five minutes",
+    "subtitle": "The shortest path between a file and a first defensible result.",
+    "stepLabel": "Step {{n}}",
+    "startNow": "Start now",
+    "startImport": "Import a file at Preprocessing",
+    "steps": {
+      "import": {
+        "title": "Import a file",
+        "body": "At Preprocessing, drop a CSV or Excel file. The separator and encoding are detected automatically; a preview of the first rows appears right away."
+      },
+      "verifyTypes": {
+        "title": "Check the types",
+        "body": "Go through the list of variables and fix any misdetected type. Five minutes here save a lot more later."
+      },
+      "lookVariable": {
+        "title": "Look at a variable",
+        "body": "In univariate analysis, pick the variable that interests you most. Its distribution already tells you whether the data is clean."
+      },
+      "crossVariables": {
+        "title": "Cross two variables",
+        "body": "In bivariate analysis, test a relationship you suspect. The application picks the right test and reminds you of its conditions."
+      },
+      "model": {
+        "title": "Model",
+        "body": "Once you know what your data contains, move on to modeling. Not before: a model fitted on poorly understood data produces results that look clean and are wrong."
+      }
+    }
+  },
+  "journey": {
+    "eyebrow": "The journey",
+    "title": "Five modules, in this order",
+    "subtitle": "Nothing forces you to follow this order, but each one answers a question the next one assumes is already settled.",
+    "moduleLabel": "Module {{n}}",
+    "open": "Open",
+    "showTips": "Show the pitfalls to avoid",
+    "hideTips": "Hide the pitfalls to avoid",
+    "modules": {
+      "pretraitement": {
+        "title": "Preprocessing",
+        "question": "Is my data usable?",
+        "body": "The only mandatory module: every other one works on the table it produces. Here you import a CSV or Excel file, check the detected type for each variable, handle missing and outlier values, group overly numerous categories, and bin a continuous variable into classes.",
+        "tips": [
+          "Check the types first: a numeric variable read as text, and half your later analyses will be refused.",
+          "An identifier (household number, postal code) is a number, not a quantity. Convert it to a categorical variable, or it will pollute your correlations.",
+          "Facing missing values, look at the map first: if they cluster on a specific profile, neither imputation nor deletion is neutral, and you'll need to say so in your report.",
+          "Imputing with the mean is not harmless: it tightens the distribution and weakens correlations. With few, scattered missing values, complete-case analysis is often the safer choice."
+        ]
+      },
+      "univariee": {
+        "title": "Univariate analysis",
+        "question": "What does each variable look like, on its own?",
+        "body": "Distribution, central tendency, dispersion, shape, extreme values. This is the step people skip when in a hurry, and the one that almost always explains the odd results obtained later: a heavily skewed variable, a category that dwarfs all others, a suspicious spike at a round value.",
+        "tips": [
+          "Look at the shape before the mean: on a heavily skewed distribution, the mean describes no one.",
+          "A spike at a round value (0, 99, 999) often signals a non-response code left in the data."
+        ]
+      },
+      "bivariee": {
+        "title": "Bivariate analysis",
+        "question": "Do two variables vary together?",
+        "body": "Cross-tabulations, correlations, independence tests, mean comparisons. The application picks the test suited to the pair of variables, states its conditions, and says when they are not met.",
+        "tips": [
+          "A strong correlation is not causation, and a zero correlation is not the absence of a link: it may simply not be linear. The scatter plot settles it.",
+          "A significant test on a very large sample can point to a tiny effect. Look at the effect size, not just the p-value."
+        ]
+      },
+      "multivariee": {
+        "title": "Multivariate analysis",
+        "question": "What overall structure lies behind all these variables?",
+        "body": "Principal component analysis, correspondence analysis, multiple correspondence analysis. Here you look for the axes that summarize the information and the proximities between individuals or categories.",
+        "tips": [
+          "Look at the share of information carried by the retained axes before commenting on the plot: two axes carrying 20% of the information don't show much.",
+          "A rare category sits far from the origin without that meaning it's important: it's an artifact of its rarity."
+        ]
+      },
+      "modelisation": {
+        "title": "Modeling",
+        "question": "Can I predict, explain, or group?",
+        "body": "The largest module: regression, classification, unsupervised analyses and specialized models. Each family has its own path, its conditions of application shown as soon as you pick a model, and its diagnostics after fitting.",
+        "tips": [
+          "Choose the family based on the nature of what you're looking for, not the model you know best.",
+          "A model that doesn't clearly beat the simple baseline shown next to it doesn't justify its complexity."
+        ]
+      }
+    }
+  },
+  "families": {
+    "eyebrow": "Choosing your method",
+    "title": "Which family for which question?",
+    "subtitle": "The nature of what you're looking for drives the choice of model family, not the other way around.",
+    "items": [
+      {
+        "title": "Regression",
+        "when": "The variable to explain is a number.",
+        "detail": "Standard continuous, mean comparison (multi-factor ANOVA and ANCOVA), counts (Poisson, negative binomial, zero-inflated) and skewed positive targets (Gamma, log-linear, Tweedie, quantile)."
+      },
+      {
+        "title": "Classification",
+        "when": "The variable to explain is a category.",
+        "detail": "Binary, unordered multinomial, ordinal. Econometric models (logistic, multinomial logit, ordered logit) sit alongside machine-learning classifiers, each with its own tests."
+      },
+      {
+        "title": "Unsupervised",
+        "when": "There is nothing to predict: you're looking for structure.",
+        "detail": "Partitioning (k-means, hierarchical clustering, DBSCAN, Gaussian mixture) and anomaly detection (isolation forest, local outlier factor)."
+      },
+      {
+        "title": "Specialized models",
+        "when": "The question doesn't fit any of the boxes above.",
+        "detail": "Survival analysis, when the question is \"how long until the event?\" and part of the follow-up is incomplete. Association rules, when the question is \"what goes with what?\"."
+      }
+    ]
+  },
+  "guardrails": {
+    "eyebrow": "What the application enforces",
+    "title": "Five guardrails, and why",
+    "subtitle": "These rules are not negotiable in the interface. Knowing them keeps you from mistaking them for limitations.",
+    "panelBadge": "method",
+    "panelHeader": "Rules applied to modeling",
+    "footnote": "One last rule, this one beyond the software's reach: a statistical result only becomes a conclusion once checked against what you know of the field. The application computes and flags what's off; it does not decide what's true.",
+    "items": [
+      {
+        "title": "The test set is set aside, and stays that way",
+        "body": "During data preparation, part of the observations is reserved. It stays invisible throughout the work: no test metric is shown until you explicitly lock in a model. This action cannot be undone for that model, because looking at the test set more than once amounts to fitting to it."
+      },
+      {
+        "title": "All preprocessing lives inside the pipeline",
+        "body": "Standardization, imputation and encoding are fitted on training data only, inside each cross-validation fold. Preparing the whole table before splitting it would leak information and inflate the reported performance."
+      },
+      {
+        "title": "A simple baseline accompanies every model",
+        "body": "A simple model is trained automatically on the same folds and displayed next to yours. It's the only way to know whether the added complexity actually earns its keep."
+      },
+      {
+        "title": "Accuracy is never shown alone",
+        "body": "On imbalanced classes, always predicting the majority class gives a flattering accuracy and a useless model. Metrics are therefore shown from the most robust to the most fragile, with a note on which one to look at."
+      },
+      {
+        "title": "Conditions of application are stated before, not after",
+        "body": "Every model shows its assumptions as soon as it's selected, and precheck routines run before training. When a condition isn't met, the application flags it without blocking: it's up to you to decide whether the result still holds up."
+      }
+    ]
+  },
+  "faq": {
+    "eyebrow": "Frequently asked questions",
+    "title": "What surprises people at first",
+    "subtitle": "The six situations most users run into during their first session.",
+    "items": [
+      {
+        "q": "My data disappeared after I closed the tab.",
+        "a": "The session lives in server memory and expires after a few hours of inactivity. Nothing is kept durably, and that's intentional: your data doesn't stay on the machine. Re-import the file at Preprocessing to start again."
+      },
+      {
+        "q": "An analysis tells me the variable is the wrong type.",
+        "a": "The type detected at import doesn't match what you want to do with it. Go back to Preprocessing, type conversion section: a numeric variable can be treated as categorical and vice versa."
+      },
+      {
+        "q": "Why can't I see the performance on the test set?",
+        "a": "Because you haven't asked for it yet. The final evaluation button is at the \"Diagnostics & test\" step. It's used only once per model, right at the end: that's what makes the resulting number credible."
+      },
+      {
+        "q": "A model appears but I can't select it.",
+        "a": "It's shown labeled \"coming soon\". It's listed so you know it exists and where it will fit in, but its engine isn't wired up yet."
+      },
+      {
+        "q": "The AI assistant isn't responding.",
+        "a": "It requires an API key set on the server. Without it, the interpretation card shows an explicit message. The statistical results themselves are computed locally and depend on no external service."
+      },
+      {
+        "q": "Can I trust the AI interpretation cards?",
+        "a": "They read back numbers already computed by the application, recompute nothing, and are not meant to invent anything. They remain a reading aid, visually separate from the computed results. A number that surprises you should be checked in the table, not in the comment."
+      }
+    ]
+  }
+}

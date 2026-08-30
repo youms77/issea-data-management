@@ -1,10 +1,13 @@
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Sparkles } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
-const STEPS = ['Import', 'Nettoyage', 'Exploration', 'Statistiques', 'Modélisation', 'Export']
+const STEP_KEYS = ['import', 'cleaning', 'exploration', 'statistics', 'modeling', 'export']
 
 export default function Hero() {
+  const { t } = useTranslation('landing')
+
   return (
     <section className="relative overflow-hidden border-b border-border bg-canvas">
       {/* Trois calques, du plus lointain au plus proche. Aucun ne reçoit de
@@ -26,7 +29,7 @@ export default function Hero() {
           className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 shadow-token-sm mb-8"
         >
           <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-          <span className="eyebrow">Institut Sous-Régional · ISSEA</span>
+          <span className="eyebrow">{t('hero.badge')}</span>
         </motion.div>
 
         {/* Titre */}
@@ -36,14 +39,14 @@ export default function Hero() {
           transition={{ duration: 0.5, delay: 0.05 }}
           className="max-w-3xl text-[40px] sm:text-[54px] lg:text-[64px] font-semibold leading-[1.05] tracking-[-0.02em] text-fg"
         >
-          Des données brutes aux{' '}
+          {t('hero.titlePrefix')}{' '}
           <span className="relative inline-block text-accent">
-            décisions
+            {t('hero.titleAccent')}
             <svg className="absolute -bottom-1 left-0 w-full" viewBox="0 0 300 8" preserveAspectRatio="none" fill="none">
               <path d="M2 5 Q 75 1, 150 4 T 298 3" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" fill="none" opacity="0.5" />
             </svg>
           </span>
-          , sans écrire de code.
+          {t('hero.titleSuffix')}
         </motion.h1>
 
         {/* Sous-titre */}
@@ -53,9 +56,8 @@ export default function Hero() {
           transition={{ duration: 0.5, delay: 0.12 }}
           className="mt-6 max-w-xl text-[16px] lg:text-[17px] leading-relaxed text-muted"
         >
-          Une plateforme statistique pensée pour les étudiants, les chercheurs et les
-          analystes. Importez, nettoyez, explorez, modélisez{' '}
-          <span className="text-fg">et comprenez vos résultats, sans quitter le navigateur.</span>
+          {t('hero.subtitlePrefix')}{' '}
+          <span className="text-fg">{t('hero.subtitleStrong')}</span>
         </motion.p>
 
         {/* Actions */}
@@ -69,7 +71,7 @@ export default function Hero() {
             to="/data-processing"
             className="group inline-flex items-center gap-2 h-11 px-5 rounded-token text-[14px] font-medium bg-accent text-accent-fg shadow-token-sm hover:bg-accent-hover transition-colors duration-token active:scale-[0.98]"
           >
-            Commencer une analyse
+            {t('hero.ctaPrimary')}
             <ArrowRight size={16} strokeWidth={2} className="transition-transform group-hover:translate-x-0.5" />
           </Link>
           <a
@@ -77,7 +79,7 @@ export default function Hero() {
             className="inline-flex items-center gap-2 h-11 px-5 rounded-token text-[14px] font-medium border border-border bg-surface text-fg hover:bg-surface-2 hover:border-border-strong shadow-token-sm transition-colors duration-token"
           >
             <Sparkles size={15} strokeWidth={1.75} className="text-accent" />
-            Découvrir les modules
+            {t('hero.ctaSecondary')}
           </a>
         </motion.div>
 
@@ -88,11 +90,11 @@ export default function Hero() {
           transition={{ duration: 0.5, delay: 0.28 }}
           className="mt-14 flex flex-wrap items-center gap-x-2 gap-y-2 font-mono text-[12px] text-subtle"
         >
-          {STEPS.map((s, i) => (
-            <span key={s} className="inline-flex items-center gap-2">
+          {STEP_KEYS.map((key, i) => (
+            <span key={key} className="inline-flex items-center gap-2">
               <span className="text-muted">{String(i + 1).padStart(2, '0')}</span>
-              <span className="text-fg">{s}</span>
-              {i < STEPS.length - 1 && <span className="mx-1 text-subtle">→</span>}
+              <span className="text-fg">{t(`hero.steps.${key}`)}</span>
+              {i < STEP_KEYS.length - 1 && <span className="mx-1 text-subtle">→</span>}
             </span>
           ))}
         </motion.div>

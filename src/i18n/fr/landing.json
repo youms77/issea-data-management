@@ -1,0 +1,104 @@
+{
+  "navbar": {
+    "modules": "Modules",
+    "features": "Fonctionnalités",
+    "openApp": "Ouvrir l'application"
+  },
+  "hero": {
+    "badge": "Institut Sous-Régional · ISSEA",
+    "titlePrefix": "Des données brutes aux",
+    "titleAccent": "décisions",
+    "titleSuffix": ", sans écrire de code.",
+    "subtitlePrefix": "Une plateforme statistique pensée pour les étudiants, les chercheurs et les analystes. Importez, nettoyez, explorez, modélisez",
+    "subtitleStrong": "et comprenez vos résultats, sans quitter le navigateur.",
+    "ctaPrimary": "Commencer une analyse",
+    "ctaSecondary": "Découvrir les modules",
+    "steps": {
+      "import": "Import",
+      "cleaning": "Nettoyage",
+      "exploration": "Exploration",
+      "statistics": "Statistiques",
+      "modeling": "Modélisation",
+      "export": "Export"
+    }
+  },
+  "modules": {
+    "eyebrow": "Modules",
+    "heading": "Chaque étape du parcours analytique, pensée comme un module indépendant.",
+    "subheading": "Six disciplines, une seule plateforme cohérente, du fichier brut au modèle interprété.",
+    "openModule": "Ouvrir le module",
+    "processing": {
+      "title": "Traitement",
+      "subtitle": "Import · Nettoyage",
+      "description": "Importez CSV ou XLSX. Gérez les valeurs manquantes, renommez, transformez, discrétisez.",
+      "features": ["Import CSV / XLSX", "Valeurs manquantes", "Transformations", "Discrétisation"]
+    },
+    "univariate": {
+      "title": "Univariée",
+      "subtitle": "Distributions",
+      "description": "Analyse descriptive variable par variable. Histogrammes, boxplots, tendance centrale et dispersion.",
+      "features": ["Histogrammes", "Boxplots", "Tests de normalité", "Stats descriptives"]
+    },
+    "bivariate": {
+      "title": "Bivariée",
+      "subtitle": "Relations",
+      "description": "Étudiez les relations entre paires de variables : quantitatives, qualitatives ou mixtes.",
+      "features": ["Corrélations", "Tests du χ²", "ANOVA", "Nuages de points"]
+    },
+    "multivariate": {
+      "title": "Multivariée",
+      "subtitle": "Réduction",
+      "description": "Analyses factorielles et clustering pour explorer les structures latentes de vos données.",
+      "features": ["ACP / PCA", "AFC", "ACM", "K-means · CAH"]
+    },
+    "modeling": {
+      "title": "Modélisation",
+      "subtitle": "Apprentissage",
+      "description": "Régression, classification, arbres et forêts. Évaluez, comparez, exportez vos modèles.",
+      "features": ["Régression", "Classification", "Random Forest", "Validation croisée"]
+    },
+    "guide": {
+      "title": "Guide",
+      "subtitle": "Démarrage",
+      "description": "Un parcours pas-à-pas pour découvrir la plateforme, ses bonnes pratiques et ses raccourcis.",
+      "features": ["Parcours recommandé", "Bonnes pratiques", "Cas d'usage", "Questions fréquentes"]
+    }
+  },
+  "stats": {
+    "eyebrow": "Repères",
+    "heading": "La plateforme en chiffres.",
+    "subheading": "Pensée pour les cycles complets de recherche, de la donnée brute au rapport reproductible.",
+    "modules": { "label": "Modules", "sub": "Traitement → Modélisation" },
+    "methods": { "label": "Méthodes", "sub": "Tests, modèles, visualisations" },
+    "datasets": { "label": "Jeux de données", "sub": "CSV · XLSX · JSON à venir" },
+    "themes": { "label": "Thèmes", "sub": "Clair et sombre, au choix" }
+  },
+  "features": {
+    "eyebrow": "Fonctionnalités",
+    "heading": "Un flux de travail continu, de la donnée au rapport.",
+    "import": { "title": "Import souple", "copy": "CSV, XLSX, prévisualisation automatique et détection des types." },
+    "cleaning": { "title": "Nettoyage fin", "copy": "Valeurs manquantes, valeurs aberrantes, transformations, discrétisation." },
+    "viz": { "title": "Visualisations", "copy": "Graphiques interactifs : survol, légende, animation d'apparition, export." },
+    "export": { "title": "Export complet", "copy": "Données transformées, tableaux de résultats, modèles et figures." },
+    "quote": "« Sans données, vous n'êtes qu'une autre personne avec une opinion. »",
+    "quoteAuthor": "W. Edwards Deming"
+  },
+  "cta": {
+    "eyebrow": "Prêt à commencer ?",
+    "heading": "Téléversez votre premier jeu de données. Le reste suivra.",
+    "body": "Aucune installation, aucun code. Importez un fichier et laissez la plateforme vous guider, étape par étape.",
+    "primary": "Ouvrir le module de traitement",
+    "secondary": "Consulter le guide"
+  },
+  "footer": {
+    "tagline": "Institut Sous-Régional de Statistique et d'Économie Appliquée. Transformer les données en compréhension.",
+    "modulesHeading": "Modules",
+    "resourcesHeading": "Ressources",
+    "contactHeading": "Me contacter",
+    "about": "À propos",
+    "guide": "Guide de démarrage",
+    "fiveModules": "Les cinq modules",
+    "copyright": "© {{year}} ISSEA · Yaoundé, Cameroun",
+    "operational": "Service opérationnel"
+  }
+}

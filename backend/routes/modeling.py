@@ -201,8 +201,8 @@ def diagnostics(req: RunReq):
 def evaluate_test(req: RunReq):
     run = ml_utils.evaluate_on_test(req.session_id, req.run_id)
     payload = ml_utils.public_run(run)
-    payload["message_fr"] = ("Modèle figé : le jeu de test a été utilisé une seule fois. "
-                             "Pour continuer à expérimenter, entraînez un nouveau modèle.")
+    from backend.i18n import tr
+    payload["message_fr"] = tr("mdl.eval.frozen_msg")
     return clean(payload)
 
 
@@ -460,10 +460,11 @@ def unsupervised_fit(req: UnsupervisedReq):
     sous-module du modèle demandé, et renvoie l'ensemble des résultats
     (affectation, indices de qualité, profils, projection)."""
     from backend import ml_unsupervised
+    from backend.i18n import tr
     entry = MODEL_REGISTRY.get(req.model_id)
     if entry is None or entry.get("module") != "unsupervised":
         raise HTTPException(status_code=400,
-                            detail=f"Modèle inconnu ou hors du module Non supervisé : {req.model_id}")
+                            detail=tr("mdl.uns.err.model_outside_module", model_id=req.model_id))
     if entry.get("submodule") == "anomaly":
         return clean(ml_unsupervised.fit_anomaly(req.session_id, req.model_id, req.features, req.params))
     return clean(ml_unsupervised.fit_clustering(req.session_id, req.model_id, req.features, req.params))
@@ -682,7 +683,8 @@ class ExportReq(BaseModel):
 @router.post("/export")
 def export(req: ExportReq):
     if req.format != "html":
-        raise HTTPException(status_code=400, detail="Seul le format HTML est disponible pour l'instant.")
+        from backend.i18n import tr
+        raise HTTPException(status_code=400, detail=tr("mdl.export.html_only"))
     prechecks_data = None
     if req.include_prechecks:
         run = ml_utils.get_run(req.session_id, req.run_id)

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Play, Check } from 'lucide-react'
 import { Alert, Button, Panel, PanelBody, PanelHeader, Pill, Select } from '../ui.jsx'
 import { useData } from '../../context/DataContext.jsx'
@@ -27,8 +28,9 @@ export default function VariablePicker({
   minCount = 2,
   onRun,
   running = false,
-  ctaLabel = 'Lancer l\u2019analyse',
+  ctaLabel = null,
 }) {
+  const { t } = useTranslation('multivariate')
   const { sessionId, loaded } = useData()
   const [variables, setVariables] = useState([])
   const [loading, setLoading] = useState(false)
@@ -50,7 +52,7 @@ export default function VariablePicker({
         setVariables(res.variables || [])
       })
       .catch((e) => {
-        if (!cancelled) setError(e.message || 'Erreur de chargement des variables')
+        if (!cancelled) setError(e.message || t('picker.loadError'))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -65,25 +67,22 @@ export default function VariablePicker({
     [variables, requiredType]
   )
 
-  const typeWord = requiredType === 'quantitative' ? 'quantitatives' : 'catégorielles'
+  const typeWord = requiredType === 'quantitative'
+    ? t('picker.typeWordQuantitative')
+    : t('picker.typeWordQualitative')
 
   if (!loaded) {
-    return (
-      <Alert tone="neutral">
-        Aucun dataset en session. Passez par le module Traitement pour en charger un.
-      </Alert>
-    )
+    return <Alert tone="neutral">{t('picker.noSession')}</Alert>
   }
 
   if (loading) {
-    return <div className="py-8 text-center eyebrow">Chargement des variables…</div>
+    return <div className="py-8 text-center eyebrow">{t('picker.loading')}</div>
   }
 
   if (eligible.length < (mode === 'pair' ? 2 : minCount)) {
     return (
       <Alert tone="warning">
-        Pas assez de variables {typeWord} pour cette analyse (il en faut au moins{' '}
-        {mode === 'pair' ? 2 : minCount}). Vous pouvez convertir des types dans le module Traitement.
+        {t('picker.notEnough', { typeWord, min: mode === 'pair' ? 2 : minCount })}
       </Alert>
     )
   }
@@ -105,7 +104,7 @@ export default function VariablePicker({
 
       <div className="flex flex-col md:flex-row md:items-center gap-4 p-5 border border-border bg-surface-2 rounded-token-md">
         <div className="flex-1 min-w-0">
-          <div className="eyebrow mb-2">Sélection</div>
+          <div className="eyebrow mb-2">{t('picker.selection')}</div>
           {mode === 'multi' ? (
             selected.length ? (
               <div className="flex flex-wrap gap-2 font-mono text-[12px]">
@@ -114,7 +113,7 @@ export default function VariablePicker({
                 ))}
               </div>
             ) : (
-              <p className="text-muted text-[13px]">Cochez au moins {minCount} variables {typeWord}.</p>
+              <p className="text-muted text-[13px]">{t('picker.checkAtLeast', { min: minCount, typeWord })}</p>
             )
           ) : x && y && x !== y ? (
             <div className="flex flex-wrap items-center gap-2 font-mono text-[12px]">
@@ -123,7 +122,7 @@ export default function VariablePicker({
               <span className="border border-border bg-surface rounded-token px-2.5 py-1 text-fg">{y}</span>
             </div>
           ) : (
-            <p className="text-muted text-[13px]">Choisissez deux variables catégorielles différentes.</p>
+            <p className="text-muted text-[13px]">{t('picker.chooseTwoDifferent')}</p>
           )}
         </div>
         <Button
@@ -140,7 +139,7 @@ export default function VariablePicker({
             mode === 'multi' ? onRun({ columns: selected }) : onRun({ x, y })
           }
         >
-          {ctaLabel}
+          {ctaLabel || t('picker.ctaDefault')}
         </Button>
       </div>
     </div>
@@ -149,6 +148,7 @@ export default function VariablePicker({
 
 /* ---------- mode multi : liste à cocher ---------- */
 function MultiSelect({ eligible, selected, setSelected, typeWord }) {
+  const { t } = useTranslation('multivariate')
   const toggle = (name) =>
     setSelected((prev) => (prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]))
 
@@ -160,11 +160,11 @@ function MultiSelect({ eligible, selected, setSelected, typeWord }) {
       <PanelHeader
         aside={
           <button type="button" onClick={toggleAll} className="text-[12px] text-accent hover:underline">
-            {allSelected ? 'Tout décocher' : 'Tout cocher'}
+            {allSelected ? t('picker.uncheckAll') : t('picker.checkAll')}
           </button>
         }
       >
-        Variables {typeWord} disponibles ({eligible.length})
+        {t('picker.available', { typeWord, count: eligible.length })}
       </PanelHeader>
       <PanelBody>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -189,7 +189,7 @@ function MultiSelect({ eligible, selected, setSelected, typeWord }) {
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13px] text-fg truncate">{v.name}</span>
                   <span className="block font-mono text-[10px] text-subtle">
-                    {v.unique_count} uniques · {v.missing_pct}% ∅
+                    {t('picker.uniquesMissing', { unique: v.unique_count, missing: v.missing_pct })}
                   </span>
                 </span>
               </button>
@@ -203,24 +203,25 @@ function MultiSelect({ eligible, selected, setSelected, typeWord }) {
 
 /* ---------- mode pair : deux menus déroulants ---------- */
 function PairSelect({ eligible, x, y, setX, setY }) {
+  const { t } = useTranslation('multivariate')
   return (
     <Panel>
-      <PanelHeader>Couple de variables catégorielles</PanelHeader>
+      <PanelHeader>{t('picker.pairTitle')}</PanelHeader>
       <PanelBody>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <div className="eyebrow mb-2">Variable en lignes</div>
+            <div className="eyebrow mb-2">{t('picker.rowVariable')}</div>
             <Select value={x} onChange={(e) => setX(e.target.value)}>
-              <option value="">Sélectionner…</option>
+              <option value="">{t('picker.selectPlaceholder')}</option>
               {eligible.map((v) => (
                 <option key={v.name} value={v.name}>{v.name}</option>
               ))}
             </Select>
           </div>
           <div>
-            <div className="eyebrow mb-2">Variable en colonnes</div>
+            <div className="eyebrow mb-2">{t('picker.colVariable')}</div>
             <Select value={y} onChange={(e) => setY(e.target.value)}>
-              <option value="">Sélectionner…</option>
+              <option value="">{t('picker.selectPlaceholder')}</option>
               {eligible.map((v) => (
                 <option key={v.name} value={v.name}>{v.name}</option>
               ))}
@@ -229,7 +230,7 @@ function PairSelect({ eligible, x, y, setX, setY }) {
         </div>
         {x && y && x === y && (
           <div className="mt-4">
-            <Alert tone="danger">Sélectionnez deux variables différentes.</Alert>
+            <Alert tone="danger">{t('picker.sameVariable')}</Alert>
           </div>
         )}
       </PanelBody>

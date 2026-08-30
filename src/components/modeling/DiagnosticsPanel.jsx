@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Info, Activity, Snowflake, FlaskConical, Target } from 'lucide-react'
 import {
   ScatterChart, Scatter, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid,
@@ -12,7 +13,7 @@ import ChartFrame from '../charts/ChartFrame.jsx'
 import { ChartTooltip } from '../charts/RechartsTheme.jsx'
 import { useData } from '../../context/DataContext.jsx'
 import api from '../../lib/api.js'
-import { MetricsComparison, METRIC_LABEL, fmt } from './TrainPanel.jsx'
+import { MetricsComparison, metricLabel, thresholdSourceLabel, fmt } from './TrainPanel.jsx'
 import ConfusionMatrix from './ConfusionMatrix.jsx'
 import { seriesColor } from '../../lib/seriesColors.js'
 
@@ -25,6 +26,7 @@ import { seriesColor } from '../../lib/seriesColors.js'
  *  - onRunUpdated(run) : après gel sur le test, ou après un patch (seuil…)
  */
 export default function DiagnosticsPanel({ run, onRunUpdated }) {
+  const { t } = useTranslation('modeling')
   const { sessionId } = useData()
   const [diag, setDiag] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -38,7 +40,7 @@ export default function DiagnosticsPanel({ run, onRunUpdated }) {
     api.modeling
       .diagnostics(sessionId, run.run_id)
       .then((res) => { if (!cancelled) setDiag(res) })
-      .catch((e) => { if (!cancelled) setError(e.message || 'Les diagnostics ont échoué') })
+      .catch((e) => { if (!cancelled) setError(e.message || t('diag.failed')) })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [sessionId, run?.run_id]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -53,8 +55,8 @@ export default function DiagnosticsPanel({ run, onRunUpdated }) {
     return (
       <Empty
         icon={Activity}
-        title="Entraînez d'abord un modèle"
-        description="Les diagnostics portent sur les prédictions de validation d'un modèle entraîné. Passez par l'étape « Paramètres & entraînement »."
+        title={t('diag.emptyTitle')}
+        description={t('diag.emptyDesc')}
       />
     )
   }
@@ -99,12 +101,13 @@ export default function DiagnosticsPanel({ run, onRunUpdated }) {
 ===================================================================== */
 
 function RegressionDiagnostics({ diag }) {
+  const { t } = useTranslation('modeling')
   // Le premier nuage existe sous deux noms : résidus simples (continu,
   // positive asymétrique) ou résidus de déviance (comptage).
   const residCard = diag.residuals_vs_fitted || diag.deviance_residuals_vs_fitted
   const residTitle = diag.deviance_residuals_vs_fitted
-    ? 'Résidus de déviance vs valeurs ajustées'
-    : 'Résidus vs valeurs ajustées'
+    ? t('diag.residDevianceTitle')
+    : t('diag.residTitle')
 
   return (
     <div className="space-y-4">
@@ -114,11 +117,11 @@ function RegressionDiagnostics({ diag }) {
             <ResponsiveContainer width="100%" height="100%">
               <ScatterChart margin={{ top: 12, right: 16, bottom: 8, left: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-line)" />
-                <XAxis type="number" dataKey="fitted" name="Ajusté" domain={['auto', 'auto']}
+                <XAxis type="number" dataKey="fitted" name={t('diag.axis.fitted')} domain={['auto', 'auto']}
                        tick={{ fill: 'var(--fg-muted)', fontSize: 11 }} axisLine={{ stroke: 'var(--border)' }} tickLine={false} />
-                <YAxis type="number" dataKey="residual" name="Résidu" domain={['auto', 'auto']}
+                <YAxis type="number" dataKey="residual" name={t('diag.axis.residual')} domain={['auto', 'auto']}
                        tick={{ fill: 'var(--fg-muted)', fontSize: 11 }} axisLine={false} tickLine={false} width={52} />
-                <Tooltip cursor={{ strokeDasharray: '3 3' }} content={<PointTooltip xLabel="Ajusté" yLabel="Résidu" xKey="fitted" yKey="residual" />} />
+                <Tooltip cursor={{ strokeDasharray: '3 3' }} content={<PointTooltip xLabel={t('diag.axis.fitted')} yLabel={t('diag.axis.residual')} xKey="fitted" yKey="residual" />} />
                 <ReferenceLine y={0} stroke="var(--fg-muted)" strokeDasharray="4 4" />
                 <Scatter data={residCard.points} fill="var(--accent)" fillOpacity={0.55} isAnimationActive />
               </ScatterChart>
@@ -127,7 +130,7 @@ function RegressionDiagnostics({ diag }) {
         )}
 
         {diag.residuals_hist && (
-          <DiagCard title="Histogramme des résidus" help={diag.residuals_hist.message_fr}>
+          <DiagCard title={t('diag.residHistTitle')} help={diag.residuals_hist.message_fr}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={diag.residuals_hist.bins} margin={{ top: 12, right: 16, bottom: 8, left: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-line)" vertical={false} />
@@ -136,22 +139,22 @@ function RegressionDiagnostics({ diag }) {
                 <YAxis tick={{ fill: 'var(--fg-muted)', fontSize: 11 }} axisLine={false} tickLine={false} width={40} />
                 <Tooltip cursor={{ fill: 'var(--accent-weak)' }} content={<HistTooltip />} />
                 <ReferenceLine x={0} stroke="var(--fg-muted)" strokeDasharray="4 4" />
-                <Bar dataKey="count" name="Effectif" fill="var(--accent)" radius={[3, 3, 0, 0]} isAnimationActive />
+                <Bar dataKey="count" name={t('diag.axis.count')} fill="var(--accent)" radius={[3, 3, 0, 0]} isAnimationActive />
               </BarChart>
             </ResponsiveContainer>
           </DiagCard>
         )}
 
         {diag.qq_plot && (
-          <DiagCard title="QQ-plot (normalité des résidus)" help={diag.qq_plot.message_fr}>
+          <DiagCard title={t('diag.qqTitle')} help={diag.qq_plot.message_fr}>
             <ResponsiveContainer width="100%" height="100%">
               <ScatterChart margin={{ top: 12, right: 16, bottom: 8, left: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-line)" />
-                <XAxis type="number" dataKey="theoretical" name="Quantiles théoriques" domain={['auto', 'auto']}
+                <XAxis type="number" dataKey="theoretical" name={t('diag.axis.theoreticalQ')} domain={['auto', 'auto']}
                        tick={{ fill: 'var(--fg-muted)', fontSize: 11 }} axisLine={{ stroke: 'var(--border)' }} tickLine={false} />
-                <YAxis type="number" dataKey="observed" name="Quantiles observés" domain={['auto', 'auto']}
+                <YAxis type="number" dataKey="observed" name={t('diag.axis.observedQ')} domain={['auto', 'auto']}
                        tick={{ fill: 'var(--fg-muted)', fontSize: 11 }} axisLine={false} tickLine={false} width={52} />
-                <Tooltip cursor={{ strokeDasharray: '3 3' }} content={<PointTooltip xLabel="Théorique" yLabel="Observé" xKey="theoretical" yKey="observed" />} />
+                <Tooltip cursor={{ strokeDasharray: '3 3' }} content={<PointTooltip xLabel={t('diag.axis.theoretical')} yLabel={t('diag.axis.observed')} xKey="theoretical" yKey="observed" />} />
                 <ReferenceLine segment={qqSegment(diag.qq_plot.points)} stroke="var(--fg-muted)" strokeDasharray="4 4" />
                 <Scatter data={diag.qq_plot.points} fill="var(--accent)" fillOpacity={0.55} isAnimationActive />
               </ScatterChart>
@@ -160,15 +163,15 @@ function RegressionDiagnostics({ diag }) {
         )}
 
         {diag.observed_vs_predicted && (
-          <DiagCard title="Observé vs prédit" help={diag.observed_vs_predicted.message_fr}>
+          <DiagCard title={t('diag.obsVsPredTitle')} help={diag.observed_vs_predicted.message_fr}>
             <ResponsiveContainer width="100%" height="100%">
               <ScatterChart margin={{ top: 12, right: 16, bottom: 8, left: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-line)" />
-                <XAxis type="number" dataKey="y" name="Observé" domain={['auto', 'auto']}
+                <XAxis type="number" dataKey="y" name={t('diag.axis.observed')} domain={['auto', 'auto']}
                        tick={{ fill: 'var(--fg-muted)', fontSize: 11 }} axisLine={{ stroke: 'var(--border)' }} tickLine={false} />
-                <YAxis type="number" dataKey="y_pred" name="Prédit" domain={['auto', 'auto']}
+                <YAxis type="number" dataKey="y_pred" name={t('diag.axis.predicted')} domain={['auto', 'auto']}
                        tick={{ fill: 'var(--fg-muted)', fontSize: 11 }} axisLine={false} tickLine={false} width={52} />
-                <Tooltip cursor={{ strokeDasharray: '3 3' }} content={<PointTooltip xLabel="Observé" yLabel="Prédit" xKey="y" yKey="y_pred" />} />
+                <Tooltip cursor={{ strokeDasharray: '3 3' }} content={<PointTooltip xLabel={t('diag.axis.observed')} yLabel={t('diag.axis.predicted')} xKey="y" yKey="y_pred" />} />
                 <ReferenceLine
                   segment={[
                     { x: diag.observed_vs_predicted.identity.min, y: diag.observed_vs_predicted.identity.min },
@@ -183,7 +186,7 @@ function RegressionDiagnostics({ diag }) {
         )}
 
         {diag.rootogram && (
-          <DiagCard title="Rootogramme (observé vs attendu)" help={diag.rootogram.message_fr}>
+          <DiagCard title={t('diag.rootogramTitle')} help={diag.rootogram.message_fr}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={diag.rootogram.bars} margin={{ top: 12, right: 16, bottom: 8, left: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-line)" vertical={false} />
@@ -191,8 +194,8 @@ function RegressionDiagnostics({ diag }) {
                 <YAxis tick={{ fill: 'var(--fg-muted)', fontSize: 11 }} axisLine={false} tickLine={false} width={40} />
                 <Tooltip cursor={{ fill: 'var(--accent-weak)' }}
                          contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12, color: 'var(--fg)' }} />
-                <Bar dataKey="observed" name="Observé" fill="var(--accent)" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="expected" name="Attendu (Poisson)" fill="var(--fg-muted)" fillOpacity={0.4} radius={[3, 3, 0, 0]} />
+                <Bar dataKey="observed" name={t('diag.axis.observed')} fill="var(--accent)" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="expected" name={t('diag.axis.expectedPoisson')} fill="var(--fg-muted)" fillOpacity={0.4} radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </DiagCard>
@@ -206,15 +209,16 @@ function RegressionDiagnostics({ diag }) {
 
 /* Régression quantile : chaque coefficient en fonction du quantile (τ). */
 function QuantileCoefficients({ data }) {
-  const curves = data.curves.filter((c) => c.variable !== '(constante)')
-  const rows = data.quantiles.map((t) => {
-    const row = { tau: t }
-    curves.forEach((c) => { row[c.variable] = c.points.find((p) => p.tau === t)?.coefficient })
+  const { t } = useTranslation('modeling')
+  const curves = data.curves.filter((c) => !/^\((constante|constant)\)$/i.test(c.variable))
+  const rows = data.quantiles.map((q) => {
+    const row = { tau: q }
+    curves.forEach((c) => { row[c.variable] = c.points.find((p) => p.tau === q)?.coefficient })
     return row
   })
   return (
     <div className="rounded-token-md border border-border bg-surface p-4">
-      <div className="text-[13px] font-semibold text-fg mb-1">Coefficients en fonction du quantile</div>
+      <div className="text-[13px] font-semibold text-fg mb-1">{t('diag.quantileCoef.title')}</div>
       <div className="flex flex-wrap gap-3 mb-2">
         {curves.map((c, i) => (
           <span key={c.variable} className="inline-flex items-center gap-1.5 text-[11.5px] text-muted">
@@ -249,10 +253,11 @@ function QuantileCoefficients({ data }) {
 ===================================================================== */
 
 function BinaryDiagnostics({ diag, run, onDiagUpdated, onRunPatched }) {
+  const { t } = useTranslation('modeling')
   return (
     <div className="space-y-6">
       <Panel>
-        <PanelHeader>Matrice de confusion (validation)</PanelHeader>
+        <PanelHeader>{t('diag.confusionValidation')}</PanelHeader>
         <PanelBody>
           <ConfusionMatrix
             classes={diag.confusion_matrix.classes}
@@ -280,20 +285,21 @@ function BinaryDiagnostics({ diag, run, onDiagUpdated, onRunPatched }) {
 }
 
 function RocCard({ roc }) {
+  const { t } = useTranslation('modeling')
   return (
     <DiagCard
-      title="Courbe ROC"
+      title={t('diag.roc.title')}
       help={roc.message_fr}
-      metrics={`AUC = ${fmt(roc.auc, 3)} · seuil de Youden = ${fmt(roc.youden.threshold, 2)}`}
+      metrics={t('diag.roc.metrics', { auc: fmt(roc.auc, 3), youden: fmt(roc.youden.threshold, 2) })}
     >
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={roc.points} margin={{ top: 12, right: 16, bottom: 8, left: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-line)" />
-          <XAxis type="number" dataKey="fpr" domain={[0, 1]} name="Taux de faux positifs"
+          <XAxis type="number" dataKey="fpr" domain={[0, 1]} name={t('diag.axis.fpr')}
                  tick={{ fill: 'var(--fg-muted)', fontSize: 11 }} axisLine={{ stroke: 'var(--border)' }} tickLine={false} />
-          <YAxis type="number" dataKey="tpr" domain={[0, 1]} name="Taux de vrais positifs"
+          <YAxis type="number" dataKey="tpr" domain={[0, 1]} name={t('diag.axis.tpr')}
                  tick={{ fill: 'var(--fg-muted)', fontSize: 11 }} axisLine={false} tickLine={false} width={40} />
-          <Tooltip content={<PointTooltip xLabel="FPR" yLabel="TPR" xKey="fpr" yKey="tpr" />} />
+          <Tooltip content={<PointTooltip xLabel={t('diag.axis.fprShort')} yLabel={t('diag.axis.tprShort')} xKey="fpr" yKey="tpr" />} />
           <ReferenceLine segment={[{ x: 0, y: 0 }, { x: 1, y: 1 }]} stroke="var(--fg-muted)" strokeDasharray="4 4" />
           <Line type="monotone" dataKey="tpr" stroke="var(--accent)" strokeWidth={2} dot={false} isAnimationActive />
         </LineChart>
@@ -303,20 +309,21 @@ function RocCard({ roc }) {
 }
 
 function PrCard({ pr }) {
+  const { t } = useTranslation('modeling')
   return (
     <DiagCard
-      title="Courbe précision-rappel"
+      title={t('diag.pr.title')}
       help={pr.message_fr}
-      metrics={`AUC-PR = ${fmt(pr.auc_pr, 3)}`}
+      metrics={t('diag.pr.metrics', { v: fmt(pr.auc_pr, 3) })}
     >
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={pr.points} margin={{ top: 12, right: 16, bottom: 8, left: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-line)" />
-          <XAxis type="number" dataKey="recall" domain={[0, 1]} name="Rappel"
+          <XAxis type="number" dataKey="recall" domain={[0, 1]} name={t('diag.axis.recall')}
                  tick={{ fill: 'var(--fg-muted)', fontSize: 11 }} axisLine={{ stroke: 'var(--border)' }} tickLine={false} />
-          <YAxis type="number" dataKey="precision" domain={[0, 1]} name="Précision"
+          <YAxis type="number" dataKey="precision" domain={[0, 1]} name={t('diag.axis.precision')}
                  tick={{ fill: 'var(--fg-muted)', fontSize: 11 }} axisLine={false} tickLine={false} width={40} />
-          <Tooltip content={<PointTooltip xLabel="Rappel" yLabel="Précision" xKey="recall" yKey="precision" />} />
+          <Tooltip content={<PointTooltip xLabel={t('diag.axis.recall')} yLabel={t('diag.axis.precision')} xKey="recall" yKey="precision" />} />
           <Line type="monotone" dataKey="precision" stroke="var(--accent)" strokeWidth={2} dot={false} isAnimationActive />
         </LineChart>
       </ResponsiveContainer>
@@ -325,20 +332,21 @@ function PrCard({ pr }) {
 }
 
 function CalibrationCard({ cal }) {
+  const { t } = useTranslation('modeling')
   return (
     <DiagCard
-      title="Calibration des probabilités"
+      title={t('diag.calibration.title')}
       help={cal.message_fr}
-      metrics={`Score de Brier = ${fmt(cal.brier, 4)}`}
+      metrics={t('diag.calibration.metrics', { v: fmt(cal.brier, 4) })}
     >
       <ResponsiveContainer width="100%" height="100%">
         <ScatterChart margin={{ top: 12, right: 16, bottom: 8, left: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-line)" />
-          <XAxis type="number" dataKey="predicted_mean" domain={[0, 1]} name="Probabilité prédite"
+          <XAxis type="number" dataKey="predicted_mean" domain={[0, 1]} name={t('diag.axis.predictedProba')}
                  tick={{ fill: 'var(--fg-muted)', fontSize: 11 }} axisLine={{ stroke: 'var(--border)' }} tickLine={false} />
-          <YAxis type="number" dataKey="observed_rate" domain={[0, 1]} name="Fréquence observée"
+          <YAxis type="number" dataKey="observed_rate" domain={[0, 1]} name={t('diag.axis.observedRate')}
                  tick={{ fill: 'var(--fg-muted)', fontSize: 11 }} axisLine={false} tickLine={false} width={40} />
-          <Tooltip content={<PointTooltip xLabel="Prédite" yLabel="Observée" xKey="predicted_mean" yKey="observed_rate" />} />
+          <Tooltip content={<PointTooltip xLabel={t('diag.axis.predictedShort')} yLabel={t('diag.axis.observedShort')} xKey="predicted_mean" yKey="observed_rate" />} />
           <ReferenceLine segment={[{ x: 0, y: 0 }, { x: 1, y: 1 }]} stroke="var(--fg-muted)" strokeDasharray="4 4" />
           <Scatter data={cal.points} fill="var(--accent)" fillOpacity={0.7} isAnimationActive />
         </ScatterChart>
@@ -348,8 +356,9 @@ function CalibrationCard({ cal }) {
 }
 
 function ProbaDistributionCard({ dist, positive, negative }) {
+  const { t } = useTranslation('modeling')
   return (
-    <DiagCard title="Distribution des probabilités par classe" help={dist.message_fr}>
+    <DiagCard title={t('diag.probaDist.title')} help={dist.message_fr}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={dist.bins} margin={{ top: 12, right: 16, bottom: 8, left: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-line)" vertical={false} />
@@ -370,6 +379,7 @@ function ProbaDistributionCard({ dist, positive, negative }) {
 /* ---------- Seuil de décision (validation uniquement) ---------- */
 
 function ThresholdCard({ run, diag, onDiagUpdated, onRunPatched }) {
+  const { t } = useTranslation('modeling')
   const { sessionId } = useData()
   const tt = diag.threshold_table
   const [pending, setPending] = useState(run.threshold ?? 0.5)
@@ -392,7 +402,7 @@ function ThresholdCard({ run, diag, onDiagUpdated, onRunPatched }) {
       onDiagUpdated(fresh)
       onRunPatched({ threshold: res.threshold, threshold_source: res.threshold_source })
     } catch (e) {
-      setError(e.message || 'Le réglage du seuil a échoué')
+      setError(e.message || t('diag.threshold.applyFailed'))
     } finally {
       setApplying(false)
     }
@@ -400,16 +410,16 @@ function ThresholdCard({ run, diag, onDiagUpdated, onRunPatched }) {
 
   return (
     <Panel>
-      <PanelHeader aside={run.is_frozen ? <Badge tone="info">verrouillé</Badge> : null}>
-        Seuil de décision
+      <PanelHeader aside={run.is_frozen ? <Badge tone="info">{t('diag.threshold.locked')}</Badge> : null}>
+        {t('diag.threshold.title')}
       </PanelHeader>
       <PanelBody className="space-y-4">
         {error && <Alert tone="danger" onClose={() => setError(null)}>{error}</Alert>}
         <p className="text-[12.5px] text-muted leading-relaxed">{tt.message_fr}</p>
 
         <div>
-          <Label hint="Le seuil de Youden maximise sensibilité + spécificité − 1.">
-            Seuil : <span className="font-mono text-fg">{pending.toFixed(2)}</span>
+          <Label hint={t('diag.threshold.hint')}>
+            {t('diag.threshold.label')}<span className="font-mono text-fg">{pending.toFixed(2)}</span>
           </Label>
           <input
             type="range" min={0.05} max={0.95} step={0.01} value={pending}
@@ -419,30 +429,30 @@ function ThresholdCard({ run, diag, onDiagUpdated, onRunPatched }) {
           />
           <div className="flex justify-between text-[11px] font-mono text-subtle">
             <span>0,05</span>
-            <span>Youden : {fmt(tt.youden_threshold, 2)}</span>
+            <span>{t('diag.threshold.youden', { v: fmt(tt.youden_threshold, 2) })}</span>
             <span>0,95</span>
           </div>
         </div>
 
         {row && (
           <div className="grid grid-cols-3 gap-4 max-w-md">
-            <MiniStat label="Précision" value={row.precision} />
-            <MiniStat label="Rappel" value={row.recall} />
-            <MiniStat label="F1" value={row.f1} />
+            <MiniStat label={t('diag.threshold.precision')} value={row.precision} />
+            <MiniStat label={t('diag.threshold.recall')} value={row.recall} />
+            <MiniStat label={t('diag.threshold.f1')} value={row.f1} />
           </div>
         )}
 
         <Button icon={Target} disabled={run.is_frozen} loading={applying} onClick={apply}>
-          Appliquer ce seuil
+          {t('diag.threshold.apply')}
         </Button>
 
         {run.is_frozen ? (
           <p className="text-[12px] text-subtle">
-            Ce modèle est figé (déjà évalué sur le jeu de test) : son seuil ne peut plus être modifié.
+            {t('diag.threshold.frozenNote')}
           </p>
         ) : (
           <p className="text-[12px] text-subtle">
-            Seuil actuellement retenu : {fmt(run.threshold, 2)} ({run.threshold_source}).
+            {t('diag.threshold.currentNote', { value: fmt(run.threshold, 2), source: thresholdSourceLabel(run.threshold_source) })}
           </p>
         )}
       </PanelBody>
@@ -464,10 +474,11 @@ function MiniStat({ label, value }) {
 ===================================================================== */
 
 function MulticlassDiagnostics({ diag }) {
+  const { t } = useTranslation('modeling')
   return (
     <div className="space-y-6">
       <Panel>
-        <PanelHeader>Matrice de confusion (validation)</PanelHeader>
+        <PanelHeader>{t('diag.confusionValidation')}</PanelHeader>
         <PanelBody>
           <ConfusionMatrix classes={diag.confusion_matrix.classes} cells={diag.confusion_matrix.cells} />
           <p className="mt-3 text-[12.5px] text-muted leading-relaxed">{diag.confusion_matrix.message_fr}</p>
@@ -476,7 +487,7 @@ function MulticlassDiagnostics({ diag }) {
 
       <Card>
         <CardBody className="space-y-3">
-          <div className="text-[13px] font-semibold text-fg">Effectifs prédits vs réels</div>
+          <div className="text-[13px] font-semibold text-fg">{t('diag.multiclass.predVsActualTitle')}</div>
           <div className="h-[240px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={mergeClassCounts(diag.class_predictions)} margin={{ top: 12, right: 16, bottom: 8, left: 4 }}>
@@ -486,8 +497,8 @@ function MulticlassDiagnostics({ diag }) {
                 <Tooltip cursor={{ fill: 'var(--accent-weak)' }} contentStyle={{
                   background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12, color: 'var(--fg)',
                 }} />
-                <Bar dataKey="Réel" fill="var(--fg-subtle)" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="Prédit" fill="var(--accent)" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="actual" name={t('diag.multiclass.actual')} fill="var(--fg-subtle)" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="predicted" name={t('diag.multiclass.predicted')} fill="var(--accent)" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -500,14 +511,14 @@ function MulticlassDiagnostics({ diag }) {
 
       <Card>
         <CardBody className="space-y-3">
-          <div className="text-[13px] font-semibold text-fg">Courbes ROC un-contre-tous</div>
+          <div className="text-[13px] font-semibold text-fg">{t('diag.multiclass.rocOvrTitle')}</div>
           <div className="h-[280px]">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart margin={{ top: 12, right: 16, bottom: 8, left: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-line)" />
-                <XAxis type="number" dataKey="fpr" domain={[0, 1]} name="FPR"
+                <XAxis type="number" dataKey="fpr" domain={[0, 1]} name={t('diag.axis.fprShort')}
                        tick={{ fill: 'var(--fg-muted)', fontSize: 11 }} axisLine={{ stroke: 'var(--border)' }} tickLine={false} />
-                <YAxis type="number" domain={[0, 1]} name="TPR"
+                <YAxis type="number" domain={[0, 1]} name={t('diag.axis.tprShort')}
                        tick={{ fill: 'var(--fg-muted)', fontSize: 11 }} axisLine={false} tickLine={false} width={40} />
                 <ReferenceLine segment={[{ x: 0, y: 0 }, { x: 1, y: 1 }]} stroke="var(--fg-muted)" strokeDasharray="4 4" />
                 {diag.roc_ovr.curves.map((c, i) => (
@@ -517,7 +528,7 @@ function MulticlassDiagnostics({ diag }) {
                 <Tooltip
                   contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12, color: 'var(--fg)' }}
                   formatter={(v, name) => [Number(v).toFixed(3), name]}
-                  labelFormatter={(v) => `FPR ${Number(v).toFixed(2)}`}
+                  labelFormatter={(v) => t('diag.multiclass.fprLabel', { v: Number(v).toFixed(2) })}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -526,7 +537,7 @@ function MulticlassDiagnostics({ diag }) {
             {diag.roc_ovr.curves.map((c, i) => (
               <Badge key={c.class} tone="neutral">
                 <span className="inline-block w-2 h-2 rounded-full" style={{ background: seriesColor(i) }} />
-                {c.class} · AUC {fmt(c.auc, 3)} · Youden {fmt(c.youden.threshold, 2)}
+                {t('diag.multiclass.curveBadge', { class: c.class, auc: fmt(c.auc, 3), youden: fmt(c.youden.threshold, 2) })}
               </Badge>
             ))}
           </div>
@@ -536,19 +547,19 @@ function MulticlassDiagnostics({ diag }) {
 
       <Card>
         <CardBody className="space-y-2">
-          <div className="text-[13px] font-semibold text-fg">Métriques (validation)</div>
+          <div className="text-[13px] font-semibold text-fg">{t('diag.multiclass.metricsTitle')}</div>
           <table className="w-full text-[13px]">
             <tbody>
               {diag.metrics.order.map((k) => (
                 <tr key={k} className="border-b border-border last:border-0">
-                  <td className="py-1.5 pr-4 text-fg">{METRIC_LABEL[k] || k}</td>
+                  <td className="py-1.5 pr-4 text-fg">{metricLabel(k)}</td>
                   <td className="py-1.5 text-right font-mono tabular-nums text-fg">{fmt(diag.metrics.values[k])}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           {diag.metrics.imbalance_ratio && diag.metrics.imbalance_ratio >= 3 && (
-            <Alert tone="warning">Déséquilibre marqué entre classes (ratio = {diag.metrics.imbalance_ratio}).</Alert>
+            <Alert tone="warning">{t('diag.multiclass.imbalance', { ratio: diag.metrics.imbalance_ratio })}</Alert>
           )}
           <p className="text-[12px] text-subtle leading-relaxed">{diag.metrics.message_fr}</p>
         </CardBody>
@@ -560,8 +571,8 @@ function MulticlassDiagnostics({ diag }) {
 function mergeClassCounts({ predicted, actual }) {
   return actual.map((a) => ({
     label: a.label,
-    'Réel': a.count,
-    'Prédit': predicted.find((p) => p.label === a.label)?.count ?? 0,
+    actual: a.count,
+    predicted: predicted.find((p) => p.label === a.label)?.count ?? 0,
   }))
 }
 
@@ -576,6 +587,7 @@ function RobustnessCard({ run }) {
 }
 
 function IiaCard({ run }) {
+  const { t } = useTranslation('modeling')
   const { sessionId } = useData()
   const classes = run.classes || []
   const reference = run.summary?.reference || run.reference_category || classes[0]
@@ -593,7 +605,7 @@ function IiaCard({ run }) {
       const res = await api.modeling.iiaTest(sessionId, run.run_id, dropped)
       setResults((prev) => [res, ...prev.filter((r) => r.dropped_category !== dropped)])
     } catch (e) {
-      setError(e.message || "Le test d'IIA a échoué")
+      setError(e.message || t('diag.iia.failed'))
     } finally {
       setLoading(false)
     }
@@ -601,18 +613,17 @@ function IiaCard({ run }) {
 
   return (
     <Panel>
-      <PanelHeader>Robustesse : test d'IIA de Hausman</PanelHeader>
+      <PanelHeader>{t('diag.iia.title')}</PanelHeader>
       <PanelBody className="space-y-4">
         {error && <Alert tone="danger" onClose={() => setError(null)}>{error}</Alert>}
         <p className="text-[13px] text-muted leading-relaxed max-w-2xl">
-          On réestime le modèle sans une modalité et l'on compare les coefficients communs. Testez
-          chaque modalité tour à tour (la référence « {reference} » ne peut pas être retirée).
+          {t('diag.iia.intro', { reference })}
         </p>
         <div className="flex items-center gap-3">
           <Select value={dropped} onChange={(e) => setDropped(e.target.value)} className="max-w-xs">
             {testable.map((c) => <option key={c} value={c}>{c}</option>)}
           </Select>
-          <Button icon={FlaskConical} loading={loading} onClick={test}>Tester</Button>
+          <Button icon={FlaskConical} loading={loading} onClick={test}>{t('diag.iia.test')}</Button>
         </div>
         {results.length > 0 && (
           <div className="space-y-2">
@@ -620,11 +631,11 @@ function IiaCard({ run }) {
               <table className="w-full text-[12.5px]">
                 <thead>
                   <tr className="text-left text-subtle border-b border-border">
-                    <th className="py-2 pr-4 font-medium">Modalité retirée</th>
-                    <th className="py-2 pr-4 font-medium text-right">Statistique</th>
-                    <th className="py-2 pr-4 font-medium text-right">ddl</th>
-                    <th className="py-2 pr-4 font-medium text-right">p-value</th>
-                    <th className="py-2 pr-4 font-medium">Lecture</th>
+                    <th className="py-2 pr-4 font-medium">{t('diag.iia.droppedCat')}</th>
+                    <th className="py-2 pr-4 font-medium text-right">{t('diag.iia.statistic')}</th>
+                    <th className="py-2 pr-4 font-medium text-right">{t('diag.iia.df')}</th>
+                    <th className="py-2 pr-4 font-medium text-right">{t('diag.iia.pValue')}</th>
+                    <th className="py-2 pr-4 font-medium">{t('diag.iia.reading')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -638,7 +649,7 @@ function IiaCard({ run }) {
                       </td>
                       <td className="py-1.5 pr-4">
                         <Badge tone={r.conclusion === 'iia_rejetee' ? 'warning' : 'success'}>
-                          {r.conclusion === 'iia_rejetee' ? 'IIA rejetée' : 'IIA non rejetée'}
+                          {r.conclusion === 'iia_rejetee' ? t('diag.iia.rejected') : t('diag.iia.notRejected')}
                         </Badge>
                       </td>
                     </tr>
@@ -657,6 +668,7 @@ function IiaCard({ run }) {
 }
 
 function BrantCard({ run }) {
+  const { t } = useTranslation('modeling')
   const { sessionId } = useData()
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -669,7 +681,7 @@ function BrantCard({ run }) {
       const res = await api.modeling.brantTest(sessionId, run.run_id)
       setResult(res)
     } catch (e) {
-      setError(e.message || 'Le test de Brant a échoué')
+      setError(e.message || t('diag.brant.failed'))
     } finally {
       setLoading(false)
     }
@@ -677,30 +689,30 @@ function BrantCard({ run }) {
 
   return (
     <Panel>
-      <PanelHeader>Robustesse : test de Brant (cotes proportionnelles)</PanelHeader>
+      <PanelHeader>{t('diag.brant.title')}</PanelHeader>
       <PanelBody className="space-y-4">
         {error && <Alert tone="danger" onClose={() => setError(null)}>{error}</Alert>}
         <p className="text-[13px] text-muted leading-relaxed max-w-2xl">
-          Vérifie que chaque variable a le même effet sur tous les seuils de l'échelle ordinale
-          (hypothèse des pentes parallèles).
+          {t('diag.brant.intro')}
         </p>
-        <Button icon={FlaskConical} loading={loading} onClick={test}>Lancer le test de Brant</Button>
+        <Button icon={FlaskConical} loading={loading} onClick={test}>{t('diag.brant.run')}</Button>
         {result && (
           <div className="space-y-3">
             <Badge tone={result.conclusion === 'parallelisme_rejete' ? 'warning' : 'success'}>
-              Global : statistique {fmt(result.global.statistic)} (ddl {result.global.df}) ·
-              p = {fmt(result.global.p_value, 4)} ·
-              {result.conclusion === 'parallelisme_rejete' ? ' pentes non parallèles' : ' pentes parallèles'}
+              {t('diag.brant.globalBadge', {
+                stat: fmt(result.global.statistic), df: result.global.df, p: fmt(result.global.p_value, 4),
+                verdict: result.conclusion === 'parallelisme_rejete' ? t('diag.brant.notParallel') : t('diag.brant.parallel'),
+              })}
             </Badge>
             <div className="overflow-x-auto">
               <table className="w-full text-[12.5px]">
                 <thead>
                   <tr className="text-left text-subtle border-b border-border">
-                    <th className="py-2 pr-4 font-medium">Variable</th>
-                    <th className="py-2 pr-4 font-medium text-right">Statistique</th>
-                    <th className="py-2 pr-4 font-medium text-right">ddl</th>
-                    <th className="py-2 pr-4 font-medium text-right">p-value</th>
-                    <th className="py-2 pr-4 font-medium">Lecture</th>
+                    <th className="py-2 pr-4 font-medium">{t('diag.brant.variable')}</th>
+                    <th className="py-2 pr-4 font-medium text-right">{t('diag.brant.statistic')}</th>
+                    <th className="py-2 pr-4 font-medium text-right">{t('diag.brant.df')}</th>
+                    <th className="py-2 pr-4 font-medium text-right">{t('diag.brant.pValue')}</th>
+                    <th className="py-2 pr-4 font-medium">{t('diag.brant.reading')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -712,7 +724,7 @@ function BrantCard({ run }) {
                       <td className="py-1.5 pr-4 text-right font-mono tabular-nums text-fg">{fmt(r.p_value, 4)}</td>
                       <td className="py-1.5 pr-4">
                         <Badge tone={r.parallel_ok ? 'success' : 'warning'}>
-                          {r.parallel_ok ? 'pentes parallèles' : 'écart détecté'}
+                          {r.parallel_ok ? t('diag.brant.parallelOk') : t('diag.brant.gap')}
                         </Badge>
                       </td>
                     </tr>
@@ -733,6 +745,7 @@ function BrantCard({ run }) {
 ===================================================================== */
 
 function TestEvaluationCard({ run, onRunUpdated }) {
+  const { t } = useTranslation('modeling')
   const { sessionId } = useData()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [evaluating, setEvaluating] = useState(false)
@@ -746,7 +759,7 @@ function TestEvaluationCard({ run, onRunUpdated }) {
       onRunUpdated?.(updated)
       setConfirmOpen(false)
     } catch (e) {
-      setError(e.message || "L'évaluation sur le test a échoué")
+      setError(e.message || t('diag.test.failed'))
     } finally {
       setEvaluating(false)
     }
@@ -761,9 +774,9 @@ function TestEvaluationCard({ run, onRunUpdated }) {
   return (
     <Panel>
       <PanelHeader
-        aside={run.is_frozen ? <Badge tone="info"><Snowflake size={11} strokeWidth={2} /> Modèle figé</Badge> : null}
+        aside={run.is_frozen ? <Badge tone="info"><Snowflake size={11} strokeWidth={2} /> {t('diag.test.frozen')}</Badge> : null}
       >
-        Évaluation finale sur le jeu de test
+        {t('diag.test.title')}
       </PanelHeader>
       <PanelBody className="space-y-4">
         {error && <Alert tone="danger" onClose={() => setError(null)}>{error}</Alert>}
@@ -771,13 +784,12 @@ function TestEvaluationCard({ run, onRunUpdated }) {
         {!run.is_frozen ? (
           <>
             <p className="text-[13px] text-muted leading-relaxed max-w-2xl">
-              Le jeu de test a été mis de côté à l'étape 1 et n'a jamais été utilisé. L'évaluer
-              est une action <span className="text-fg font-medium">unique</span> : elle fige ce
-              modèle, car réajuster ses réglages après avoir vu le test reviendrait à optimiser
-              sur des données censées être neuves.
+              {t('diag.test.leadPrefix')}
+              <span className="text-fg font-medium">{t('diag.test.leadEmphasis')}</span>
+              {t('diag.test.leadSuffix')}
             </p>
             <Button icon={FlaskConical} variant="secondary" onClick={() => setConfirmOpen(true)}>
-              Évaluer sur le jeu de test
+              {t('diag.test.evaluate')}
             </Button>
           </>
         ) : (
@@ -787,7 +799,7 @@ function TestEvaluationCard({ run, onRunUpdated }) {
                 .filter((m) => run.test_metrics?.[m] !== undefined && typeof run.test_metrics[m] !== 'object')
                 .map((m) => (
                   <div key={m} className="rounded-token border border-border bg-surface-2 px-3 py-2.5">
-                    <div className="eyebrow mb-1">{METRIC_LABEL[m] || m.toUpperCase()} test</div>
+                    <div className="eyebrow mb-1">{t('diag.test.metricTest', { metric: metricLabel(m) })}</div>
                     <div className="text-[16px] font-semibold font-mono tabular-nums text-fg">
                       {fmt(run.test_metrics?.[m])}
                     </div>
@@ -797,7 +809,7 @@ function TestEvaluationCard({ run, onRunUpdated }) {
 
             {run.task === 'classification' && run.test_metrics?.confusion && (
               <div>
-                <div className="eyebrow mb-2">Matrice de confusion (jeu de test)</div>
+                <div className="eyebrow mb-2">{t('diag.test.confusionTest')}</div>
                 <ConfusionMatrix
                   classes={run.test_metrics.confusion.classes}
                   cells={run.test_metrics.confusion.cells}
@@ -808,13 +820,12 @@ function TestEvaluationCard({ run, onRunUpdated }) {
 
             {run.task === 'classification' && run.test_metrics?.threshold_used !== undefined && (
               <p className="text-[12.5px] text-subtle">
-                Seuil de décision appliqué : {fmt(run.test_metrics.threshold_used, 2)}.
+                {t('diag.test.thresholdApplied', { v: fmt(run.test_metrics.threshold_used, 2) })}
               </p>
             )}
 
             <p className="text-[12.5px] text-subtle">
-              Évaluation réalisée sur {run.test_metrics?.n_test} observations de test. Les réglages
-              de ce modèle sont figés : entraînez un nouveau modèle pour continuer à expérimenter.
+              {t('diag.test.doneNote', { n: run.test_metrics?.n_test })}
             </p>
             <MetricsComparison run={run} />
           </div>
@@ -823,18 +834,18 @@ function TestEvaluationCard({ run, onRunUpdated }) {
         <Modal
           open={confirmOpen}
           onClose={() => setConfirmOpen(false)}
-          title="Évaluer sur le jeu de test ?"
+          title={t('diag.test.confirmTitle')}
           footer={
             <>
-              <Button variant="ghost" onClick={() => setConfirmOpen(false)}>Annuler</Button>
-              <Button loading={evaluating} onClick={evaluate}>Évaluer et figer ce modèle</Button>
+              <Button variant="ghost" onClick={() => setConfirmOpen(false)}>{t('diag.test.cancel')}</Button>
+              <Button loading={evaluating} onClick={evaluate}>{t('diag.test.confirm')}</Button>
             </>
           }
         >
           <p className="leading-relaxed">
-            Cette action est <span className="font-medium">définitive pour ce modèle</span> : ses
-            métriques de test seront calculées une seule fois et ses réglages ne pourront plus être
-            modifiés. Vous pourrez toujours entraîner d'autres modèles.
+            {t('diag.test.confirmBodyPrefix')}
+            <span className="font-medium">{t('diag.test.confirmBodyEmphasis')}</span>
+            {t('diag.test.confirmBodySuffix')}
           </p>
         </Modal>
       </PanelBody>
@@ -882,11 +893,12 @@ function PointTooltip({ active, payload, xLabel, yLabel, xKey, yKey }) {
 }
 
 function HistTooltip({ active, payload }) {
+  const { t } = useTranslation('modeling')
   return (
     <ChartTooltip
       active={active}
       payload={payload}
-      rows={(p) => (p ? [{ key: 'n', label: 'Effectif', value: p.count }] : [])}
+      rows={(p) => (p ? [{ key: 'n', label: t('diag.axis.count'), value: p.count }] : [])}
       labelFormatter={() => payload?.[0]?.payload?.bin}
     />
   )

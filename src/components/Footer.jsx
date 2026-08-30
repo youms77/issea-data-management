@@ -4,8 +4,10 @@
 
 import { Link } from 'react-router-dom'
 import { Linkedin, Mail, MessageCircle } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 export default function Footer() {
+  const { t } = useTranslation('landing')
   const year = new Date().getFullYear()
 
   return (
@@ -21,28 +23,27 @@ export default function Footer() {
               <span className="font-semibold text-[16px] tracking-tight text-fg">ISSEA Data</span>
             </div>
             <p className="mt-4 text-[13px] text-muted max-w-xs leading-relaxed">
-              Institut Sous-Régional de Statistique et d’Économie Appliquée. Transformer les
-              données en compréhension.
+              {t('footer.tagline')}
             </p>
           </div>
 
           <div>
-            <div className="eyebrow mb-3">Modules</div>
+            <div className="eyebrow mb-3">{t('footer.modulesHeading')}</div>
             <ul className="space-y-2 text-[13px]">
-              <FooterLink to="/data-processing">Traitement</FooterLink>
-              <FooterLink to="/univariate">Univariée</FooterLink>
-              <FooterLink to="/bivariate">Bivariée</FooterLink>
-              <FooterLink to="/multivariate">Multivariée</FooterLink>
-              <FooterLink to="/modeling">Modélisation</FooterLink>
+              <FooterLink to="/data-processing">{t('modules.processing.title')}</FooterLink>
+              <FooterLink to="/univariate">{t('modules.univariate.title')}</FooterLink>
+              <FooterLink to="/bivariate">{t('modules.bivariate.title')}</FooterLink>
+              <FooterLink to="/multivariate">{t('modules.multivariate.title')}</FooterLink>
+              <FooterLink to="/modeling">{t('modules.modeling.title')}</FooterLink>
             </ul>
           </div>
 
           <div>
-            <div className="eyebrow mb-3">Ressources</div>
+            <div className="eyebrow mb-3">{t('footer.resourcesHeading')}</div>
             <ul className="space-y-2 text-[13px]">
-              <FooterLink to="/about">À propos</FooterLink>
-              <FooterLink to="/guide">Guide de démarrage</FooterLink>
-              <FooterAnchor href="#modules">Les cinq modules</FooterAnchor>
+              <FooterLink to="/about">{t('footer.about')}</FooterLink>
+              <FooterLink to="/guide">{t('footer.guide')}</FooterLink>
+              <FooterAnchor href="#modules">{t('footer.fiveModules')}</FooterAnchor>
             </ul>
           </div>
 
@@ -50,7 +51,7 @@ export default function Footer() {
               onglet neuf ; `rel="noreferrer"` évite de transmettre l'URL de
               provenance au site de destination. */}
           <div className="col-span-2 lg:col-span-1">
-            <div className="eyebrow mb-3">Me contacter</div>
+            <div className="eyebrow mb-3">{t('footer.contactHeading')}</div>
             <ul className="space-y-2.5 text-[13px]">
               <ContactLink
                 href="https://linkedin.com"
@@ -74,10 +75,10 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-border pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[12px] font-mono text-subtle">
-          <div>© {year} ISSEA · Yaoundé, Cameroun</div>
+          <div>{t('footer.copyright', { year })}</div>
           <div className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-success" />
-            Service opérationnel
+            {t('footer.operational')}
           </div>
         </div>
       </div>

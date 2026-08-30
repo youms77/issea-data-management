@@ -1,17 +1,13 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useData } from '../../context/DataContext.jsx'
 import { Alert, Button, Empty, Input, Label, Panel, PanelBody, PanelHeader, Select, Pill } from '../ui.jsx'
 import api from '../../lib/api.js'
 
-const TARGETS = [
-  { id: 'to_numeric',  label: 'Numérique',        hint: 'Force la conversion en float/int. Les valeurs non convertibles deviennent NaN.' },
-  { id: 'to_datetime', label: 'Date / Heure',     hint: 'Détection automatique, ou format explicite (ex. %d/%m/%Y).' },
-  { id: 'to_category', label: 'Catégorielle',     hint: 'Convertit en dtype category, utile pour les variables à modalités fixes.' },
-  { id: 'to_string',   label: 'Texte (chaîne)',   hint: 'Force en string, par exemple pour garder un code postal en texte.' },
-  { id: 'to_boolean',  label: 'Booléenne',        hint: 'Interprète les valeurs "vrai/faux", personnalisable.' },
-]
+const TARGET_IDS = ['to_numeric', 'to_datetime', 'to_category', 'to_string', 'to_boolean']
 
 export default function TypeConverter() {
+  const { t } = useTranslation('dataProcessing')
   const { loaded, columns, summary, refresh, sessionId } = useData()
   const [column, setColumn] = useState('')
   const [target, setTarget] = useState('')
@@ -24,8 +20,6 @@ export default function TypeConverter() {
     if (!column || !summary?.dtypes) return null
     return summary.dtypes[column]
   }, [column, summary])
-
-  const tgt = TARGETS.find((t) => t.id === target)
 
   const run = async () => {
     if (!column || !target) return
@@ -41,11 +35,8 @@ export default function TypeConverter() {
       await refresh()
       setFeedback({
         tone: r.info.coerced_to_nan > 0 ? 'warn' : 'success',
-        msg: `${column} : ${r.info.before_dtype} → ${r.info.after_dtype}${
-          r.info.coerced_to_nan > 0
-            ? ` · ${r.info.coerced_to_nan} valeur(s) non convertible(s) passées en NaN`
-            : ''
-        }`,
+        msg: t('types.converted', { column, before: r.info.before_dtype, after: r.info.after_dtype })
+          + (r.info.coerced_to_nan > 0 ? t('types.coerced', { count: r.info.coerced_to_nan }) : ''),
       })
     } catch (e) {
       setFeedback({ tone: 'danger', msg: e.message })
@@ -54,22 +45,21 @@ export default function TypeConverter() {
     }
   }
 
-  if (!loaded) return <Empty title="Aucun dataset" description="Importez d'abord un fichier." />
+  if (!loaded) return <Empty title={t('types.empty')} description={t('types.emptyBody')} />
 
   return (
     <div className="space-y-6">
       <p className="text-[14px] fg-muted max-w-2xl">
-        La détection automatique des types peut se tromper : par exemple, un code postal
-        lu comme entier, ou une date stockée en texte. Forcez la conversion si besoin.
+        {t('types.intro')}
       </p>
 
       <Panel>
         <PanelBody>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <Label>Colonne</Label>
+              <Label>{t('types.column')}</Label>
               <Select value={column} onChange={(e) => setColumn(e.target.value)}>
-                <option value="">Choisir…</option>
+                <option value="">{t('types.choose')}</option>
                 {columns.map((c) => (
                   <option key={c} value={c}>
                     {c} {summary?.dtypes?.[c] ? `(${summary.dtypes[c]})` : ''}
@@ -78,20 +68,20 @@ export default function TypeConverter() {
               </Select>
               {currentDtype && (
                 <div className="mt-2 flex items-center gap-2">
-                  <span className="eyebrow fg-subtle">Type actuel</span>
+                  <span className="eyebrow fg-subtle">{t('types.currentType')}</span>
                   <Pill>{currentDtype}</Pill>
                 </div>
               )}
             </div>
             <div>
-              <Label>Convertir en</Label>
+              <Label>{t('types.convertTo')}</Label>
               <Select value={target} onChange={(e) => setTarget(e.target.value)} disabled={!column}>
-                <option value="">Choisir le nouveau type…</option>
-                {TARGETS.map((t) => (
-                  <option key={t.id} value={t.id}>{t.label}</option>
+                <option value="">{t('types.chooseTarget')}</option>
+                {TARGET_IDS.map((id) => (
+                  <option key={id} value={id}>{t(`types.targets.${id}.label`)}</option>
                 ))}
               </Select>
-              {tgt && <p className="text-[12px] fg-muted mt-2">{tgt.hint}</p>}
+              {target && <p className="text-[12px] fg-muted mt-2">{t(`types.targets.${target}.hint`)}</p>}
             </div>
           </div>
 
@@ -99,14 +89,14 @@ export default function TypeConverter() {
           {target === 'to_datetime' && (
             <div className="mt-4 pt-4 border-t border-app grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <Label>Format (facultatif)</Label>
+                <Label>{t('types.formatOptional')}</Label>
                 <Input
                   value={dtFormat}
                   onChange={(e) => setDtFormat(e.target.value)}
-                  placeholder="ex. %d/%m/%Y ou %Y-%m-%d %H:%M"
+                  placeholder={t('types.formatPlaceholder')}
                 />
                 <div className="text-[11px] fg-subtle mt-1">
-                  Laissez vide pour la détection automatique.
+                  {t('types.formatHint')}
                 </div>
               </div>
             </div>
@@ -115,11 +105,10 @@ export default function TypeConverter() {
           {/* Advanced: boolean truthy values */}
           {target === 'to_boolean' && (
             <div className="mt-4 pt-4 border-t border-app">
-              <Label>Valeurs considérées comme <span className="font-mono">vrai</span></Label>
+              <Label>{t('types.trueValuesLabel')} <span className="font-mono">{t('types.trueValuesTrue')}</span></Label>
               <Input value={trueValues} onChange={(e) => setTrueValues(e.target.value)} />
               <div className="text-[11px] fg-subtle mt-1">
-                Toutes les autres valeurs seront interprétées comme faux.
-                Séparez par des virgules, insensible à la casse.
+                {t('types.trueValuesHint')}
               </div>
             </div>
           )}
@@ -131,7 +120,7 @@ export default function TypeConverter() {
               loading={busy}
               disabled={!column || !target}
             >
-              Appliquer la conversion
+              {t('types.apply')}
             </Button>
           </div>
 

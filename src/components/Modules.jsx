@@ -1,58 +1,39 @@
 import { Link } from 'react-router-dom'
 import { Database, BarChart3, GitCompare, Boxes, Brain, Compass, ArrowUpRight } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
-const MODULES = [
-  {
-    num: '01', title: 'Traitement', subtitle: 'Import · Nettoyage', href: '/data-processing', icon: Database,
-    description: 'Importez CSV ou XLSX. Gérez les valeurs manquantes, renommez, transformez, discrétisez.',
-    features: ['Import CSV / XLSX', 'Valeurs manquantes', 'Transformations', 'Discrétisation'],
-  },
-  {
-    num: '02', title: 'Univariée', subtitle: 'Distributions', href: '/univariate', icon: BarChart3,
-    description: 'Analyse descriptive variable par variable. Histogrammes, boxplots, tendance centrale et dispersion.',
-    features: ['Histogrammes', 'Boxplots', 'Tests de normalité', 'Stats descriptives'],
-  },
-  {
-    num: '03', title: 'Bivariée', subtitle: 'Relations', href: '/bivariate', icon: GitCompare,
-    description: 'Étudiez les relations entre paires de variables : quantitatives, qualitatives ou mixtes.',
-    features: ['Corrélations', 'Tests du χ²', 'ANOVA', 'Nuages de points'],
-  },
-  {
-    num: '04', title: 'Multivariée', subtitle: 'Réduction', href: '/multivariate', icon: Boxes,
-    description: 'Analyses factorielles et clustering pour explorer les structures latentes de vos données.',
-    features: ['ACP / PCA', 'AFC', 'ACM', 'K-means · CAH'],
-  },
-  {
-    num: '05', title: 'Modélisation', subtitle: 'Apprentissage', href: '/modeling', icon: Brain,
-    description: 'Régression, classification, arbres et forêts. Évaluez, comparez, exportez vos modèles.',
-    features: ['Régression', 'Classification', 'Random Forest', 'Validation croisée'],
-  },
-  {
-    num: '06', title: 'Guide', subtitle: 'Démarrage', href: '/guide', icon: Compass,
-    description: 'Un parcours pas-à-pas pour découvrir la plateforme, ses bonnes pratiques et ses raccourcis.',
-    features: ['Parcours recommandé', 'Bonnes pratiques', "Cas d'usage", 'Questions fréquentes'],
-  },
+// Réduit aux CODES + éléments statiques (numéro, icône, route). Les libellés
+// suivent la langue à chaque rendu, lus par t('landing:modules.<code>...').
+const MODULE_CODES = [
+  { code: 'processing', num: '01', href: '/data-processing', icon: Database },
+  { code: 'univariate', num: '02', href: '/univariate', icon: BarChart3 },
+  { code: 'bivariate', num: '03', href: '/bivariate', icon: GitCompare },
+  { code: 'multivariate', num: '04', href: '/multivariate', icon: Boxes },
+  { code: 'modeling', num: '05', href: '/modeling', icon: Brain },
+  { code: 'guide', num: '06', href: '/guide', icon: Compass },
 ]
 
 export default function Modules() {
+  const { t } = useTranslation('landing')
+
   return (
     <section id="modules" className="relative py-20 lg:py-28 border-b border-border bg-canvas">
       <div className="max-w-[1200px] mx-auto px-5 lg:px-8">
         {/* En-tête de section */}
         <div className="max-w-2xl mb-12">
-          <div className="eyebrow mb-3">Modules</div>
+          <div className="eyebrow mb-3">{t('modules.eyebrow')}</div>
           <h2 className="text-[28px] lg:text-[36px] font-semibold leading-tight tracking-[-0.02em] text-fg">
-            Chaque étape du parcours analytique, pensée comme un module indépendant.
+            {t('modules.heading')}
           </h2>
           <p className="mt-3 text-[15px] text-muted leading-relaxed">
-            Six disciplines, une seule plateforme cohérente, du fichier brut au modèle interprété.
+            {t('modules.subheading')}
           </p>
         </div>
 
         {/* Grille de modules */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {MODULES.map((m) => (
-            <ModuleCard key={m.num} module={m} />
+          {MODULE_CODES.map((m) => (
+            <ModuleCard key={m.code} module={m} />
           ))}
         </div>
       </div>
@@ -61,7 +42,10 @@ export default function Modules() {
 }
 
 function ModuleCard({ module: m }) {
+  const { t } = useTranslation('landing')
   const Icon = m.icon
+  const features = t(`modules.${m.code}.features`, { returnObjects: true })
+
   return (
     <Link
       to={m.href}
@@ -76,15 +60,15 @@ function ModuleCard({ module: m }) {
       </div>
 
       {/* Titre + sous-titre */}
-      <h3 className="text-[18px] font-semibold tracking-tight text-fg">{m.title}</h3>
-      <div className="eyebrow mt-1">{m.subtitle}</div>
+      <h3 className="text-[18px] font-semibold tracking-tight text-fg">{t(`modules.${m.code}.title`)}</h3>
+      <div className="eyebrow mt-1">{t(`modules.${m.code}.subtitle`)}</div>
 
       {/* Description */}
-      <p className="mt-3 text-[13.5px] leading-relaxed text-muted">{m.description}</p>
+      <p className="mt-3 text-[13.5px] leading-relaxed text-muted">{t(`modules.${m.code}.description`)}</p>
 
       {/* Fonctionnalités */}
       <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-1.5">
-        {m.features.map((f) => (
+        {features.map((f) => (
           <li key={f} className="flex items-center gap-2 text-[12.5px] text-fg">
             <span className="w-1 h-1 rounded-full shrink-0 bg-accent" />
             <span className="truncate">{f}</span>
@@ -94,7 +78,7 @@ function ModuleCard({ module: m }) {
 
       {/* Pied de carte */}
       <div className="mt-6 pt-4 border-t border-border flex items-center gap-1.5 text-[13px] font-medium text-muted group-hover:text-fg transition-colors duration-token">
-        Ouvrir le module
+        {t('modules.openModule')}
         <ArrowUpRight size={15} strokeWidth={2} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
       </div>
     </Link>

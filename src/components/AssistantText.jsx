@@ -1,11 +1,15 @@
 /* =============================================================================
    AssistantText — rendu du texte produit par l'assistant
    -----------------------------------------------------------------------------
-   Le message système du backend impose trois intertitres en gras Markdown
-   (« **Faits observés** », « **Interprétation** », « **Pistes** »). Les trois
-   cartes d'interprétation affichaient ce texte en `whitespace-pre-wrap` : les
-   astérisques apparaissaient telles quelles à l'écran, ce qui donnait au seul
-   endroit « intelligent » de l'application l'air d'un brouillon.
+   Le message système du backend impose trois intertitres en gras Markdown,
+   dans la langue de l'utilisateur (« **Faits observés** / **Interprétation** /
+   **Pistes** » en français, « **Observed facts** / **Interpretation** /
+   **Suggestions** » en anglais). Ce composant ne connaît AUCUN de ces libellés :
+   il rend n'importe quelle ligne entièrement en gras comme un intertitre, donc
+   rien à synchroniser ici quand la langue change. Les trois cartes affichaient
+   avant ce texte en `whitespace-pre-wrap` : les astérisques apparaissaient
+   telles quelles à l'écran, ce qui donnait au seul endroit « intelligent » de
+   l'application l'air d'un brouillon.
 
    On ne tire pas une dépendance Markdown pour autant : le format produit est
    connu et minuscule. Deux règles suffisent, et elles sont sûres parce qu'on

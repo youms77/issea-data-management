@@ -1,0 +1,383 @@
+{
+  "page": {
+    "moduleEyebrow": "Module 03 · Analyse bivariée",
+    "taglineEyebrow": "Deux variables, une relation",
+    "heroTitlePrefix": "Décrire ne suffit pas : il faut",
+    "heroTitleAccent": "relier",
+    "heroTitleSuffix": ".",
+    "heroSubtitle": "Quatre familles d'outils, indépendantes : l'analyse d'un couple, la matrice de corrélation globale, le nuage de mots pondéré et l'export. Naviguez librement.",
+    "analysisError": "Erreur lors de l'analyse",
+    "groups": {
+      "analysis": "Analyse & visualisation",
+      "matrix": "Matrice de corrélation",
+      "wordcloud": "Nuage de mots",
+      "export": "Export"
+    },
+    "analysisSection": {
+      "eyebrow": "Analyse d'un couple",
+      "title": "Choisissez le couple à analyser.",
+      "subtitle": "Une variable explicative (X), une variable à expliquer (Y). Le type d'analyse découle directement des types détectés."
+    },
+    "matrixSection": {
+      "eyebrow": "Vue d'ensemble",
+      "title": "Matrice de corrélation.",
+      "subtitle": "Les co-variations entre toutes les variables quantitatives d'un coup, pour repérer les couples à inspecter de plus près. Affinez ensuite avec vos propres variables et méthode."
+    },
+    "wordcloudSection": {
+      "eyebrow": "Variables textuelles × quantitative",
+      "title": "Nuage de mots pondéré.",
+      "subtitle": "Reliez une variable textuelle à une variable quantitative : chaque mot est d'autant plus gros que la quantitative y est élevée."
+    },
+    "exportSection": {
+      "eyebrow": "Emporter les résultats",
+      "title": "Export.",
+      "subtitle": "Téléchargez l'analyse du couple courant, ou enchaînez sur la modélisation."
+    },
+    "exportEmpty": {
+      "title": "Aucune analyse à exporter",
+      "description": "Lancez d'abord une analyse dans le groupe « Analyse & visualisation », puis revenez ici."
+    },
+    "emptyAnalysis": {
+      "titleLoaded": "Choisissez un couple puis lancez l'analyse.",
+      "titleNotLoaded": "Aucun dataset en session.",
+      "descriptionLoaded": "Le graphique, les tests puis l'interprétation apparaîtront ici dès qu'un couple aura été soumis.",
+      "descriptionNotLoaded": "Passez par le module Traitement pour charger un fichier, puis revenez ici."
+    }
+  },
+  "sidebar": {
+    "summary": "Sommaire",
+    "activeSession": "Session active",
+    "rows": "lignes",
+    "cols": "col.",
+    "noSession": "Aucune session",
+    "noSessionBody": "Chargez d'abord un dataset dans le module Traitement.",
+    "sections": {
+      "pair": { "label": "Couple", "tip": "Choix · Type" },
+      "analysis": { "label": "Analyse", "tip": "Tests · Effet" },
+      "matrix": { "label": "Matrice", "tip": "Corrélations" },
+      "export": { "label": "Export", "tip": "XLSX" }
+    }
+  },
+  "typeLabel": {
+    "quant_quant": "Quantitative × Quantitative",
+    "quant_qual": "Quantitative × Qualitative",
+    "qual_qual": "Qualitative × Qualitative"
+  },
+  "pairPicker": {
+    "noDataset": "Aucun dataset en session. Passez par le module Traitement pour en charger un.",
+    "loading": "Chargement…",
+    "loadError": "Erreur de chargement des variables",
+    "panelTitle": "Couple à analyser",
+    "panelAside": "{{count}} variables · {{quant}} quant · {{qual}} qual",
+    "varX": { "label": "Variable X", "hint": "Indépendante / explicative" },
+    "varY": { "label": "Variable Y", "hint": "Dépendante / à expliquer" },
+    "swapTitle": "Inverser X et Y",
+    "sameVarWarning": "Sélectionnez deux variables différentes.",
+    "detectedTypeLabel": "Type d'analyse détecté",
+    "typeHelp": {
+      "quant_quant": "On mesure la co-variation : Pearson, Spearman, Kendall, et une régression linéaire.",
+      "quant_qual": "On compare les distributions de X selon les modalités de Y : ANOVA, Kruskal-Wallis, η².",
+      "qual_qual": "On teste l'indépendance des modalités : χ², Cramér's V, Fisher si 2×2."
+    },
+    "selectionLabel": "Sélection",
+    "selectionPrompt": "Choisissez une variable X et une variable Y.",
+    "selectPlaceholder": "Sélectionner…",
+    "pillQuant": "Quant.",
+    "pillQual": "Qual.",
+    "optionQuant": "quant.",
+    "optionQual": "qual.",
+    "uniqueCount": "{{count}} uniques",
+    "missingPct": "{{pct}}% ∅",
+    "analyzeButton": "Analyser"
+  },
+  "analysisCard": {
+    "nOfTotalDropped": "n = {{kept}} sur {{total}} ({{dropped}} paires écartées faute de valeur)",
+    "nOnly": "n = {{kept}}",
+    "chartTypeAriaLabel": "Type de graphique",
+    "chartChangeError": "Erreur lors du changement de graphique",
+    "statisticsPanelTitle": "Tests statistiques",
+    "readingPanelTitle": "Lecture",
+    "pistesLabel": "Pistes",
+    "blocks": {
+      "correlations": "Corrélations",
+      "regression": "Régression",
+      "normality": "Normalité",
+      "meansComparison": "Comparaison de moyennes",
+      "varianceEquality": "Égalité des variances",
+      "description": "Description",
+      "independence": "Indépendance",
+      "association": "Association",
+      "table": "Table",
+      "effectSizes": "Tailles d’effet"
+    },
+    "rows": {
+      "pearsonR": "Pearson r",
+      "spearmanRho": "Spearman ρ",
+      "kendallTau": "Kendall τ",
+      "slope": "Pente",
+      "intercept": "Intercept",
+      "rSquared": "R²",
+      "slopePValue": "p-value (pente)",
+      "shapiro": "Shapiro {{var}}",
+      "jarqueBera": "Jarque-Bera {{var}}",
+      "anovaF": "ANOVA F",
+      "welchT": "Welch t (2 grp.)",
+      "kruskalH": "Kruskal-Wallis H",
+      "levene": "Levene",
+      "bartlett": "Bartlett",
+      "quantVariable": "Variable quantitative",
+      "qualVariable": "Variable qualitative",
+      "nGroups": "Nombre de groupes",
+      "chi2": "χ²",
+      "degreesFreedom": "Degrés de liberté",
+      "chi2Critical": "χ² critique (α=5%)",
+      "fisherExact": "Fisher exact (2×2)",
+      "oddsRatio": "Odds ratio",
+      "cramersV": "Cramér's V",
+      "contingencyCoeff": "Coef. de contingence",
+      "lambdaGoodmanKruskal": "λ Goodman-Kruskal (Y|X)",
+      "rows": "Lignes ({{var}})",
+      "cols": "Colonnes ({{var}})",
+      "totalObservations": "Total observations",
+      "lowFreqCells": "Cellules <5 effectifs"
+    },
+    "humanKeys": {
+      "correlationInterpretation": "Force de la corrélation",
+      "varianceExplained": "Variance expliquée",
+      "rSquaredInterpretation": "Taille d'effet R²",
+      "etaSquaredInterpretation": "Taille d'effet η²",
+      "cramersVInterpretation": "Force de l'association"
+    },
+    "pValueLess": "p < {{threshold}}",
+    "pValueEq": "p = {{value}}"
+  },
+  "interpretation": {
+    "title": "Interprétation de l'assistant",
+    "generatedAutomatically": "Générée automatiquement",
+    "copy": "Copier",
+    "copied": "Copié",
+    "idleBody": "Obtenez une lecture en français de la relation entre ces deux variables : significativité, taille d'effet et pistes. Les chiffres restent votre référence : l'assistant les accompagne, il ne les remplace pas.",
+    "generate": "Générer l'interprétation",
+    "unavailableBody": "Interprétation indisponible pour le moment. Le service d'IA n'est pas configuré ou n'a renvoyé aucun texte.",
+    "retry": "Réessayer",
+    "errorBody": "L'interprétation n'a pas pu être générée. Vérifiez votre connexion, puis réessayez."
+  },
+  "correlationMatrix": {
+    "noDataset": "Chargez d'abord un dataset dans le module Traitement.",
+    "loading": "Chargement…",
+    "loadError": "Erreur de chargement des variables",
+    "computeError": "Erreur lors du calcul",
+    "notEnoughVariables_none": "Au moins deux variables quantitatives sont nécessaires pour calculer une matrice de corrélation. Aucune disponible dans ce dataset.",
+    "notEnoughVariables_one": "Au moins deux variables quantitatives sont nécessaires pour calculer une matrice de corrélation. Une seule disponible dans ce dataset.",
+    "matrixTitle": "Matrice de corrélation globale",
+    "matrixSubtitle": "{{method}} · {{count}} variables",
+    "matrixSubtitleComputing": "Calcul en cours",
+    "matrixHelp": "Chaque case donne le coefficient de corrélation entre deux variables. Le bleu marque une variation de même sens, le rouge une variation opposée, et plus la couleur est pâle, plus le lien est faible. Seul le triangle inférieur est affiché, la matrice étant symétrique. Deux avertissements de lecture : une corrélation proche de zéro n'exclut pas un lien non linéaire, que ce coefficient ne sait pas voir, et une corrélation forte ne dit rien du sens de causalité. Repères d'usage : au-delà de 0,7 en valeur absolue le lien est fort, au-delà de 0,5 modéré, au-delà de 0,3 faible.",
+    "placeholderText": "La matrice de corrélation apparaîtra ici.",
+    "rankedPairsTitle": "Paires marquantes",
+    "rankedPairsEmpty": "Aucune paire au-dessus de |r| ≥ 0.7 ni en-dessous de |r| ≤ 0.3.",
+    "table": {
+      "variableA": "Variable A",
+      "variableB": "Variable B",
+      "r": "r",
+      "strength": "Force",
+      "direction": "Sens"
+    },
+    "directionPositive": "positive",
+    "directionNegative": "négative",
+    "refineTitle": "Affiner : choisir les variables et la méthode",
+    "aside": "{{selected}}/{{total}} variables",
+    "methodLabel": "Méthode",
+    "methodOptions": {
+      "pearson": "Pearson (linéaire)",
+      "spearman": "Spearman (rangs)",
+      "kendall": "Kendall (concordances)"
+    },
+    "methodHint": {
+      "pearson": "Linéaire : sensible aux outliers, suppose une relation linéaire.",
+      "spearman": "Rangs : robuste, capte toute relation monotone (linéaire ou non).",
+      "kendall": "Rangs : concordances et discordances. Plus stable sur petits échantillons."
+    },
+    "variablesLabel": "Variables quantitatives",
+    "selectAll": "Tout sélectionner ({{count}})",
+    "clear": "Effacer",
+    "computeButton": "Calculer la matrice"
+  },
+  "wordCloud": {
+    "noDataset": "Chargez d'abord un dataset dans le module Traitement.",
+    "loading": "Chargement…",
+    "loadError": "Erreur de chargement des variables",
+    "noQuant": "Le nuage de mots pondère chaque mot par une variable quantitative. Aucune variable quantitative n'est disponible dans ce dataset.",
+    "infoTitle": "À quoi sert le nuage de mots ?",
+    "infoBody": "Chaque mot est d'autant plus gros que la variable quantitative choisie y est élevée (moyenne ou médiane). C'est une façon rapide de repérer les groupes ou les termes associés aux valeurs les plus fortes.",
+    "methodA": {
+      "title": "Méthode A · Modalités d'une variable catégorielle",
+      "hint": "Pour les variables à beaucoup de catégories (plus de {{threshold}} modalités) : ville, profession, produit… Chaque modalité devient un mot, dimensionné par la variable quantitative de ce groupe.",
+      "emptyHint": "Aucune variable catégorielle avec plus de {{threshold}} modalités dans ce dataset."
+    },
+    "methodB": {
+      "title": "Méthode B · Mots d'une variable textuelle",
+      "hint": "Pour le texte libre : commentaires, opinions, descriptions… Le texte est découpé en mots, et chaque mot est dimensionné par la variable quantitative des lignes où il apparaît.",
+      "emptyHint": "Aucune variable textuelle disponible dans ce dataset."
+    },
+    "categoricalVarLabel": "Variable catégorielle",
+    "textualVarLabel": "Variable textuelle",
+    "quantVarLabel": "Variable quantitative (pondération)",
+    "estimatorLabel": "Estimateur",
+    "estimatorMean": "Moyenne",
+    "estimatorMedian": "Médiane",
+    "generateButton": "Générer le nuage",
+    "wordsCount": "{{count}} mots",
+    "modalitiesCount": "({{count}} modalités)",
+    "generatingText": "Génération du nuage…",
+    "noWordsError": "Aucun mot à afficher pour cette combinaison.",
+    "generationError": "Erreur lors de la génération du nuage",
+    "imageAlt": "Nuage de mots : {{textVar}} pondéré par {{quantVar}}",
+    "rangeLabel": "taille ∝ {{min}} → {{max}}",
+    "placeholderText": "Choisissez vos variables puis lancez la génération."
+  },
+  "exportSection": {
+    "reportTitle": "Rapport Excel",
+    "reportBody": "Quatre feuilles : une <accent>synthèse</accent> du couple ({{x}} × {{y}}), les <accent>tests</accent> calculés, les <accent>tailles d'effet</accent>, et l'<accent>interprétation</accent> avec les recommandations. Une cinquième feuille (table de contingence, statistiques par groupe ou résidus de régression) est ajoutée selon le type d'analyse.",
+    "downloadButton": "Télécharger",
+    "exportError": "Erreur lors de l'export",
+    "nextStepLabel": "Prochaine étape",
+    "nextStepTitle": "Élargissez à plus de deux variables.",
+    "nextStepLink": "Analyse multivariée"
+  },
+  "charts": {
+    "groupCounts": "Effectifs : {{counts}}.",
+    "types": {
+      "scatter": "Nuage de points",
+      "residuals": "Résidus de la régression",
+      "density2d": "Densité conjointe",
+      "boxplot": "Boîtes à moustaches par groupe",
+      "violin": "Densité par groupe",
+      "meanBar": "Moyennes et intervalles de confiance",
+      "strip": "Observations par groupe",
+      "heatmap": "Tableau croisé",
+      "groupedBar": "Effectifs par croisement",
+      "stackedBar": "Composition par modalité",
+      "mosaic": "Mosaïque"
+    },
+    "meta": {
+      "scatter": {
+        "help": "Chaque point est une observation. La droite bleue est l’ajustement linéaire des moindres carrés, estimé sur toutes les observations même lorsque le nuage n’en affiche qu’un échantillon. Regardez d’abord la FORME : un nuage étiré indique un lien, un nuage rond une absence de lien, un nuage courbé un lien réel mais non linéaire, que le coefficient de corrélation sous-estimera. Un ou deux points très éloignés peuvent à eux seuls faire pivoter la droite.",
+        "footnoteNoRegression": "n = {{n}}",
+        "footnote": "R² = {{r2}} · pente = {{slope}} · ordonnée à l’origine = {{intercept}} · n = {{n}}{{sampled}}. Ajustement estimé sur les {{n}} observations.",
+        "sampledSuffix": " · {{displayed}} points tracés sur {{total}}"
+      },
+      "residuals": {
+        "help": "On porte l’erreur de prédiction (résidu) contre la valeur prédite. Le graphique doit ressembler à un nuage sans forme, centré sur la ligne bleue. Un entonnoir qui s’ouvre vers la droite signale une variance non constante : les intervalles de confiance de la régression deviennent alors trop optimistes. Une courbure signale qu’un terme manque au modèle. La bande claire couvre plus ou moins deux écarts-types des résidus.",
+        "footnote": "Moyenne des résidus = {{mean}} · écart-type = {{std}} · n = {{n}}. La bande couvre ± 2 écarts-types : un nuage qui s’élargit vers la droite signale une variance non constante."
+      },
+      "density2d": {
+        "help": "Là où le nuage de points sature, la densité prend le relais : elle montre où les observations se concentrent réellement. Utile quand plusieurs milliers de points se superposent au même endroit et donnent une tache uniforme. Deux zones denses séparées peuvent révéler deux sous-populations mélangées, que la corrélation globale masquerait.",
+        "footnoteKde": "Densité estimée par noyau gaussien",
+        "footnoteHistogram": "Histogramme bidimensionnel (l’estimation par noyau n’a pas convergé)",
+        "footnote": "{{method}} · n = {{n}}. Plus la zone est intense, plus les observations y sont concentrées."
+      },
+      "boxplot": {
+        "help": "Chaque boîte résume un groupe par cinq nombres : la ligne centrale est la médiane, la boîte va du premier au troisième quartile (elle contient donc la moitié centrale des observations), les moustaches s’étendent jusqu’à 1,5 fois l’écart interquartile. Les points isolés sont les valeurs qui dépassent ces moustaches. Comparez d’abord les positions des médianes, puis les hauteurs des boîtes : des dispersions très inégales fragilisent l’analyse de variance.",
+        "footnoteExtra": "La boîte couvre les 50 % centraux ; les moustaches vont jusqu’à 1,5 écart interquartile."
+      },
+      "violin": {
+        "help": "Le violon affiche la forme complète de la distribution de chaque groupe, là où la boîte n’en donne que cinq nombres. C’est le seul graphique qui révèle une distribution à deux bosses, qu’une boîte à moustaches présenterait comme parfaitement ordinaire. La barre sombre au centre reprend l’écart interquartile, le trait clair la médiane.",
+        "footnoteExtra": "Densité estimée par noyau gaussien, calculée par le serveur."
+      },
+      "meanBar": {
+        "help": "La barre donne la moyenne du groupe, la moustache son intervalle de confiance à 95 % : l’intervalle dans lequel la vraie moyenne se trouve, avec ce niveau de confiance. Un intervalle large vient d’un petit effectif ou d’une forte dispersion. Deux intervalles nettement disjoints indiquent un écart solide, mais le verdict formel reste celui du test affiché sous le graphique.",
+        "footnote": "Barres : moyenne du groupe. Moustaches : intervalle de confiance à 95 % (loi de Student). Ligne pointillée : moyenne générale. Deux intervalles qui ne se recouvrent pas signalent un écart net, mais le test formel reste celui du tableau ci-dessous."
+      },
+      "strip": {
+        "help": "Toutes les observations, dispersées horizontalement pour éviter qu’elles se recouvrent. C’est la vue la plus honnête sur de petits effectifs, là où une boîte à moustaches donnerait une fausse impression de robustesse : avec cinq observations, une médiane et des quartiles ne veulent pas dire grand-chose, et il vaut mieux voir les cinq points.",
+        "footnote": "Chaque point est une observation, dispersée horizontalement pour éviter les superpositions. Au plus 200 points par groupe sont tracés."
+      },
+      "heatmap": {
+        "help": "Les trois vues répondent à trois questions. Les EFFECTIFS donnent le tableau brut. Le POURCENTAGE DU TOTAL situe chaque case dans l’ensemble. Les RÉSIDUS STANDARDISÉS sont les plus informatifs : ils mesurent l’écart de chaque case à ce qu’on observerait si les deux variables étaient indépendantes. Au-delà de 2 en valeur absolue, l’écart mérite d’être commenté ; c’est là que se lit le détail de ce que le test du khi-deux résume en un seul chiffre.",
+        "footnote": "{{nRows}} modalités de {{xLabel}} × {{nCols}} de {{yLabel}} · {{total}} observations.",
+        "residualsHelp": "Un résidu supérieur à 2 en valeur absolue signale une case qui s’écarte nettement de ce qu’on attendrait si les deux variables étaient indépendantes. Le bleu marque un effectif plus élevé qu’attendu, le rouge un effectif plus faible."
+      },
+      "groupedBar": {
+        "help": "Les barres sont juxtaposées et graduées en effectif brut : deux barres de même longueur représentent le même nombre d’observations. C’est la lecture la plus directe d’un tableau croisé, et celle que les trois autres vues ne donnent pas. Les barres empilées ramènent chaque modalité à 100 % et font disparaître les effectifs ; la mosaïque les restitue par la largeur des colonnes, mais au prix d’une comparaison moins immédiate. Regardez ici si un groupe est trop peu nombreux pour que sa composition mérite un commentaire : un groupe de dix observations produit des pourcentages qui bougent de dix points dès qu’une observation change de case.",
+        "footnote": "Effectifs bruts, non ramenés à 100 %. Deux barres de même longueur représentent le même nombre d'observations, quelle que soit la taille de leur groupe.{{alerte}} {{total}} observations.",
+        "alerte": " La plus petite modalité de {{xLabel}} ne compte que {{count}} observations : ses barres sont à lire avec prudence."
+      },
+      "stackedBar": {
+        "help": "Chaque barre est ramenée à 100 %, ce qui permet de comparer des compositions même quand les effectifs sont très différents. Attention à la contrepartie : une barre construite sur 12 observations occupe la même longueur qu’une barre construite sur 12 000. L’effectif réel apparaît au survol, et la mosaïque donne la vue qui tient compte des tailles.",
+        "footnote": "Chaque barre ramène une modalité de {{xLabel}} à 100 %, pour comparer des compositions même quand les effectifs diffèrent fortement. Cliquez une entrée de légende pour la retirer. {{total}} observations."
+      },
+      "mosaic": {
+        "help": "La mosaïque corrige exactement ce que les barres empilées masquent : ici la largeur d’une colonne est proportionnelle à l’effectif de la modalité. Une colonne fine repose sur peu d’observations et sa composition est donc fragile. La surface de chaque case est proportionnelle à l’effectif du croisement, ce qui rend visible d’un seul coup d’œil ce qui pèse vraiment dans le tableau.",
+        "footnote": "La largeur d’une colonne est proportionnelle à l’effectif de la modalité de {{xLabel}} ; sa découpe verticale donne la répartition de {{yLabel}} à l’intérieur. {{total}} observations."
+      },
+      "default": { "title": "Graphique" }
+    },
+    "correlationMatrix": {
+      "footnote": "Seul le triangle inférieur est affiché : la matrice est symétrique. Bleu, les variables varient dans le même sens ; rouge, en sens opposé ; plus la couleur est pâle, plus le lien est faible. {{methodSuffix}}",
+      "footnoteMethodSuffix": "Méthode : {{method}}.",
+      "ariaLabel": "Matrice de corrélation de {{count}} variables{{methodSuffix}}",
+      "ariaLabelMethodSuffix": ", méthode {{method}}",
+      "colorbarTitle": "r"
+    },
+    "traceNames": {
+      "observations": "Observations",
+      "linearFit": "Ajustement linéaire",
+      "residuals": "Résidus",
+      "twoStdBand": "± 2 écarts-types",
+      "outliers": "Valeurs aberrantes",
+      "mean": "Moyenne"
+    },
+    "hover": {
+      "xLabel": "{{label}} : %{x}",
+      "yLabel": "{{label}} : %{y}",
+      "residualValue": "Résidu : %{y}",
+      "fitFormula": "Ajustement : y = {{slope}} x {{sign}} {{intercept}}",
+      "densityXY": "{{xLabel}} : %{x:.3g}<br>{{yLabel}} : %{y:.3g}<br>densité : %{z:.3g}",
+      "violinTooltip": "{{label}}<br>médiane {{median}}<br>Q1 {{q1}} · Q3 {{q3}}<br>n = {{n}}",
+      "meanLabel": "moyenne",
+      "ci95Label": "IC 95 % :",
+      "rangeTo": "à",
+      "stripPoint": "{{label}}<br>{{quantLabel}} : %{y:.4g}",
+      "heatmapCounts": "{{xLabel}} : %{y}<br>{{yLabel}} : %{x}<br>effectif : %{z:.0f}",
+      "heatmapPct": "{{xLabel}} : %{y}<br>{{yLabel}} : %{x}<br>part : %{z:.2f} %",
+      "heatmapResiduals": "{{xLabel}} : %{y}<br>{{yLabel}} : %{x}<br>résidu : %{z:.3f}",
+      "stackedBar": "{{xLabel}} : %{y}<br>{{yLabel}} : {{col}}<br>part : %{x:.1f} %<br>effectif : %{customdata[0]:.0f} sur %{customdata[1]:.0f}",
+      "groupedBar": "{{xLabel}} : %{y}<br>{{yLabel}} : {{col}}<br>effectif : %{x:.0f} sur %{customdata[0]:.0f}<br>part : %{customdata[1]:.1f} %",
+      "mosaic": "{{xLabel}} : %{customdata[0]}<br>{{yLabel}} : {{col}}<br>part : %{y:.1f} %<br>effectif : %{customdata[1]:.0f} sur %{customdata[2]:.0f}",
+      "correlation": "%{y} × %{x}<br>coefficient : %{z:.4f}"
+    },
+    "axis": {
+      "predicted": "Prédit ({{y}})",
+      "residual": "Résidu",
+      "density": "Densité",
+      "effective": "Effectif",
+      "compositionAccordingTo": "Composition selon {{y}}",
+      "widthProportionalTo": "{{x}} · largeur proportionnelle à l’effectif",
+      "partOf": "Part de {{y}}"
+    },
+    "colorbar": {
+      "counts": "Effectif",
+      "pct": "% du total",
+      "residual": "Résidu"
+    },
+    "views": {
+      "counts": "Effectifs",
+      "pct": "% du total",
+      "residuals": "Résidus standardisés"
+    },
+    "ariaLabels": {
+      "scatter": "Nuage de points de {{y}} en fonction de {{x}}, {{n}} observations",
+      "residuals": "Résidus en fonction des valeurs prédites",
+      "density2d": "Densité conjointe de {{x}} et {{y}}",
+      "boxplot": "Distribution de {{quant}} selon {{qual}}",
+      "violin": "Densité de {{quant}} selon {{qual}}",
+      "meanBar": "Moyenne de {{quant}} par {{qual}}, avec intervalles de confiance",
+      "strip": "Observations de {{quant}} par {{qual}}",
+      "heatmap": "Tableau croisé de {{x}} et {{y}}",
+      "stackedBar": "Composition de {{y}} dans chaque modalité de {{x}}",
+      "groupedBar": "Effectifs de {{y}} par modalité de {{x}}",
+      "mosaic": "Mosaïque croisant {{x}} et {{y}}"
+    }
+  }
+}

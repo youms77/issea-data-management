@@ -6,6 +6,23 @@
 const API_BASE =
   (import.meta.env && import.meta.env.VITE_API_URL) || ''
 
+// Point d'injection unique du canal de langue : la langue active est posée
+// par LanguageContext.jsx via setApiLang(), et ce module « fetch » local
+// (qui masque le fetch global dans toute la portée de ce fichier) ajoute
+// l'en-tête Accept-Language à CHAQUE appel réseau ci-dessous, sans toucher
+// aux ~60 sites d'appel individuels.
+let apiLang = 'fr'
+export function setApiLang(lang) {
+  apiLang = lang === 'en' ? 'en' : 'fr'
+}
+
+const nativeFetch = window.fetch.bind(window)
+function fetch(input, init = {}) {
+  const headers = new Headers(init.headers || {})
+  headers.set('Accept-Language', apiLang)
+  return nativeFetch(input, { ...init, headers })
+}
+
 async function handle(res) {
   if (!res.ok) {
     let msg = `HTTP ${res.status}`
@@ -48,6 +65,19 @@ export const api = {
     if (sessionId) fd.append('session_id', sessionId)
     return fetch(`${API_BASE}/api/data/upload`, { method: 'POST', body: fd }).then(handle)
   },
+
+  // Jeux de démonstration embarqués. `loadDemo` renvoie exactement la même
+  // forme que `upload`, à `demo`/`dataset_id` près : le contexte de données
+  // l'ingère sans traitement particulier.
+  demoList: () =>
+    fetch(`${API_BASE}/api/data/demo-list`).then(handle),
+
+  loadDemo: (datasetId, sid = null) =>
+    fetch(`${API_BASE}/api/data/demo`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dataset_id: datasetId, session_id: sid }),
+    }).then(handle),
 
   summary: (sid) =>
     fetch(`${API_BASE}/api/data/summary/${sid}`).then(handle),

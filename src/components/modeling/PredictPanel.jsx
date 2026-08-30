@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Sparkles, Upload, Table2, Download, FileSpreadsheet } from 'lucide-react'
 import { Alert, Button, Empty, Input, Label, Panel, PanelBody, PanelHeader, Select, Tabs, cn } from '../ui.jsx'
 import { useData } from '../../context/DataContext.jsx'
 import api from '../../lib/api.js'
 
-const MODES = [
-  { value: 'manual', label: 'Saisie manuelle', icon: Table2 },
-  { value: 'file', label: 'Fichier', icon: FileSpreadsheet },
+const MODE_CODES = [
+  { value: 'manual', icon: Table2 },
+  { value: 'file', icon: FileSpreadsheet },
 ]
 
 /**
@@ -19,6 +20,8 @@ const MODES = [
  *  - varTypes  : { nomVariable: 'quantitative' | 'qualitative' }
  */
 export default function PredictPanel({ run, features = [], varTypes = {} }) {
+  const { t } = useTranslation('modeling')
+  const MODES = MODE_CODES.map((m) => ({ ...m, label: t(m.value === 'manual' ? 'predict.modeManual' : 'predict.modeFile') }))
   const { sessionId } = useData()
   const [mode, setMode] = useState('manual')
   const [form, setForm] = useState({})
@@ -31,8 +34,8 @@ export default function PredictPanel({ run, features = [], varTypes = {} }) {
     return (
       <Empty
         icon={Sparkles}
-        title="Entraînez d'abord un modèle"
-        description="La prédiction utilise un modèle entraîné pour estimer la cible sur de nouvelles observations."
+        title={t('predict.emptyTitle')}
+        description={t('predict.emptyDesc')}
       />
     )
   }
@@ -51,20 +54,20 @@ export default function PredictPanel({ run, features = [], varTypes = {} }) {
       const res = await api.modeling.predict(sessionId, run.run_id, [row])
       setResult(res)
     } catch (e) {
-      setError(e.message || 'La prédiction a échoué')
+      setError(e.message || t('predict.failed'))
     } finally {
       setLoading(false)
     }
   }
 
   const predictFile = async () => {
-    if (!file) { setError('Choisissez un fichier .csv ou .xlsx'); return }
+    if (!file) { setError(t('predict.pickFile')); return }
     setLoading(true); setError(null); setResult(null)
     try {
       const res = await api.modeling.predictFile(sessionId, run.run_id, file)
       setResult(res)
     } catch (e) {
-      setError(e.message || 'La prédiction sur fichier a échoué')
+      setError(e.message || t('predict.fileFailed'))
     } finally {
       setLoading(false)
     }
@@ -84,7 +87,7 @@ export default function PredictPanel({ run, features = [], varTypes = {} }) {
         await api.modeling.downloadPredictionsCsv(sessionId, run.run_id, result.rows.map(dropPrediction), 'predictions')
       }
     } catch (e) {
-      setError(e.message || 'Le téléchargement a échoué')
+      setError(e.message || t('predict.downloadFailed'))
     }
   }
 
@@ -94,7 +97,7 @@ export default function PredictPanel({ run, features = [], varTypes = {} }) {
 
       <Panel>
         <PanelHeader aside={<span className="font-mono">{run.label}</span>}>
-          Prédire sur de nouvelles données
+          {t('predict.panelTitle')}
         </PanelHeader>
         <PanelBody className="space-y-5">
           <Tabs items={MODES} value={mode} onChange={(v) => { setMode(v); setResult(null); setError(null) }} />
@@ -110,19 +113,19 @@ export default function PredictPanel({ run, features = [], varTypes = {} }) {
                       type={varTypes[f] === 'quantitative' ? 'number' : 'text'}
                       value={form[f] ?? ''}
                       onChange={(e) => setField(f, e.target.value)}
-                      placeholder={varTypes[f] === 'quantitative' ? '0' : 'valeur'}
+                      placeholder={varTypes[f] === 'quantitative' ? '0' : t('predict.placeholderValue')}
                       className={varTypes[f] === 'quantitative' ? 'font-mono tabular-nums' : ''}
                     />
                   </div>
                 ))}
               </div>
-              <Button icon={Sparkles} loading={loading} onClick={predictManual}>Prédire</Button>
+              <Button icon={Sparkles} loading={loading} onClick={predictManual}>{t('predict.predict')}</Button>
             </>
           ) : (
             <>
               <div>
-                <Label hint="Le fichier doit contenir les mêmes colonnes que les variables explicatives.">
-                  Fichier de données (.csv ou .xlsx)
+                <Label hint={t('predict.fileHint')}>
+                  {t('predict.fileLabel')}
                 </Label>
                 <label className={cn(
                   'flex items-center gap-3 px-4 py-3 rounded-token-md border border-dashed border-border',
@@ -130,7 +133,7 @@ export default function PredictPanel({ run, features = [], varTypes = {} }) {
                 )}>
                   <Upload size={16} className="text-muted shrink-0" />
                   <span className="text-[13px] text-muted truncate">
-                    {file ? file.name : 'Cliquez pour choisir un fichier…'}
+                    {file ? file.name : t('predict.chooseFile')}
                   </span>
                   <input
                     type="file"
@@ -140,7 +143,7 @@ export default function PredictPanel({ run, features = [], varTypes = {} }) {
                   />
                 </label>
               </div>
-              <Button icon={Sparkles} loading={loading} onClick={predictFile}>Prédire sur le fichier</Button>
+              <Button icon={Sparkles} loading={loading} onClick={predictFile}>{t('predict.predictFile')}</Button>
             </>
           )}
         </PanelBody>
@@ -151,11 +154,11 @@ export default function PredictPanel({ run, features = [], varTypes = {} }) {
           <PanelHeader
             aside={
               <Button size="sm" variant="secondary" icon={Download} onClick={downloadCsv}>
-                Télécharger (CSV)
+                {t('predict.downloadCsv')}
               </Button>
             }
           >
-            Prédictions : {result.rows.length} ligne(s)
+            {t('predict.resultsTitle', { count: result.rows.length })}
           </PanelHeader>
           <PanelBody className="p-0">
             <PredictionTable columns={result.columns} rows={result.rows} />
@@ -167,6 +170,7 @@ export default function PredictPanel({ run, features = [], varTypes = {} }) {
 }
 
 function PredictionTable({ columns = [], rows = [] }) {
+  const { t } = useTranslation('modeling')
   const cols = useMemo(() => {
     const ordered = columns.filter((c) => c !== 'prediction')
     return [...ordered, 'prediction']
@@ -181,7 +185,7 @@ function PredictionTable({ columns = [], rows = [] }) {
             {cols.map((c) => (
               <th key={c} className={cn('py-2 px-3 font-medium whitespace-nowrap',
                 c === 'prediction' && 'text-accent')}>
-                {c === 'prediction' ? 'Prédiction' : c}
+                {c === 'prediction' ? t('predict.colPrediction') : c}
               </th>
             ))}
           </tr>
@@ -202,7 +206,7 @@ function PredictionTable({ columns = [], rows = [] }) {
       </table>
       {rows.length > shown.length && (
         <p className="text-[12px] text-subtle px-3 py-2">
-          {shown.length} premières lignes affichées sur {rows.length}. Téléchargez le CSV pour tout récupérer.
+          {t('predict.truncated', { shown: shown.length, total: rows.length })}
         </p>
       )}
     </div>

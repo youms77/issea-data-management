@@ -43,7 +43,8 @@ from sklearn.neighbors import LocalOutlierFactor, NearestNeighbors
 from sklearn.pipeline import Pipeline
 
 from backend import ml_utils
-from backend.ml_registry import MODEL_REGISTRY, PRECHECK_LABELS
+from backend.i18n import tr
+from backend.ml_registry import MODEL_REGISTRY, model_label, precheck_label
 from backend.session_store import get_value, set_value
 
 RANDOM_STATE = ml_utils.RANDOM_STATE
@@ -63,25 +64,22 @@ def _frame(session_id: str, features: list[str]) -> tuple[pd.DataFrame, list[str
     """Sous-tableau des variables retenues, lignes complètement vides écartées."""
     df = ml_utils.get_modeling_df(session_id)
     if not features:
-        raise HTTPException(status_code=400, detail="Choisissez au moins deux variables à analyser.")
+        raise HTTPException(status_code=400, detail=tr("mdl.uns.err.min_two_features"))
     missing = [c for c in features if c not in df.columns]
     if missing:
         raise HTTPException(
             status_code=400,
-            detail="Variables absentes des données actuelles : " + ", ".join(missing)
-                   + ". Revoyez la sélection des variables.",
+            detail=tr("mdl.uns.err.features_absent", names=", ".join(missing)),
         )
     if len(features) < 2:
-        raise HTTPException(status_code=400,
-                            detail="Un partitionnement demande au moins deux variables : avec une seule, "
-                                   "un simple découpage en classes (Prétraitement) suffit.")
+        raise HTTPException(status_code=400, detail=tr("mdl.uns.err.need_two_for_partition"))
 
     X = df[features].copy()
     kept = X.dropna(how="all").index
     X = X.loc[kept]
     if len(X) < 10:
         raise HTTPException(status_code=400,
-                            detail=f"Trop peu d'observations exploitables ({len(X)}) pour un partitionnement.")
+                            detail=tr("mdl.uns.err.too_few_obs", n=len(X)))
     return X, list(kept)
 
 
@@ -107,7 +105,7 @@ def _preprocessor(numeric: list[str], categorical: list[str]):
             ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
         ]), categorical))
     if not transformers:
-        raise HTTPException(status_code=400, detail="Aucune variable exploitable dans la sélection.")
+        raise HTTPException(status_code=400, detail=tr("mdl.uns.err.no_usable_variable"))
     return ColumnTransformer(transformers, remainder="drop", verbose_feature_names_out=False)
 
 
@@ -127,7 +125,7 @@ def _design_matrix(X: pd.DataFrame):
 def run_prechecks(session_id: str, model_id: str, features: list[str]) -> dict:
     entry = MODEL_REGISTRY.get(model_id)
     if entry is None:
-        raise HTTPException(status_code=400, detail=f"Modèle inconnu : {model_id}")
+        raise HTTPException(status_code=400, detail=tr("mdl.unknown_model", model_id=model_id))
 
     X, kept = _frame(session_id, features)
     numeric, categorical = ml_utils._feature_types(X)
@@ -136,52 +134,42 @@ def run_prechecks(session_id: str, model_id: str, features: list[str]) -> dict:
 
     def add(check_id, status, message):
         checks.append({"id": check_id,
-                       "label_fr": PRECHECK_LABELS.get(check_id, check_id),
+                       "label_fr": precheck_label(check_id),
                        "status": status, "message_fr": message})
 
     # --- Effectif ---
     if n < 50:
-        add("sample_size", "warning",
-            f"{n} observations : un partitionnement sur si peu de lignes donne des groupes instables "
-            "(ils changent d'une exécution à l'autre). Les résultats sont à lire comme une exploration.")
+        add("sample_size", "warning", tr("mdl.uns.pc.sample_size.warning", n=n))
     else:
-        add("sample_size", "ok", f"{n} observations retenues pour l'analyse.")
+        add("sample_size", "ok", tr("mdl.uns.pc.sample_size.ok", n=n))
 
     # --- Valeurs manquantes ---
     miss = X.isna().mean()
     heavy = [f"{c} ({miss[c] * 100:.0f} %)" for c in X.columns if miss[c] > 0.2]
     if heavy:
-        add("missing_values", "warning",
-            "Variables très incomplètes : " + ", ".join(heavy) + ". Les valeurs manquantes sont "
-            "remplacées par la médiane ou la modalité la plus fréquente, ce qui rapproche "
-            "artificiellement ces observations du centre. Traitez-les au Prétraitement si possible.")
+        add("missing_values", "warning", tr("mdl.uns.pc.missing.warning", vars=", ".join(heavy)))
     elif miss.sum() > 0:
         add("missing_values", "ok",
-            f"{int(X.isna().sum().sum())} valeur(s) manquante(s) au total, imputées dans le pipeline.")
+            tr("mdl.uns.pc.missing.ok_some", n=int(X.isna().sum().sum())))
     else:
-        add("missing_values", "ok", "Aucune valeur manquante dans la sélection.")
+        add("missing_values", "ok", tr("mdl.uns.pc.missing.ok_none"))
 
     # --- Échelles : la raison d'être de la standardisation ---
     if numeric:
         spreads = {c: float(pd.to_numeric(X[c], errors="coerce").std(skipna=True) or 0.0) for c in numeric}
         positives = [v for v in spreads.values() if v > 0]
         if len(positives) >= 2 and max(positives) / min(positives) > 100:
-            add("scaling", "ok",
-                "Les variables ont des ordres de grandeur très différents. Elles sont automatiquement "
-                "standardisées avant le calcul des distances : sans cela, la variable la plus étendue "
-                "déciderait à elle seule des groupes.")
+            add("scaling", "ok", tr("mdl.uns.pc.scaling.wide"))
         else:
-            add("scaling", "ok", "Variables numériques standardisées avant le calcul des distances.")
+            add("scaling", "ok", tr("mdl.uns.pc.scaling.ok"))
 
     # --- Variables quasi constantes ---
     flat = [c for c in numeric if float(pd.to_numeric(X[c], errors="coerce").std(skipna=True) or 0.0) == 0.0]
     flat += [c for c in categorical if X[c].nunique(dropna=True) <= 1]
     if flat:
-        add("near_zero_variance", "warning",
-            "Variables constantes, sans information pour distinguer des groupes : " + ", ".join(flat)
-            + ". Retirez-les de la sélection.")
+        add("near_zero_variance", "warning", tr("mdl.uns.pc.nzv.warning", vars=", ".join(flat)))
     else:
-        add("near_zero_variance", "ok", "Aucune variable constante dans la sélection.")
+        add("near_zero_variance", "ok", tr("mdl.uns.pc.nzv.ok"))
 
     # --- Cardinalité des variables qualitatives ---
     if categorical:
@@ -189,33 +177,23 @@ def run_prechecks(session_id: str, model_id: str, features: list[str]) -> dict:
                for c in categorical if X[c].nunique(dropna=True) > MAX_ONEHOT_MODALITIES]
         if big:
             add("cardinality", "warning",
-                "Variables qualitatives à nombreuses modalités : " + ", ".join(big)
-                + f". Chaque modalité devient une colonne indicatrice ; au-delà de {MAX_ONEHOT_MODALITIES}, "
-                  "ces colonnes pèsent plus lourd que les variables numériques dans la distance. "
-                  "Regroupez les modalités au Prétraitement ou retirez la variable.")
+                tr("mdl.uns.pc.cardinality.warning_big", vars=", ".join(big), max=MAX_ONEHOT_MODALITIES))
         elif model_id == "uns_dbscan":
             # Piège classique : entre deux modalités différentes, la distance
             # induite par les indicatrices vaut √2, souvent bien plus que le
             # rayon de voisinage. DBSCAN se met alors à séparer par modalité.
             add("cardinality", "warning",
-                f"{len(categorical)} variable(s) qualitative(s) dans la sélection. Deux observations "
-                "de modalités différentes sont séparées d'une distance fixe (environ 1,4) par les "
-                "indicatrices, souvent supérieure au rayon de voisinage : DBSCAN risque alors de "
-                "découper des groupes par modalité plutôt que par densité. Sur une méthode de "
-                "densité, préférez des variables numériques, ou augmentez le rayon.")
+                tr("mdl.uns.pc.cardinality.warning_dbscan", n=len(categorical)))
         else:
             add("cardinality", "ok",
-                f"{len(categorical)} variable(s) qualitative(s), transformée(s) en indicatrices.")
+                tr("mdl.uns.pc.cardinality.ok", n=len(categorical)))
 
     # --- Dimension par rapport à l'effectif ---
     Z, names, _, _ = _design_matrix(X)
     if Z.shape[1] > n / 5:
-        add("dimension", "warning",
-            f"{Z.shape[1]} colonnes après transformation pour {n} observations. En grande dimension, "
-            "toutes les distances se ressemblent et les groupes perdent leur sens. Réduisez le nombre "
-            "de variables, ou regroupez les modalités des variables qualitatives.")
+        add("dimension", "warning", tr("mdl.uns.pc.dimension.warning", cols=Z.shape[1], n=n))
     else:
-        add("dimension", "ok", f"{Z.shape[1]} colonnes après transformation, pour {n} observations.")
+        add("dimension", "ok", tr("mdl.uns.pc.dimension.ok", cols=Z.shape[1], n=n))
 
     status = "error" if any(c["status"] == "error" for c in checks) else \
         ("warning" if any(c["status"] == "warning" for c in checks) else "ok")
@@ -238,8 +216,7 @@ def suggest_k(session_id: str, features: list[str], model_id: str = "uns_kmeans"
     ils se contredisent, c'est en soi une information, et elle est dite.
     """
     if not (2 <= k_min < k_max <= 15):
-        raise HTTPException(status_code=400,
-                            detail="L'intervalle de k doit rester entre 2 et 15, avec un minimum inférieur au maximum.")
+        raise HTTPException(status_code=400, detail=tr("mdl.uns.err.k_range"))
 
     X, kept = _frame(session_id, features)
     Z, _, _, _ = _design_matrix(X)
@@ -269,18 +246,11 @@ def suggest_k(session_id: str, features: list[str], model_id: str = "uns_kmeans"
     elbow_k = _elbow(curve)
 
     if best_sil and elbow_k and best_sil["k"] != elbow_k:
-        message = (f"Le coude de l'inertie suggère {elbow_k} groupes, la silhouette en préfère "
-                   f"{best_sil['k']} (silhouette = {best_sil['silhouette']:.2f}). Les deux critères "
-                   "ne disent pas la même chose : essayez les deux valeurs et retenez celle dont les "
-                   "profils de groupes se racontent le mieux. Aucun critère automatique ne remplace "
-                   "cette lecture.")
+        message = tr("mdl.uns.k.diverge", elbow=elbow_k, sil_k=best_sil["k"], sil=best_sil["silhouette"])
     elif best_sil:
-        message = (f"Les deux critères convergent vers {best_sil['k']} groupes "
-                   f"(silhouette = {best_sil['silhouette']:.2f}). Vérifiez tout de même que les profils "
-                   "obtenus se distinguent réellement.")
+        message = tr("mdl.uns.k.converge", sil_k=best_sil["k"], sil=best_sil["silhouette"])
     else:
-        message = ("Les indices n'ont pas pu être calculés sur cette sélection. Essayez avec "
-                   "davantage d'observations ou moins de variables.")
+        message = tr("mdl.uns.k.failed")
 
     return {
         "curve": curve,
@@ -288,10 +258,7 @@ def suggest_k(session_id: str, features: list[str], model_id: str = "uns_kmeans"
         "suggested_silhouette": best_sil["k"] if best_sil else None,
         "n_obs": int(n),
         "message_fr": message,
-        "note_fr": ("L'inertie mesure la compacité des groupes : elle baisse mécaniquement quand k "
-                    "augmente, le « coude » est l'endroit où cette baisse ralentit nettement. "
-                    "La silhouette varie de -1 à 1 : au-dessus de 0,5 les groupes sont nets, "
-                    "entre 0,25 et 0,5 ils sont plausibles, en dessous ils se recouvrent largement."),
+        "note_fr": tr("mdl.uns.k.note"),
     }
 
 
@@ -335,8 +302,7 @@ def kdistance_curve(session_id: str, features: list[str], min_samples: int = 5) 
     Z, _, _, _ = _design_matrix(X)
     k = max(2, int(min_samples))
     if k >= len(Z):
-        raise HTTPException(status_code=400,
-                            detail="Le nombre minimum de voisins dépasse le nombre d'observations.")
+        raise HTTPException(status_code=400, detail=tr("mdl.uns.err.min_samples_gt_obs"))
 
     nn = NearestNeighbors(n_neighbors=k).fit(Z)
     distances, _ = nn.kneighbors(Z)
@@ -358,11 +324,7 @@ def kdistance_curve(session_id: str, features: list[str], min_samples: int = 5) 
         "suggested_eps": round(float(knee), 3),
         "min_samples": k,
         "expected_noise_share": round(share_noise, 1),
-        "message_fr": (f"Le décrochage de cette courbe donne un ordre de grandeur pour le rayon de "
-                       f"voisinage. Une valeur autour de {knee:.2f} laisserait environ "
-                       f"{share_noise:.0f} % des points hors des zones denses, donc classés en bruit. "
-                       "Montez le rayon pour moins de bruit et des groupes plus larges, baissez-le "
-                       "pour l'inverse : c'est le réglage qui décide de tout, essayez-en plusieurs."),
+        "message_fr": tr("mdl.uns.kdist.message", knee=knee, share=share_noise),
     }
 
 
@@ -407,15 +369,15 @@ def _make_clusterer(model_id: str, params: dict):
         return GaussianMixture(n_components=int(p.get("n_clusters", 3)),
                                covariance_type=str(p.get("covariance_type", "full")),
                                random_state=RANDOM_STATE)
-    raise HTTPException(status_code=400, detail=f"Modèle de partitionnement inconnu : {model_id}")
+    raise HTTPException(status_code=400, detail=tr("mdl.uns.err.unknown_partition_model", model_id=model_id))
 
 
 def fit_clustering(session_id: str, model_id: str, features: list[str], params: dict | None = None) -> dict:
     entry = MODEL_REGISTRY.get(model_id)
     if entry is None or entry.get("module") != "unsupervised":
-        raise HTTPException(status_code=400, detail=f"Modèle inconnu ou hors du module Non supervisé : {model_id}")
+        raise HTTPException(status_code=400, detail=tr("mdl.uns.err.model_outside_module", model_id=model_id))
     if not entry.get("available", False):
-        raise HTTPException(status_code=400, detail=f"Le modèle « {entry['label']} » n'est pas encore disponible.")
+        raise HTTPException(status_code=400, detail=tr("mdl.uns.err.model_unavailable", label=model_label(model_id)))
 
     effective = ml_utils.resolve_params(model_id, "equilibre", params)
     X, kept = _frame(session_id, features)
@@ -429,11 +391,7 @@ def fit_clustering(session_id: str, model_id: str, features: list[str], params: 
     n_noise = int(np.sum(labels < 0))
 
     if len(real) < 1:
-        raise HTTPException(
-            status_code=400,
-            detail="Aucun groupe n'a pu être formé : tous les points ont été classés en bruit. "
-                   "Augmentez le rayon de voisinage ou baissez le nombre minimum de voisins.",
-        )
+        raise HTTPException(status_code=400, detail=tr("mdl.uns.err.all_noise"))
 
     quality = _cluster_quality(Z, labels)
     profiles = _cluster_profiles(X, labels, numeric, categorical)
@@ -444,7 +402,7 @@ def fit_clustering(session_id: str, model_id: str, features: list[str], params: 
         "run_id": str(uuid.uuid4()),
         "kind": "clustering",
         "model_id": model_id,
-        "label": entry["label"],
+        "label": model_label(model_id),
         "params": effective,
         "features": list(X.columns),
         "n_obs": int(len(X)),
@@ -473,7 +431,7 @@ def _cluster_sizes(labels: np.ndarray, total: int) -> list[dict]:
         count = int(np.sum(labels == lab))
         out.append({
             "cluster": lab,
-            "label_fr": "Bruit (hors groupe)" if lab < 0 else f"Groupe {lab + 1}",
+            "label_fr": tr("mdl.uns.noise_out") if lab < 0 else tr("mdl.uns.group", n=lab + 1),
             "count": count,
             "share": round(100.0 * count / max(total, 1), 1),
         })
@@ -490,8 +448,7 @@ def _cluster_quality(Z: np.ndarray, labels: np.ndarray) -> dict:
     Zc, lc = Z[mask], labels[mask]
     if len(np.unique(lc)) < 2:
         return {"silhouette": None, "davies_bouldin": None, "calinski_harabasz": None,
-                "per_cluster": [], "verdict_fr": "Un seul groupe formé : les indices de séparation "
-                                                 "n'ont pas de sens ici."}
+                "per_cluster": [], "verdict_fr": tr("mdl.uns.quality.single_group")}
 
     Zs, idx = _subsample(Zc, MAX_POINTS_SILHOUETTE)
     ls = lc[idx]
@@ -503,7 +460,7 @@ def _cluster_quality(Z: np.ndarray, labels: np.ndarray) -> dict:
         for lab in sorted(set(int(x) for x in ls)):
             vals = samples[ls == lab]
             per_cluster.append({"cluster": int(lab),
-                                "label_fr": f"Groupe {int(lab) + 1}",
+                                "label_fr": tr("mdl.uns.group", n=int(lab) + 1),
                                 "silhouette": float(np.mean(vals)),
                                 "count": int(len(vals))})
 
@@ -519,20 +476,14 @@ def _cluster_quality(Z: np.ndarray, labels: np.ndarray) -> dict:
 
 def _silhouette_verdict(sil: float | None) -> str:
     if sil is None:
-        return "La silhouette n'a pas pu être calculée sur cette partition."
+        return tr("mdl.uns.verdict.none")
     if sil >= 0.5:
-        return (f"Silhouette = {sil:.2f} : les groupes sont nettement séparés. Chaque observation "
-                "ressemble bien plus à son groupe qu'au groupe voisin.")
+        return tr("mdl.uns.verdict.strong", sil=sil)
     if sil >= 0.25:
-        return (f"Silhouette = {sil:.2f} : structure plausible mais imparfaite. Les groupes existent, "
-                "avec des zones de recouvrement. Regardez les profils avant de conclure.")
+        return tr("mdl.uns.verdict.plausible", sil=sil)
     if sil >= 0:
-        return (f"Silhouette = {sil:.2f} : les groupes se recouvrent largement. Le partitionnement "
-                "découpe un nuage continu plutôt qu'il ne révèle des groupes naturels. C'est parfois "
-                "utile (segmenter pour agir), mais ne présentez pas ces groupes comme une découverte.")
-    return (f"Silhouette = {sil:.2f}, négative : beaucoup d'observations sont plus proches d'un autre "
-            "groupe que du leur. Cette partition n'est pas exploitable, changez de nombre de groupes "
-            "ou de variables.")
+        return tr("mdl.uns.verdict.weak", sil=sil)
+    return tr("mdl.uns.verdict.negative", sil=sil)
 
 
 def _cluster_profiles(X: pd.DataFrame, labels: np.ndarray, numeric: list[str],
@@ -587,9 +538,7 @@ def _cluster_profiles(X: pd.DataFrame, labels: np.ndarray, numeric: list[str],
         "numeric": numeric_rows,
         "categorical": categorical_rows,
         "highlights": highlights,
-        "note_fr": ("Les moyennes sont exprimées dans les unités d'origine. L'écart au niveau "
-                    "d'ensemble est donné en écarts-types : au-delà de 0,5 en valeur absolue, la "
-                    "variable distingue vraiment le groupe."),
+        "note_fr": tr("mdl.uns.profiles.note"),
     }
 
 
@@ -603,14 +552,16 @@ def _profile_highlights(numeric_rows: list[dict], clusters: list[int]) -> list[d
             if cell and cell.get("z") is not None:
                 scored.append((abs(cell["z"]), row["variable"], cell["z"]))
         scored.sort(reverse=True)
-        traits = [{"variable": name, "z": z, "direction": "au-dessus" if z > 0 else "en dessous"}
+        traits = [{"variable": name, "z": z,
+                   "direction": tr("mdl.uns.highlight.above") if z > 0 else tr("mdl.uns.highlight.below")}
                   for _, name, z in scored[:3] if abs(z) >= 0.3]
         if traits:
-            phrase = "Groupe %d : " % (lab + 1) + ", ".join(
-                f"{t['variable']} nettement {t['direction']} de la moyenne" for t in traits) + "."
+            joined = ", ".join(
+                tr("mdl.uns.highlight.trait", variable=tt["variable"], direction=tt["direction"])
+                for tt in traits)
+            phrase = tr("mdl.uns.highlight.phrase", n=lab + 1, traits=joined)
         else:
-            phrase = (f"Groupe {lab + 1} : aucune variable numérique ne l'écarte nettement de "
-                      "l'ensemble ; il se distingue peut-être par ses variables qualitatives.")
+            phrase = tr("mdl.uns.highlight.none", n=lab + 1)
         out.append({"cluster": lab, "traits": traits, "message_fr": phrase})
     return out
 
@@ -623,7 +574,7 @@ def _centroids(X: pd.DataFrame, labels: np.ndarray, numeric: list[str]) -> list[
         for col in numeric:
             s = pd.to_numeric(X[col], errors="coerce")[labels == lab]
             values[col] = float(s.mean()) if s.notna().any() else None
-        rows.append({"cluster": lab, "label_fr": f"Groupe {lab + 1}", "values": values})
+        rows.append({"cluster": lab, "label_fr": tr("mdl.uns.group", n=lab + 1), "values": values})
     return rows
 
 
@@ -656,12 +607,8 @@ def _dendrogram(Z: np.ndarray, max_leaves: int = 20) -> dict | None:
         "labels": [str(l) for l in data["ivl"]],
         "merge_heights": heights,
         "suggested_clusters": suggested,
-        "message_fr": ("Chaque barre horizontale est une fusion de deux groupes ; sa hauteur est la "
-                       "distance à laquelle elle a lieu. Coupez l'arbre là où un grand saut vertical "
-                       "sépare deux fusions : c'est le signe que l'on réunit des groupes qui n'ont "
-                       f"plus grand-chose en commun. Ici, le plus grand saut suggère {suggested} "
-                       "groupes." if suggested else
-                       "Coupez l'arbre là où un grand saut vertical sépare deux fusions."),
+        "message_fr": (tr("mdl.uns.dendro.with_suggestion", n=suggested) if suggested
+                       else tr("mdl.uns.dendro.plain")),
     }
 
 
@@ -672,13 +619,12 @@ def _dendrogram(Z: np.ndarray, max_leaves: int = 20) -> dict | None:
 def fit_anomaly(session_id: str, model_id: str, features: list[str], params: dict | None = None) -> dict:
     entry = MODEL_REGISTRY.get(model_id)
     if entry is None or entry.get("module") != "unsupervised":
-        raise HTTPException(status_code=400, detail=f"Modèle inconnu ou hors du module Non supervisé : {model_id}")
+        raise HTTPException(status_code=400, detail=tr("mdl.uns.err.model_outside_module", model_id=model_id))
 
     effective = ml_utils.resolve_params(model_id, "equilibre", params)
     contamination = float(effective.get("contamination", 0.05))
     if not (0.001 <= contamination <= 0.4):
-        raise HTTPException(status_code=400,
-                            detail="La part attendue d'anomalies doit rester entre 0,1 % et 40 %.")
+        raise HTTPException(status_code=400, detail=tr("mdl.uns.err.contamination_range"))
 
     X, kept = _frame(session_id, features)
     Z, _, numeric, categorical = _design_matrix(X)
@@ -695,7 +641,7 @@ def fit_anomaly(session_id: str, model_id: str, features: list[str], params: dic
         flags = model.fit_predict(Z)
         scores = -np.asarray(model.negative_outlier_factor_)
     else:
-        raise HTTPException(status_code=400, detail=f"Modèle de détection inconnu : {model_id}")
+        raise HTTPException(status_code=400, detail=tr("mdl.uns.err.unknown_detection_model", model_id=model_id))
 
     is_anomaly = flags < 0
     n_anom = int(np.sum(is_anomaly))
@@ -720,13 +666,13 @@ def fit_anomaly(session_id: str, model_id: str, features: list[str], params: dic
         top.append(row)
 
     projection = _projection(Z, np.where(is_anomaly, 1, 0), kept,
-                             label_names={0: "Normal", 1: "Anomalie"})
+                             label_names={0: tr("mdl.uns.proj.normal"), 1: tr("mdl.uns.proj.anomaly")})
 
     result = {
         "run_id": str(uuid.uuid4()),
         "kind": "anomaly",
         "model_id": model_id,
-        "label": entry["label"],
+        "label": model_label(model_id),
         "params": effective,
         "features": list(X.columns),
         "n_obs": int(len(X)),
@@ -737,16 +683,9 @@ def fit_anomaly(session_id: str, model_id: str, features: list[str], params: dic
         "top_anomalies": top,
         "projection": projection,
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "message_fr": (
-            f"{n_anom} observation(s) signalée(s) sur {len(X)}, soit {100.0 * n_anom / max(len(X), 1):.1f} %. "
-            "Ce nombre découle directement de la part d'anomalies que vous avez annoncée : l'algorithme "
-            "classe les observations de la plus atypique à la moins atypique, puis coupe à la proportion "
-            "demandée. Il ne découvre pas un nombre « vrai » d'anomalies. Regardez la distribution des "
-            "scores : si la coupure tombe dans un creux, la séparation est nette ; si elle tombe au "
-            "milieu d'un tas, elle est arbitraire."
-        ),
-        "note_fr": ("Une observation signalée n'est pas forcément une erreur : ce peut être un cas rare "
-                    "mais parfaitement réel. Vérifiez-la avant de la corriger ou de l'écarter."),
+        "message_fr": tr("mdl.uns.anomaly.message", n_anom=n_anom, n=len(X),
+                         share=100.0 * n_anom / max(len(X), 1)),
+        "note_fr": tr("mdl.uns.anomaly.note"),
     }
 
     _store(session_id, result, np.where(is_anomaly, 1, 0), kept, scores=scores)
@@ -766,8 +705,7 @@ def _projection(Z: np.ndarray, labels: np.ndarray, index: list, label_names: dic
     peut se fier à l'image.
     """
     if Z.shape[1] < 2:
-        return {"available": False,
-                "message_fr": "Il faut au moins deux colonnes pour projeter le nuage."}
+        return {"available": False, "message_fr": tr("mdl.uns.err.projection_need_two_cols")}
 
     pca = PCA(n_components=2, random_state=RANDOM_STATE)
     coords = pca.fit_transform(Z)
@@ -781,13 +719,11 @@ def _projection(Z: np.ndarray, labels: np.ndarray, index: list, label_names: dic
 
     total = 100.0 * (ratio[0] + ratio[1])
     if total >= 70:
-        reliability = "Les deux axes portent l'essentiel de l'information : l'image est fidèle."
+        reliability = tr("mdl.uns.proj.reliable")
     elif total >= 40:
-        reliability = ("Les deux axes ne portent qu'une partie de l'information : des groupes qui se "
-                       "chevauchent à l'écran peuvent être bien séparés dans l'espace complet.")
+        reliability = tr("mdl.uns.proj.partial")
     else:
-        reliability = ("Les deux axes portent peu d'information : cette image est indicative, ne "
-                       "jugez pas la qualité des groupes dessus. Fiez-vous à la silhouette et aux profils.")
+        reliability = tr("mdl.uns.proj.weak")
 
     return {
         "available": True,
@@ -796,8 +732,8 @@ def _projection(Z: np.ndarray, labels: np.ndarray, index: list, label_names: dic
         "n_total": int(Z.shape[0]),
         "explained_variance": [round(100.0 * r, 1) for r in ratio],
         "label_names": {str(k): v for k, v in (label_names or {}).items()},
-        "message_fr": (f"Axe 1 : {100.0 * ratio[0]:.1f} % de l'information, axe 2 : "
-                       f"{100.0 * ratio[1]:.1f} %, soit {total:.1f} % à eux deux. " + reliability),
+        "message_fr": tr("mdl.uns.proj.message", a1=100.0 * ratio[0], a2=100.0 * ratio[1],
+                         total=total, reliability=reliability),
     }
 
 
@@ -827,7 +763,13 @@ def _store(session_id: str, result: dict, labels: np.ndarray, index: list, score
 
 
 def get_result(session_id: str) -> dict | None:
-    return get_value(session_id, "unsupervised_result")
+    result = get_value(session_id, "unsupervised_result")
+    if result and result.get("model_id"):
+        # Le libellé du modèle est relocalisé à la lecture ; les autres textes
+        # (message_fr, verdict_fr, profils…) restent figés dans la langue de
+        # calcul — même session = même langue en pratique.
+        result = {**result, "label": model_label(result["model_id"])}
+    return result
 
 
 def export_assignment(session_id: str) -> pd.DataFrame:
@@ -835,25 +777,24 @@ def export_assignment(session_id: str) -> pd.DataFrame:
     assignment = get_value(session_id, "unsupervised_assignment")
     result = get_result(session_id)
     if not assignment or not result:
-        raise HTTPException(status_code=400,
-                            detail="Aucun résultat non supervisé à exporter : lancez d'abord une analyse.")
+        raise HTTPException(status_code=400, detail=tr("mdl.uns.err.nothing_to_export"))
 
     df = ml_utils.get_modeling_df(session_id)
     index = [i for i in assignment["index"] if i in df.index]
     if len(index) != len(assignment["index"]):
-        raise HTTPException(
-            status_code=400,
-            detail="Les données ont changé depuis le calcul : relancez l'analyse avant d'exporter.",
-        )
+        raise HTTPException(status_code=400, detail=tr("mdl.uns.err.data_changed"))
 
     out = df.loc[index].copy()
     labels = assignment["labels"]
     if assignment["kind"] == "clustering":
-        out["groupe"] = ["Bruit" if v < 0 else f"Groupe {v + 1}" for v in labels]
+        noise = tr("mdl.uns.export.noise")
+        out[tr("mdl.uns.export.col_group")] = [
+            noise if v < 0 else tr("mdl.uns.group", n=v + 1) for v in labels]
     else:
-        out["anomalie"] = ["oui" if v == 1 else "non" for v in labels]
+        yes, no = tr("mdl.uns.export.yes"), tr("mdl.uns.export.no")
+        out[tr("mdl.uns.export.col_anomaly")] = [yes if v == 1 else no for v in labels]
         if assignment.get("scores"):
-            out["score_anomalie"] = [round(float(s), 5) for s in assignment["scores"]]
+            out[tr("mdl.uns.export.col_score")] = [round(float(s), 5) for s in assignment["scores"]]
     return out
 
 
@@ -880,16 +821,12 @@ def _jsonable_value(value):
 
 
 def _clustering_message(model_id: str, n_clusters: int, n_noise: int, n_obs: int, quality: dict) -> str:
-    parts = [f"{n_clusters} groupe(s) formé(s) sur {n_obs} observations."]
+    parts = [tr("mdl.uns.clustering.formed", k=n_clusters, n=n_obs)]
     if model_id == "uns_dbscan":
         share = 100.0 * n_noise / max(n_obs, 1)
-        parts.append(f"{n_noise} observation(s) classée(s) en bruit ({share:.1f} %), c'est-à-dire "
-                     "hors de toute zone dense. C'est une réponse honnête de la méthode, pas un échec : "
-                     "DBSCAN n'oblige aucun point à rejoindre un groupe.")
+        parts.append(tr("mdl.uns.clustering.noise", n_noise=n_noise, share=share))
         if share > 40:
-            parts.append("Une part de bruit aussi élevée signale un rayon de voisinage trop petit : "
-                         "augmentez-le pour retrouver une structure.")
+            parts.append(tr("mdl.uns.clustering.noise_high"))
     parts.append(quality.get("verdict_fr", ""))
-    parts.append("Les groupes n'ont de sens que par leurs profils : lisez le tableau des profils "
-                 "avant de leur donner un nom.")
+    parts.append(tr("mdl.uns.clustering.read_profiles"))
     return " ".join(p for p in parts if p)

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { BookOpenCheck, ChevronDown } from 'lucide-react'
 import { Badge, Card, CardBody, Label, Select, cn } from '../ui.jsx'
 
@@ -53,6 +54,7 @@ export default function ModelPicker({
 }
 
 function ModelCard({ model, active, onSelect }) {
+  const { t } = useTranslation('modeling')
   const disabled = !model.available
   return (
     <button
@@ -74,7 +76,7 @@ function ModelCard({ model, active, onSelect }) {
         <span className={cn('text-[14px] font-semibold', active ? 'text-accent' : 'text-fg')}>
           {model.label}
         </span>
-        {disabled && <Badge tone="neutral">Bientôt disponible</Badge>}
+        {disabled && <Badge tone="neutral">{t('modelPicker.comingSoon')}</Badge>}
       </div>
       <p className="text-[12.5px] text-muted leading-relaxed">{model.description}</p>
     </button>
@@ -86,6 +88,7 @@ function ModelCard({ model, active, onSelect }) {
  * du registre (fond neutre : ce n'est PAS la carte IA, rien n'est généré).
  */
 export function HypothesesCard({ model }) {
+  const { t } = useTranslation('modeling')
   const [showEngine, setShowEngine] = useState(false)
   return (
     <Card>
@@ -97,7 +100,7 @@ export function HypothesesCard({ model }) {
             </span>
             <div>
               <div className="text-[14px] font-semibold text-fg">
-                Hypothèses & conditions du modèle
+                {t('modelPicker.hypothesesTitle')}
               </div>
               <div className="text-[12px] text-subtle">{model.label}</div>
             </div>
@@ -108,15 +111,15 @@ export function HypothesesCard({ model }) {
             className="inline-flex items-center gap-1 text-[11px] text-subtle hover:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded-token px-1"
             aria-expanded={showEngine}
           >
-            Détails techniques
+            {t('modelPicker.technicalDetails')}
             <ChevronDown size={12} className={cn('transition-transform duration-token', showEngine && 'rotate-180')} />
           </button>
         </div>
 
         {showEngine && (
           <div className="flex items-center gap-2">
-            <Badge tone="neutral">moteur : {model.engine}</Badge>
-            <Badge tone="neutral">id : {model.id}</Badge>
+            <Badge tone="neutral">{t('modelPicker.engineBadge', { engine: model.engine })}</Badge>
+            <Badge tone="neutral">{t('modelPicker.idBadge', { id: model.id })}</Badge>
           </div>
         )}
 
@@ -138,16 +141,17 @@ export function HypothesesCard({ model }) {
 /* ---------- Catégorie de référence (logit multinomial) ---------- */
 
 function ReferenceCategoryPicker({ spec, classes, value, onChange }) {
+  const { t } = useTranslation('modeling')
   return (
     <Card>
       <CardBody className="space-y-2">
         <Label htmlFor="ref-cat" hint={spec.help_fr}>{spec.label_fr}</Label>
         <Select id="ref-cat" value={value || ''} onChange={(e) => onChange?.(e.target.value || null)}>
-          <option value="">Par défaut (modalité la plus fréquente)</option>
+          <option value="">{t('modelPicker.referenceDefault')}</option>
           {classes.map((c) => <option key={c} value={c}>{c}</option>)}
         </Select>
         <p className="text-[12px] text-subtle">
-          Tous les coefficients (RRR) de chaque équation s'interprètent par rapport à cette modalité.
+          {t('modelPicker.referenceNote')}
         </p>
       </CardBody>
     </Card>

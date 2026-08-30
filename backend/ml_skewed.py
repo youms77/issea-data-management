@@ -47,7 +47,8 @@ from sklearn.model_selection import KFold
 from sklearn.linear_model import TweedieRegressor
 
 from backend.constants import DEFAULTS
-from backend.ml_registry import MODEL_REGISTRY, PRECHECK_LABELS
+from backend.i18n import tr
+from backend.ml_registry import MODEL_REGISTRY, model_label, precheck_label
 from backend.session_store import get_value, set_value
 
 RANDOM_STATE = DEFAULTS.get("RANDOM_STATE", 42)
@@ -91,7 +92,7 @@ def _sk_preprocessor(numeric_cols, categorical_cols) -> ColumnTransformer:
 
 
 def _humanize(name: str) -> str:
-    return "(constante)" if name == "const" else str(name)
+    return tr("mdl.intercept") if name == "const" else str(name)
 
 
 # ======================================================================
@@ -108,19 +109,16 @@ def skewed_prechecks(wanted: list[str], X_train: pd.DataFrame, y_train: pd.Serie
         zero_share = float((y == 0).mean()) if len(y) else 0.0
         if n_neg > 0:
             status = "error"
-            msg = ("La cible contient des valeurs négatives : les modèles de ce sous-module supposent "
-                   "une cible positive. Utilisez la régression continue standard.")
+            msg = tr("mdl.skw.pc.positive.negatives")
         elif n_zero > 0:
             status = "warning"
-            msg = (f"La cible contient {n_zero} zéro(s) ({zero_share * 100:.1f} %). Les modèles Gamma et "
-                   "log-linéaire exigent des valeurs strictement positives (le logarithme de 0 est indéfini) : "
-                   "ils seront refusés. Tweedie et la régression quantile acceptent les zéros.")
+            msg = tr("mdl.skw.pc.positive.zeros", n=n_zero, share=zero_share * 100)
         else:
             status = "ok"
-            msg = "La cible est strictement positive : compatible avec tous les modèles du sous-module."
+            msg = tr("mdl.skw.pc.positive.ok")
         results.append({
             "id": "positive_target",
-            "label_fr": PRECHECK_LABELS.get("positive_target", "Cible strictement positive"),
+            "label_fr": precheck_label("positive_target"),
             "status": status, "message_fr": msg,
             "details": {"n_zero": n_zero, "n_negative": n_neg, "zero_share_pct": round(zero_share * 100, 1)},
         })
@@ -130,16 +128,13 @@ def skewed_prechecks(wanted: list[str], X_train: pd.DataFrame, y_train: pd.Serie
         kurt = float(y.kurtosis())
         if abs(skew) < 0.5:
             status = "warning"
-            msg = (f"La cible est à peu près symétrique (asymétrie = {skew:.2f}) : la régression continue "
-                   "standard suffit probablement. Ce sous-module vise les distributions nettement "
-                   "asymétriques à droite (revenus, dépenses, durées…).")
+            msg = tr("mdl.skw.pc.shape.symmetric", skew=skew)
         else:
             status = "ok"
-            msg = (f"La cible est asymétrique (asymétrie = {skew:.2f}, aplatissement = {kurt:.2f}) : "
-                   "un modèle de ce sous-module est pertinent.")
+            msg = tr("mdl.skw.pc.shape.ok", skew=skew, kurt=kurt)
         results.append({
             "id": "target_shape",
-            "label_fr": PRECHECK_LABELS.get("target_shape", "Forme de la distribution"),
+            "label_fr": precheck_label("target_shape"),
             "status": status, "message_fr": msg,
             "details": {"skewness": round(skew, 3), "kurtosis": round(kurt, 3)},
         })
@@ -216,7 +211,7 @@ def _glm_summary(kind: str, res, feature_names, y, kind_label, exp_label, messag
     bse = np.asarray(res.bse)
     pvals = np.asarray(res.pvalues)
     conf = np.asarray(res.conf_int())
-    labels = ["(constante)"] + list(feature_names)
+    labels = [tr("mdl.intercept")] + list(feature_names)
     rows = []
     for i, name in enumerate(labels):
         rows.append({
@@ -246,7 +241,7 @@ def _glm_summary(kind: str, res, feature_names, y, kind_label, exp_label, messag
 def _quantile_summary(results: dict, feature_names) -> dict:
     """Coefficients par quantile + structure « courbes » pour Recharts
     (une série par variable, x = quantile, y = coefficient)."""
-    labels = ["(constante)"] + list(feature_names)
+    labels = [tr("mdl.intercept")] + list(feature_names)
     taus = sorted(results.keys())
     per_tau = []
     for tau in taus:
@@ -282,11 +277,7 @@ def _quantile_summary(results: dict, feature_names) -> dict:
         "per_tau": per_tau,
         "curves": curves,
         "n_obs": int(results[taus[0]].nobs),
-        "message_fr": ("Chaque quantile est estimé séparément. Un coefficient qui change nettement d'un "
-                       "quantile à l'autre indique que la variable agit différemment sur les petites et les "
-                       "grandes valeurs de la cible (par exemple, un effet plus fort dans le haut de la "
-                       "distribution). La régression quantile ne suppose aucune loi particulière et résiste "
-                       "bien aux valeurs extrêmes."),
+        "message_fr": tr("mdl.skw.quantile.message"),
     }
 
 
@@ -386,19 +377,14 @@ def train_skewed_model(session_id: str, model_id: str, preset: str | None,
         if model_id in _STRICT_POSITIVE_MODELS:
             raise HTTPException(
                 status_code=400,
-                detail=f"Le modèle « {entry['label']} » exige une cible strictement positive, or "
-                       f"{n_bad} valeur(s) sont nulles ou négatives (le logarithme de 0 est indéfini). "
-                       "Choisissez le modèle Tweedie ou la régression quantile (qui acceptent les zéros), "
-                       "ou revenez à la régression continue standard.",
+                detail=tr("mdl.skw.err.strict_positive", label=model_label(model_id), n=n_bad),
             )
         if (y_num < 0).any():
-            raise HTTPException(status_code=400,
-                                detail="La cible contient des valeurs négatives : ce sous-module suppose une cible positive.")
+            raise HTTPException(status_code=400, detail=tr("mdl.skw.err.negatives"))
 
     y = y_num.values.astype(float)
     if len(y) < max(20, 2 * cv_folds):
-        raise HTTPException(status_code=400,
-                            detail="Trop peu d'observations d'entraînement valides pour une validation croisée fiable.")
+        raise HTTPException(status_code=400, detail=tr("mdl.skw.err.too_few_obs_cv"))
 
     effective = ml_utils.resolve_params(model_id, preset, params)
     numeric, categorical = ml_utils._feature_types(X_train)
@@ -422,15 +408,15 @@ def train_skewed_model(session_id: str, model_id: str, preset: str | None,
         b_metrics, _ = _cv_skewed(baseline_id, b_kind, X_train, y, numeric, categorical, b_params, cv_folds,
                                   _parse_quantiles(b_params.get("quantiles")) if b_kind == "quantile" else None)
         # n'aligner que les métriques communes (baseline log-linéaire → mae/rmse)
-        baseline_payload = {"model_id": baseline_id, "label": MODEL_REGISTRY[baseline_id]["label"],
+        baseline_payload = {"model_id": baseline_id, "label": model_label(baseline_id),
                             "metrics": {k: v for k, v in b_metrics.items() if k in metrics}}
 
     # --- Ajustement final sur tout le train ---
     run = {
         "run_id": str(uuid.uuid4()),
         "model_id": model_id,
-        "label": entry["label"],
-        "preset": preset or ("personnalisé" if params else "equilibre"),
+        "label": model_label(model_id),
+        "preset": preset or ("custom" if params else "equilibre"),
         "params": effective,
         "cv_folds": cv_folds,
         "validation_metrics": metrics,
@@ -454,10 +440,7 @@ def train_skewed_model(session_id: str, model_id: str, preset: str | None,
         run["summary"] = {
             "kind": "tweedie",
             "power": float(effective.get("power", 1.5)),
-            "message_fr": ("Tweedie modélise une cible positive pouvant contenir des zéros (loi "
-                           "Poisson-Gamma composée). Le paramètre « power » règle la forme : proche de 1 "
-                           "= surtout des comptages, proche de 2 = surtout du Gamma. Ce modèle se lit sur "
-                           "ses prédictions plutôt que sur des coefficients directement interprétables."),
+            "message_fr": tr("mdl.skw.tweedie.message"),
         }
     else:
         pre = _econ_preprocessor(numeric, categorical).fit(X_train)
@@ -465,8 +448,7 @@ def train_skewed_model(session_id: str, model_id: str, preset: str | None,
         Xt_full = pd.DataFrame(np.asarray(pre.transform(X_train), dtype=float), columns=cols)
         keep = [c for c in Xt_full.columns if Xt_full[c].std() > 0]
         if not keep:
-            raise HTTPException(status_code=400,
-                                detail="Aucune variable explicative exploitable après prétraitement (toutes quasi constantes).")
+            raise HTTPException(status_code=400, detail=tr("mdl.skw.err.no_features"))
         Xc = sm.add_constant(Xt_full[keep], has_constant="add")
         run["_preprocessor"] = pre
         run["_all_columns"] = cols
@@ -476,18 +458,15 @@ def train_skewed_model(session_id: str, model_id: str, preset: str | None,
             res = _fit_gamma(y, Xc)
             run["_result"] = res
             run["summary"] = _glm_summary(
-                "gamma", res, keep, y, "Gamma", "Ratio multiplicatif",
-                "Un exp(coefficient) > 1 multiplie la valeur attendue de la cible ; < 1 la réduit. "
-                "Le modèle Gamma suppose une cible strictement positive dont la variance croît avec la moyenne.")
+                "gamma", res, keep, y, "Gamma", tr("mdl.skw.gamma.exp_label"),
+                tr("mdl.skw.gamma.message"))
         elif kind == "loglinear":
             res, smearing = _fit_loglinear(y, Xc)
             run["_result"] = res
             run["_smearing"] = smearing
             run["summary"] = _glm_summary(
-                "loglinear", res, keep, y, "Log-linéaire", "Effet multiplicatif approx.",
-                f"Modèle OLS sur log(cible). exp(coefficient) donne l'effet multiplicatif approximatif sur "
-                f"la cible. Les prédictions sont retransformées en exp() PUIS corrigées par le facteur de "
-                f"lissage de Duan ({smearing:.3f}), qui évite de sous-estimer systématiquement la moyenne.")
+                "loglinear", res, keep, y, "Log-linéaire", tr("mdl.skw.loglinear.exp_label"),
+                tr("mdl.skw.loglinear.message", smearing=f"{smearing:.3f}"))
             run["summary"]["smearing"] = smearing
         elif kind == "quantile":
             results = _fit_quantiles(y, Xc, quantiles)
@@ -539,15 +518,12 @@ def compute_diagnostics_skewed(session_id: str, run_id: str) -> dict:
         "run_id": run_id,
         "residuals_vs_fitted": {
             "points": rvf,
-            "message_fr": "Les résidus doivent former un nuage sans structure autour de zéro. Une forme "
-                          "en éventail (résidus qui s'écartent quand la prédiction grandit) est fréquente sur "
-                          "données positives asymétriques et justifie ce sous-module plutôt qu'une régression "
-                          "linéaire classique.",
+            "message_fr": tr("mdl.skw.diag.resid_vs_fitted"),
         },
         "observed_vs_predicted": {
             "points": ovp,
             "identity": {"min": lo, "max": hi},
-            "message_fr": "Plus les points sont proches de la diagonale y = x, meilleures sont les prédictions.",
+            "message_fr": tr("mdl.skw.diag.obs_vs_pred"),
         },
     }
 
@@ -556,9 +532,7 @@ def compute_diagnostics_skewed(session_id: str, run_id: str) -> dict:
         out["quantile_coefficients"] = {
             "curves": run["summary"]["curves"],
             "quantiles": run["summary"]["quantiles"],
-            "message_fr": "Chaque courbe suit un coefficient à mesure que le quantile augmente. Une courbe "
-                          "nettement croissante ou décroissante révèle un effet qui varie selon qu'on "
-                          "s'intéresse aux petites ou aux grandes valeurs de la cible.",
+            "message_fr": tr("mdl.skw.diag.quantile_coef"),
         }
     return out
 
@@ -593,15 +567,13 @@ def evaluate_on_test_skewed(session_id: str, run_id: str) -> dict:
     from backend import ml_utils
     run = ml_utils.get_run(session_id, run_id)
     if run.get("is_frozen"):
-        raise HTTPException(status_code=400,
-                            detail="Ce modèle est déjà figé : il a été évalué sur le jeu de test. "
-                                   "Pour continuer à expérimenter, entraînez un nouveau modèle.")
+        raise HTTPException(status_code=400, detail=tr("mdl.skw.err.already_frozen"))
     _, _, X_test, y_test, _ = ml_utils._split_frames(session_id)
     y_test = pd.to_numeric(y_test, errors="coerce")
     mask = y_test.notna()
     X_test, y_test = X_test.loc[mask], y_test.loc[mask]
     if len(y_test) == 0:
-        raise HTTPException(status_code=400, detail="Le jeu de test ne contient aucune observation valide.")
+        raise HTTPException(status_code=400, detail=tr("mdl.skw.err.no_valid_test"))
 
     mu = _predict_new(run, X_test)
     y_true = y_test.values.astype(float)
@@ -630,7 +602,7 @@ def predict_rows_skewed(run: dict, new_df: pd.DataFrame) -> pd.DataFrame:
     missing = [c for c in expected if c not in new_df.columns]
     if missing:
         raise HTTPException(status_code=400,
-                            detail="Colonnes manquantes dans les données à prédire : " + ", ".join(missing))
+                            detail=tr("mdl.skw.err.missing_predict_cols", names=", ".join(missing)))
     X = new_df[expected].copy()
     for col in run["_features"]["numeric"]:
         X[col] = pd.to_numeric(X[col], errors="coerce")
@@ -646,10 +618,13 @@ def predict_rows_skewed(run: dict, new_df: pd.DataFrame) -> pd.DataFrame:
 
 def build_report_html_skewed(session_id: str, run_id: str, prechecks: list[dict] | None = None) -> str:
     from backend import ml_utils
+    from backend.ml_registry import _localize_entry
     run = ml_utils.get_run(session_id, run_id)
     setup = ml_utils.get_setup(session_id)
-    entry = MODEL_REGISTRY[run["model_id"]]
+    entry = _localize_entry(MODEL_REGISTRY[run["model_id"]])
     fmt = ml_utils._fmt
+    _th = lambda k: tr(f"mdl.rep.th.{k}")
+    _rs = lambda k, **kw: tr(f"mdl.repskw.{k}", **kw)
 
     def metric_row(name, m):
         return f"<tr><td>{name}</td><td class='num'>{fmt(m['mean'])}</td><td class='num'>± {fmt(m['std'], 3)}</td></tr>"
@@ -660,8 +635,9 @@ def build_report_html_skewed(session_id: str, run_id: str, prechecks: list[dict]
     if run.get("baseline") and run["baseline"].get("metrics"):
         b = run["baseline"]
         b_rows = "".join(metric_row(k.upper(), m) for k, m in b["metrics"].items())
-        baseline_html = (f"<h3>Modèle de référence (baseline) : {b['label']}</h3>"
-                         f"<table><tr><th>Métrique</th><th>Validation croisée</th><th>Écart-type</th></tr>{b_rows}</table>")
+        b_label = model_label(b["model_id"]) if b.get("model_id") else b.get("label", "")
+        baseline_html = (f"<h3>{tr('mdl.rep.baseline_h', label=b_label)}</h3>"
+                         f"<table><tr><th>{_th('metric')}</th><th>{_th('cv')}</th><th>{_th('std')}</th></tr>{b_rows}</table>")
 
     s = run.get("summary") or {}
     coef_html = ""
@@ -673,22 +649,22 @@ def build_report_html_skewed(session_id: str, run_id: str, prechecks: list[dict]
             f"<td class='num'>[{fmt(r['exp_ci_low'])} ; {fmt(r['exp_ci_high'])}]</td></tr>"
             for r in s["coefficients"])
         coef_html = (
-            "<h2>Coefficients estimés</h2>"
-            f"<table><tr><th>Variable</th><th>Coef.</th><th>Erreur-type</th><th>p-value</th>"
-            f"<th>{s.get('exp_label', 'exp(coef)')}</th><th>IC 95 %</th></tr>{rows}</table>"
+            f"<h2>{tr('mdl.rep.h.coefficients')}</h2>"
+            f"<table><tr><th>{_th('variable')}</th><th>{_th('coefficient')}</th><th>{_th('std_error')}</th>"
+            f"<th>{_th('p_value')}</th><th>{s.get('exp_label', 'exp(coef)')}</th><th>{_rs('th_ci')}</th></tr>{rows}</table>"
         )
         extras = []
         if s.get("deviance") is not None:
-            extras.append(f"Déviance = {fmt(s['deviance'])}")
+            extras.append(_rs("x_deviance", v=fmt(s['deviance'])))
         if s.get("aic") is not None:
-            extras.append(f"AIC = {fmt(s['aic'])}")
+            extras.append(_rs("x_aic", v=fmt(s['aic'])))
         if s.get("bic") is not None:
-            extras.append(f"BIC = {fmt(s['bic'])}")
+            extras.append(_rs("x_bic", v=fmt(s['bic'])))
         if s.get("r2_adj") is not None:
-            extras.append(f"R² ajusté (sur log) = {fmt(s['r2_adj'])}")
+            extras.append(_rs("x_r2adj", v=fmt(s['r2_adj'])))
         if s.get("smearing") is not None:
-            extras.append(f"facteur de Duan = {fmt(s['smearing'])}")
-        extras.append(f"n = {s['n_obs']}")
+            extras.append(_rs("x_smearing", v=fmt(s['smearing'])))
+        extras.append(_rs("x_n", n=s['n_obs']))
         coef_html += f"<p class='note'>{' · '.join(extras)}. {s['message_fr']}</p>"
     elif s.get("kind") == "quantile":
         blocks = []
@@ -698,47 +674,50 @@ def build_report_html_skewed(session_id: str, run_id: str, prechecks: list[dict]
                 f"<td class='num'>{fmt(r['std_error'])}</td><td class='num'>{fmt(r['p_value'], 3)}</td></tr>"
                 for r in t["rows"])
             blocks.append(
-                f"<h3>Quantile τ = {t['tau']}"
-                + (f" · pseudo-R² = {fmt(t['pseudo_r2'], 3)}" if t.get("pseudo_r2") is not None else "")
-                + "</h3><table><tr><th>Variable</th><th>Coef.</th><th>Erreur-type</th><th>p-value</th></tr>"
+                f"<h3>{_rs('quantile_h', tau=t['tau'])}"
+                + (_rs("pseudo_r2_suffix", v=fmt(t['pseudo_r2'], 3)) if t.get("pseudo_r2") is not None else "")
+                + f"</h3><table><tr><th>{_th('variable')}</th><th>{_th('coefficient')}</th>"
+                + f"<th>{_th('std_error')}</th><th>{_th('p_value')}</th></tr>"
                 + rows + "</table>")
-        coef_html = "<h2>Coefficients par quantile</h2>" + "".join(blocks) + f"<p class='note'>{s['message_fr']}</p>"
+        coef_html = f"<h2>{_rs('quantile_coef_h')}</h2>" + "".join(blocks) + f"<p class='note'>{s['message_fr']}</p>"
     elif s.get("kind") == "tweedie":
-        coef_html = (f"<h2>Modèle Tweedie</h2><p class='note'>Paramètre « power » = {fmt(s.get('power'))}. "
+        coef_html = (f"<h2>{_rs('tweedie_h')}</h2><p class='note'>{_rs('tweedie_power', v=fmt(s.get('power')))} "
                      f"{s['message_fr']}</p>")
 
-    test_html = "<p class='note'>Ce modèle n'a pas été évalué sur le jeu de test.</p>"
+    test_html = f"<p class='note'>{tr('mdl.rep.no_test')}</p>"
     if run.get("is_frozen") and run.get("test_metrics"):
         t = run["test_metrics"]
         rows = "".join(f"<tr><td>{k.replace('_', ' ').upper()}</td><td class='num'>{fmt(v)}</td></tr>"
                        for k, v in t.items() if k != "n_test")
-        test_html = (f"<table><tr><th>Métrique</th><th>Jeu de test</th></tr>{rows}</table>"
-                     f"<p class='note'>Évaluation réalisée une seule fois, sur {t['n_test']} observations de test.</p>")
+        test_html = (f"<table><tr><th>{_th('metric')}</th><th>{_th('test_set')}</th></tr>{rows}</table>"
+                     f"<p class='note'>{tr('mdl.rep.test_note', n=t['n_test'])}</p>")
 
     hypo_html = "".join(f"<li>{h}</li>" for h in entry["hypotheses"])
     prechecks_html = ""
     if prechecks:
-        status_fr = {"ok": "OK", "warning": "Attention", "error": "Problème"}
+        status_map = {st: tr(f"mdl.status.{st}") for st in ("ok", "warning", "error")}
         rows = "".join(
-            f"<tr><td>{c['label_fr']}</td><td>{status_fr.get(c['status'], c['status'])}</td><td>{c['message_fr']}</td></tr>"
+            f"<tr><td>{c['label_fr']}</td><td>{status_map.get(c['status'], c['status'])}</td><td>{c['message_fr']}</td></tr>"
             for c in prechecks)
-        prechecks_html = ("<h2>Contrôles préalables</h2>"
-                          f"<table><tr><th>Contrôle</th><th>Statut</th><th>Détail</th></tr>{rows}</table>")
+        prechecks_html = (f"<h2>{tr('mdl.rep.h.prechecks')}</h2>"
+                          f"<table><tr><th>{_th('check')}</th><th>{_th('status')}</th><th>{_th('detail')}</th></tr>{rows}</table>")
 
     params_html = "".join(f"<tr><td>{k}</td><td class='num'>{v}</td></tr>" for k, v in run["params"].items()) \
-        or "<tr><td colspan='2'>Aucun hyperparamètre (réglages par défaut).</td></tr>"
+        or f"<tr><td colspan='2'>{tr('mdl.rep.no_hyperparams')}</td></tr>"
 
-    generated = datetime.now(timezone.utc).strftime("%d/%m/%Y %H:%M UTC")
+    generated = datetime.now(timezone.utc).strftime(tr("mdl.rep.date_fmt"))
     n_train, n_test = len(setup["train_idx"]), len(setup["test_idx"])
+    label = model_label(run["model_id"])
+    preset_lbl = tr("mdl.reg.preset_custom") if run["preset"] == "custom" else run["preset"]
 
     from backend import ml_effects
     effects_html = ml_effects.effects_report_html(run)
 
     return f"""<!DOCTYPE html>
-<html lang="fr">
+<html lang="{tr('mdl.rep.lang')}">
 <head>
 <meta charset="utf-8">
-<title>Rapport de résultats : {entry['label']}</title>
+<title>{tr('mdl.rep.title', label=label)}</title>
 <style>
   body {{ font-family: Georgia, 'Times New Roman', serif; color: #1c1b19; max-width: 860px; margin: 40px auto; padding: 0 24px; line-height: 1.55; }}
   h1 {{ font-size: 24px; border-bottom: 2px solid #1c1b19; padding-bottom: 8px; }}
@@ -754,37 +733,37 @@ def build_report_html_skewed(session_id: str, run_id: str, prechecks: list[dict]
 </style>
 </head>
 <body>
-<h1>Rapport de résultats : {entry['label']}</h1>
-<p class="note">ISSEA Data Management · généré le {generated} · identifiant du modèle entraîné : {run_id}</p>
+<h1>{tr('mdl.rep.title', label=label)}</h1>
+<p class="note">{tr('mdl.rep.generated', date=generated, run_id=run_id)}</p>
 
-<h2>Configuration</h2>
+<h2>{tr('mdl.rep.h.configuration')}</h2>
 <table>
-  <tr><th>Variable cible</th><td>{setup['target']}</td></tr>
-  <tr><th>Variables explicatives</th><td>{', '.join(setup['features'])}</td></tr>
-  <tr><th>Séparation train / test</th><td>{n_train} observations d'entraînement · {n_test} observations de test</td></tr>
-  <tr><th>Validation</th><td>Validation croisée à {run['cv_folds']} blocs sur le jeu d'entraînement</td></tr>
-  <tr><th>Préréglage</th><td>{run['preset']}</td></tr>
+  <tr><th>{_th('target')}</th><td>{setup['target']}</td></tr>
+  <tr><th>{_th('features')}</th><td>{', '.join(setup['features'])}</td></tr>
+  <tr><th>{_th('split')}</th><td>{tr('mdl.rep.split_value', n_train=n_train, n_test=n_test)}</td></tr>
+  <tr><th>{_th('validation')}</th><td>{tr('mdl.rep.validation_value', folds=run['cv_folds'])}</td></tr>
+  <tr><th>{_th('preset')}</th><td>{preset_lbl}</td></tr>
 </table>
 
-<h2>Hypothèses et conditions du modèle</h2>
+<h2>{tr('mdl.rep.h.assumptions')}</h2>
 <ul>{hypo_html}</ul>
 <p class="note">{entry['notes']}</p>
 
 {prechecks_html}
 
-<h2>Hyperparamètres effectifs</h2>
-<table><tr><th>Paramètre</th><th>Valeur</th></tr>{params_html}</table>
+<h2>{tr('mdl.rep.h.hyperparams')}</h2>
+<table><tr><th>{_th('param')}</th><th>{_th('value')}</th></tr>{params_html}</table>
 
-<h2>Performance en validation (jeu d'entraînement, validation croisée)</h2>
-<table><tr><th>Métrique</th><th>Moyenne</th><th>Écart-type</th></tr>{val_rows}</table>
+<h2>{tr('mdl.rep.h.validation')}</h2>
+<table><tr><th>{_th('metric')}</th><th>{_th('mean')}</th><th>{_th('std')}</th></tr>{val_rows}</table>
 {baseline_html}
 
 {coef_html}
 
-<h2>Évaluation finale sur le jeu de test</h2>
+<h2>{tr('mdl.rep.h.test')}</h2>
 {test_html}
 {effects_html}
 
-<p class="note">Rapport généré automatiquement à partir des seuls résultats calculés par l'application.</p>
+<p class="note">{tr('mdl.rep.footer')}</p>
 </body>
 </html>"""

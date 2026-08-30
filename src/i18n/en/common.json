@@ -1,0 +1,19 @@
+{
+  "theme": {
+    "toggleLabel": "Switch theme",
+    "switchToLight": "Switch to light",
+    "switchToDark": "Switch to dark"
+  },
+  "lang": {
+    "toggleLabel": "Switch language",
+    "switchToFr": "Switch to French",
+    "switchToEn": "Switch to English"
+  },
+  "sidebar": {
+    "toggleLabel": "Show or hide the menu"
+  },
+  "table": {
+    "noData": "No data."
+  },
+  "close": "Close"
+}

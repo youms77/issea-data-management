@@ -21,6 +21,9 @@ Garde-fous : le nombre de combinaisons croît de façon exponentielle avec la
 taille des itemsets. Un support minimum trop bas fait exploser le calcul sans
 rien apprendre d'utile. Les bornes sont donc explicites, annoncées, et le
 message dit quoi faire quand elles sont atteintes.
+
+Textes utilisateur localisés à la lecture via ``backend.i18n.tr`` — catalogue
+``mdl.assoc.*`` dans ``backend/locales/modeling.py``.
 """
 
 from __future__ import annotations
@@ -34,6 +37,7 @@ import pandas as pd
 from fastapi import HTTPException
 
 from backend import ml_utils
+from backend.i18n import tr
 from backend.session_store import get_value, set_value
 
 MAX_ITEMS = 200            # articles distincts retenus (les plus fréquents)
@@ -53,13 +57,10 @@ def build_transactions(session_id: str, layout: str, transaction_col: str | None
 
     if layout == "long":
         if not transaction_col or not item_col:
-            raise HTTPException(
-                status_code=400,
-                detail="Le format long demande deux colonnes : l'identifiant de transaction et l'article.",
-            )
+            raise HTTPException(status_code=400, detail=tr("mdl.assoc.err.long_needs_two_cols"))
         for col in (transaction_col, item_col):
             if col not in df.columns:
-                raise HTTPException(status_code=400, detail=f"La colonne « {col} » n'existe pas dans les données.")
+                raise HTTPException(status_code=400, detail=tr("mdl.assoc.err.col_absent", col=col))
         sub = df[[transaction_col, item_col]].dropna()
         sub[item_col] = sub[item_col].astype(str)
         grouped = sub.groupby(transaction_col)[item_col].apply(lambda s: frozenset(s.unique()))
@@ -67,15 +68,13 @@ def build_transactions(session_id: str, layout: str, transaction_col: str | None
 
     elif layout == "wide":
         if not columns:
-            raise HTTPException(status_code=400,
-                                detail="Choisissez au moins deux colonnes à transformer en articles.")
+            raise HTTPException(status_code=400, detail=tr("mdl.assoc.err.wide_needs_cols"))
         missing = [c for c in columns if c not in df.columns]
         if missing:
             raise HTTPException(status_code=400,
-                                detail="Colonnes absentes : " + ", ".join(missing))
+                                detail=tr("mdl.assoc.err.cols_absent", names=", ".join(missing)))
         if len(columns) < 2:
-            raise HTTPException(status_code=400,
-                                detail="Une règle relie au moins deux articles : retenez au moins deux colonnes.")
+            raise HTTPException(status_code=400, detail=tr("mdl.assoc.err.wide_needs_two"))
         transactions = []
         for _, row in df[columns].iterrows():
             items = set()
@@ -97,14 +96,11 @@ def build_transactions(session_id: str, layout: str, transaction_col: str | None
             if items:
                 transactions.append(frozenset(items))
     else:
-        raise HTTPException(status_code=400, detail="Format inconnu : utilisez « long » ou « wide ».")
+        raise HTTPException(status_code=400, detail=tr("mdl.assoc.err.unknown_layout"))
 
     if len(transactions) < 5:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Seulement {len(transactions)} transaction(s) exploitable(s) : trop peu pour dégager "
-                   "une régularité. Vérifiez le format et les colonnes retenues.",
-        )
+        raise HTTPException(status_code=400,
+                            detail=tr("mdl.assoc.err.too_few_transactions", n=len(transactions)))
     return transactions
 
 
@@ -125,23 +121,11 @@ def preview_transactions(session_id: str, layout: str, transaction_col: str | No
 
     warnings = []
     if len(counts) > MAX_ITEMS:
-        warnings.append(
-            f"{len(counts)} articles distincts, au-delà de la limite de {MAX_ITEMS}. Seuls les "
-            f"{MAX_ITEMS} plus fréquents seront retenus. Si ce nombre vient d'une variable "
-            "continue transformée en articles, retirez-la : chaque valeur y forme un article unique, "
-            "sans aucun support."
-        )
+        warnings.append(tr("mdl.assoc.warn.many_items", n=len(counts), max=MAX_ITEMS))
     if rare > 0.8 * len(counts):
-        warnings.append(
-            f"{rare} articles sur {len(counts)} apparaissent dans moins de 1 % des transactions. "
-            "Avec un support minimum raisonnable, ils disparaîtront tous ; c'est normal, et c'est "
-            "même le but de la méthode."
-        )
+        warnings.append(tr("mdl.assoc.warn.many_rare", rare=rare, total=len(counts)))
     if float(np.mean(sizes)) < 2:
-        warnings.append(
-            f"Les transactions contiennent en moyenne {np.mean(sizes):.1f} article(s). Une règle "
-            "relie au moins deux articles : avec des paniers aussi courts, peu de règles apparaîtront."
-        )
+        warnings.append(tr("mdl.assoc.warn.short_baskets", mean=float(np.mean(sizes))))
 
     return {
         "n_transactions": int(n),
@@ -151,11 +135,8 @@ def preview_transactions(session_id: str, layout: str, transaction_col: str | No
         "top_items": [{"item": k, "count": int(v), "support": round(v / n, 4)} for k, v in top],
         "warnings": warnings,
         "suggested_min_support": _suggest_support(n, counts),
-        "message_fr": (
-            f"{n} transaction(s), {len(counts)} article(s) distinct(s), {np.mean(sizes):.1f} article(s) "
-            "par transaction en moyenne. Le support minimum décide de tout : trop haut, on ne trouve "
-            "que l'évidence ; trop bas, le calcul explose et sort des coïncidences."
-        ),
+        "message_fr": tr("mdl.assoc.preview.message",
+                         n=n, n_items=len(counts), mean=float(np.mean(sizes))),
     }
 
 
@@ -223,12 +204,8 @@ def _frequent_itemsets(transactions, min_support: float, max_size: int):
 
         candidates_seen += len(candidates)
         if candidates_seen > MAX_CANDIDATES:
-            raise HTTPException(
-                status_code=400,
-                detail=f"La recherche a dépassé {MAX_CANDIDATES} combinaisons candidates. Le support "
-                       "minimum est trop bas pour ces données : remontez-le, ou réduisez la taille "
-                       "maximale des combinaisons.",
-            )
+            raise HTTPException(status_code=400,
+                                detail=tr("mdl.assoc.err.too_many_candidates", max=MAX_CANDIDATES))
         if not candidates:
             break
 
@@ -249,26 +226,20 @@ def mine_rules(session_id: str, layout: str, min_support: float = 0.05, min_conf
                transaction_col: str | None = None, item_col: str | None = None,
                columns: list[str] | None = None) -> dict:
     if not (0.001 <= min_support <= 0.9):
-        raise HTTPException(status_code=400,
-                            detail="Le support minimum doit rester entre 0,1 % et 90 %.")
+        raise HTTPException(status_code=400, detail=tr("mdl.assoc.err.support_range"))
     if not (0.0 < min_confidence <= 1.0):
-        raise HTTPException(status_code=400,
-                            detail="La confiance minimale doit être comprise entre 0 et 1.")
+        raise HTTPException(status_code=400, detail=tr("mdl.assoc.err.confidence_range"))
     if not (2 <= max_size <= MAX_ITEMSET_SIZE):
         raise HTTPException(status_code=400,
-                            detail=f"La taille maximale des combinaisons doit être entre 2 et {MAX_ITEMSET_SIZE}.")
+                            detail=tr("mdl.assoc.err.max_size_range", max=MAX_ITEMSET_SIZE))
 
     transactions = build_transactions(session_id, layout, transaction_col, item_col, columns)
     n = len(transactions)
 
     frequent, candidates_seen = _frequent_itemsets(transactions, min_support, max_size)
     if not frequent:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Aucun article n'atteint le support minimum de {100 * min_support:.1f} %. "
-                   "Baissez-le : sur des données très dispersées, un seuil de quelques pour cent "
-                   "est souvent nécessaire.",
-        )
+        raise HTTPException(status_code=400,
+                            detail=tr("mdl.assoc.err.no_frequent", support=100 * min_support))
 
     support = {items: count / n for items, count in frequent.items()}
 
@@ -334,19 +305,8 @@ def mine_rules(session_id: str, layout: str, min_support: float = 0.05, min_conf
         "size_distribution": _size_distribution(support),
         "created_at": datetime.now(timezone.utc).isoformat(),
         "message_fr": _rules_message(len(rules), len(support), n, min_support, truncated),
-        "note_fr": (
-            "Le LIFT est la mesure qui compte. Une confiance élevée peut n'être qu'un effet de "
-            "fréquence : si un article figure dans 90 % des transactions, presque toutes les règles "
-            "qui le concluent auront 90 % de confiance sans rien apprendre. Le lift corrige cela en "
-            "comparant la confiance à ce que donnerait le hasard : au-dessus de 1, les articles "
-            "apparaissent ensemble plus souvent que s'ils étaient indépendants ; à 1, ils sont "
-            "indépendants ; en dessous, ils s'excluent plutôt."
-        ),
-        "causality_note_fr": (
-            "Une règle d'association n'établit aucune causalité et n'a pas de sens de lecture "
-            "privilégié : « A vers B » et « B vers A » décrivent la même cooccurrence, avec des "
-            "confiances différentes. Le lift, lui, est identique dans les deux sens."
-        ),
+        "note_fr": tr("mdl.assoc.note"),
+        "causality_note_fr": tr("mdl.assoc.causality_note"),
     }
     set_value(session_id, "association_result", result)
     return result
@@ -373,29 +333,27 @@ def _pct(value: float, digits: int = 1) -> str:
 
 
 def _rule_reading(ante: list[str], cons: list[str], support: float, confidence: float, lift: float) -> str:
-    left = " et ".join(ante)
-    right = " et ".join(cons)
-    base = (f"Dans {_pct(support)} % des transactions on trouve « {left} » avec « {right} ». "
-            f"Quand « {left} » est présent, « {right} » l'est aussi {_pct(confidence, 0)} % du temps")
+    join = tr("mdl.assoc.item_join")
+    left = join.join(ante)
+    right = join.join(cons)
+    base = tr("mdl.assoc.reading.base",
+              support=_pct(support), confidence=_pct(confidence, 0), left=left, right=right)
     if lift >= 1.05:
-        return base + f", soit {lift:.2f} fois plus souvent que si les deux étaient indépendants."
+        return base + tr("mdl.assoc.reading.lift_high", lift=lift)
     if lift <= 0.95:
-        return base + f", soit moins souvent que le hasard ne le voudrait (lift = {lift:.2f})."
-    return base + ", ce qui correspond à peu près au hasard : la règle n'apprend rien."
+        return base + tr("mdl.assoc.reading.lift_low", lift=lift)
+    return base + tr("mdl.assoc.reading.lift_neutral")
 
 
 def _rules_message(n_rules: int, n_itemsets: int, n: int, min_support: float, truncated: bool) -> str:
-    parts = [f"{n_itemsets} combinaison(s) fréquente(s) et {n_rules} règle(s) retenue(s) sur "
-             f"{n} transaction(s), au seuil de support de {100 * min_support:.1f} %."]
+    parts = [tr("mdl.assoc.msg.head",
+                n_itemsets=n_itemsets, n_rules=n_rules, n=n, support=100 * min_support)]
     if n_rules == 0:
-        parts.append("Aucune règle ne franchit les seuils demandés. Baissez la confiance minimale "
-                     "avant de toucher au support : c'est elle qui filtre le plus fort.")
+        parts.append(tr("mdl.assoc.msg.none"))
     elif truncated:
-        parts.append(f"Seules les {MAX_RULES} meilleures règles (par lift) sont affichées. Remontez "
-                     "les seuils pour obtenir une liste que l'on peut réellement lire.")
+        parts.append(tr("mdl.assoc.msg.truncated", max=MAX_RULES))
     if n < 100:
-        parts.append(f"Attention, {n} transactions seulement : sur si peu de cas, une règle peut "
-                     "reposer sur une poignée de coïncidences.")
+        parts.append(tr("mdl.assoc.msg.few", n=n))
     return " ".join(parts)
 
 
@@ -410,18 +368,18 @@ def get_result(session_id: str) -> dict | None:
 def export_rules(session_id: str) -> pd.DataFrame:
     result = get_result(session_id)
     if not result or not result.get("rules"):
-        raise HTTPException(status_code=400,
-                            detail="Aucune règle à exporter : lancez d'abord une recherche.")
+        raise HTTPException(status_code=400, detail=tr("mdl.assoc.err.nothing_to_export"))
+    join = tr("mdl.assoc.item_join")
     rows = []
     for r in result["rules"]:
         rows.append({
-            "si": " et ".join(r["antecedent"]),
-            "alors": " et ".join(r["consequent"]),
-            "support": round(r["support"], 5),
-            "confiance": round(r["confidence"], 5),
+            tr("mdl.assoc.export.if"): join.join(r["antecedent"]),
+            tr("mdl.assoc.export.then"): join.join(r["consequent"]),
+            tr("mdl.assoc.export.support"): round(r["support"], 5),
+            tr("mdl.assoc.export.confidence"): round(r["confidence"], 5),
             "lift": round(r["lift"], 5),
             "leverage": round(r["leverage"], 5),
             "conviction": None if r["conviction"] is None else round(r["conviction"], 5),
-            "transactions": r["count"],
+            tr("mdl.assoc.export.transactions"): r["count"],
         })
     return pd.DataFrame(rows)

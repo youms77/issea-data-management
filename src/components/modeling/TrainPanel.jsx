@@ -1,17 +1,34 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChevronDown, Play, Zap, Scale, Target, Snowflake, Square } from 'lucide-react'
 import { Alert, Badge, Button, Empty, Input, Label, Panel, PanelBody, PanelHeader, Select, Skeleton, Tabs, cn } from '../ui.jsx'
 import { useData } from '../../context/DataContext.jsx'
+import i18n from '../../i18n/index.js'
 import api from '../../lib/api.js'
 
-const PRESETS = [
-  { value: 'rapide', label: 'Rapide', icon: Zap,
-    help: "Réglages légers pour un premier aperçu en quelques secondes." },
-  { value: 'equilibre', label: 'Équilibré', icon: Scale,
-    help: "Le bon compromis précision / temps de calcul pour la plupart des cas." },
-  { value: 'precis', label: 'Précis', icon: Target,
-    help: "Réglages plus poussés : meilleur potentiel, calcul plus long." },
+const PRESET_CODES = [
+  { value: 'rapide', icon: Zap },
+  { value: 'equilibre', icon: Scale },
+  { value: 'precis', icon: Target },
 ]
+
+/** Libellé d'une métrique pour l'affichage compact des tableaux (distinct du
+ *  catalogue backend METRIC_LABELS) — lu hors composant, d'où l'import direct d'i18n. */
+export const metricLabel = (key) =>
+  i18n.t(`modeling:metricLabel.${key}`, { defaultValue: (key || '').toUpperCase() })
+
+/** Libellé affiché d'une valeur de choix d'hyperparamètre (la valeur elle-même
+ *  reste envoyée au backend : parade « texte = clé »). */
+export const hpChoiceLabel = (value) =>
+  i18n.t(`modeling:hpChoices.${value}`, { defaultValue: value })
+
+/** Libellé d'un préréglage stocké côté run (code stable : rapide/equilibre/precis/tuned). */
+export const presetLabel = (code) =>
+  code ? i18n.t(`modeling:train.presets.${code}`, { defaultValue: code }) : ''
+
+/** Origine du seuil de décision (code stable : default/validation). */
+export const thresholdSourceLabel = (code) =>
+  code ? i18n.t(`modeling:thresholdSource.${code}`, { defaultValue: code }) : ''
 
 /**
  * Étape 4 — Paramètres & entraînement.
@@ -29,6 +46,12 @@ const PRESETS = [
  *                   (ex. { reference_category } choisi à l'étape « Modèle »)
  */
 export default function TrainPanel({ model, runs = [], activeRun, onTrained, onSelectRun, extraParams = null }) {
+  const { t } = useTranslation('modeling')
+  const PRESETS = PRESET_CODES.map((p) => ({
+    ...p,
+    label: t(`train.presets.${p.value}`),
+    help: t(`train.presets.${p.value === 'equilibre' ? 'equilibreHelp' : p.value === 'precis' ? 'precisHelp' : 'rapideHelp'}`),
+  }))
   const { sessionId } = useData()
   const [preset, setPreset] = useState('equilibre')
   const [advancedOpen, setAdvancedOpen] = useState(false)
@@ -71,8 +94,8 @@ export default function TrainPanel({ model, runs = [], activeRun, onTrained, onS
     return (
       <Empty
         icon={Play}
-        title="Choisissez d'abord un modèle"
-        description="Sélectionnez un modèle à l'étape « Choix du modèle », puis revenez ici pour l'entraîner."
+        title={t('train.pickModelTitle')}
+        description={t('train.pickModelDesc')}
       />
     )
   }
@@ -92,7 +115,7 @@ export default function TrainPanel({ model, runs = [], activeRun, onTrained, onS
       const run = await api.modeling.train(sessionId, model.id, { preset, params: finalTrainParams() })
       onTrained?.(run)
     } catch (e) {
-      setError(e.message || "L'entraînement a échoué")
+      setError(e.message || t('train.failed'))
     } finally {
       setTraining(false)
     }
@@ -112,16 +135,16 @@ export default function TrainPanel({ model, runs = [], activeRun, onTrained, onS
         } else if (status.status === 'cancelled') {
           setTraining(false)
           setPhase('idle')
-          setNotice('Entraînement annulé avant la fin.')
+          setNotice(t('train.cancelled'))
         } else {
           setTraining(false)
           setPhase('idle')
-          setError(status.error || "L'entraînement a échoué.")
+          setError(status.error || t('train.statusFailed'))
         }
       } catch (e) {
         setTraining(false)
         setPhase('idle')
-        setError(e.message || "Le suivi de l'entraînement a échoué.")
+        setError(e.message || t('train.trackFailed'))
       }
     }, 1200)
   }
@@ -145,7 +168,7 @@ export default function TrainPanel({ model, runs = [], activeRun, onTrained, onS
       jobIdRef.current = job_id
       pollStatus(job_id)
     } catch (e) {
-      setError(e.message || "L'entraînement a échoué")
+      setError(e.message || t('train.failed'))
       setTraining(false)
       setPhase('idle')
     }
@@ -169,12 +192,12 @@ export default function TrainPanel({ model, runs = [], activeRun, onTrained, onS
       {notice && <Alert tone="neutral" onClose={() => setNotice(null)}>{notice}</Alert>}
       <Panel>
         <PanelHeader aside={<span className="font-mono">{model.label}</span>}>
-          Paramètres d'entraînement
+          {t('train.paramsTitle')}
         </PanelHeader>
         <PanelBody className="space-y-5">
           <div>
-            <Label hint="Trois niveaux de réglages prédéfinis ; affinez ensuite dans les réglages avancés si besoin.">
-              Préréglage
+            <Label hint={t('train.presetHint')}>
+              {t('train.presetLabel')}
             </Label>
             <Tabs items={PRESETS} value={preset} onChange={(v) => { setPreset(v); setOverrides({}) }} />
             <p className="mt-2 text-[12.5px] text-muted">{presetHelp}</p>
@@ -188,7 +211,7 @@ export default function TrainPanel({ model, runs = [], activeRun, onTrained, onS
                 aria-expanded={advancedOpen}
                 className="w-full flex items-center justify-between px-4 py-2.5 text-[13px] font-medium text-muted hover:text-fg transition-colors duration-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded-token-md"
               >
-                Réglages avancés
+                {t('train.advanced')}
                 <ChevronDown size={15} className={cn('transition-transform duration-token', advancedOpen && 'rotate-180')} />
               </button>
               {advancedOpen && (
@@ -214,17 +237,17 @@ export default function TrainPanel({ model, runs = [], activeRun, onTrained, onS
               disabled={training}
               onClick={train}
             >
-              Entraîner le modèle
+              {t('train.trainButton')}
             </Button>
             {(phase === 'running' || phase === 'cancelling') && (
               <Button variant="danger" icon={Square} onClick={cancelTraining} disabled={phase === 'cancelling'}>
-                {phase === 'cancelling' ? 'Annulation…' : 'Annuler'}
+                {phase === 'cancelling' ? t('train.cancelling') : t('train.cancel')}
               </Button>
             )}
           </div>
 
           {training && phase === 'estimating' && (
-            <p className="text-[12.5px] text-subtle">Estimation de la durée avant de lancer l'entraînement…</p>
+            <p className="text-[12.5px] text-subtle">{t('train.estimating')}</p>
           )}
 
           {training && (phase === 'running' || phase === 'cancelling') && (
@@ -240,9 +263,9 @@ export default function TrainPanel({ model, runs = [], activeRun, onTrained, onS
                 />
               </div>
               <p className="text-[12.5px] text-subtle font-mono tabular-nums">
-                {fmt(elapsed, 3)} s écoulées
-                {estimate?.estimated_seconds ? ` · estimation ≈ ${fmt(estimate.estimated_seconds, 3)} s` : ''}
-                {' · '}vous pouvez annuler à tout moment.
+                {t('train.elapsed', { n: fmt(elapsed, 3) })}
+                {estimate?.estimated_seconds ? t('train.estimateSuffix', { n: fmt(estimate.estimated_seconds, 3) }) : ''}
+                {t('train.cancelAnytime')}
               </p>
               {estimate?.message_fr && <p className="text-[11.5px] text-subtle leading-relaxed">{estimate.message_fr}</p>}
             </div>
@@ -250,7 +273,7 @@ export default function TrainPanel({ model, runs = [], activeRun, onTrained, onS
 
           {training && !cancellable && phase === 'idle' && (
             <p className="text-[12.5px] text-subtle">
-              Entraînement et validation croisée en cours, quelques secondes selon le modèle…
+              {t('train.runningSync')}
             </p>
           )}
         </PanelBody>
@@ -295,7 +318,7 @@ function HyperparamField({ name, spec, value, onChange }) {
       <div>
         <Label htmlFor={`hp-${name}`} hint={spec.help_fr}>{spec.label_fr}</Label>
         <Select id={`hp-${name}`} value={value} onChange={(e) => onChange(e.target.value)}>
-          {spec.choices.map((c) => <option key={c} value={c}>{c}</option>)}
+          {spec.choices.map((c) => <option key={c} value={c}>{hpChoiceLabel(c)}</option>)}
         </Select>
       </div>
     )
@@ -319,16 +342,11 @@ function HyperparamField({ name, spec, value, onChange }) {
 
 /* ---------- Résultats du run : métriques vs baseline + résumé économétrique ---------- */
 
-export const METRIC_LABEL = {
-  rmse: 'RMSE', mae: 'MAE', r2: 'R²', deviance: 'Déviance', pinball: 'Perte pinball',
-  auc: 'AUC', auc_pr: 'AUC-PR', f1: 'F1', balanced_accuracy: 'Balanced accuracy',
-  accuracy: 'Accuracy', brier: 'Brier', log_loss: 'Log-loss', f1_macro: 'F1 macro',
-}
-
 // Familles de comptage : leur résumé se lit en ratio de taux (IRR).
 const COUNT_KINDS = ['poisson', 'negbin', 'zip', 'zinb']
 
 export function MetricsComparison({ run }) {
+  const { t } = useTranslation('modeling')
   const metrics = Object.keys(run.validation_metrics || {})
   const baseline = run.baseline
   return (
@@ -336,15 +354,15 @@ export function MetricsComparison({ run }) {
       <table className="w-full text-[13px]">
         <thead>
           <tr className="text-left text-subtle border-b border-border">
-            <th className="py-2 pr-4 font-medium">Métrique (validation croisée)</th>
+            <th className="py-2 pr-4 font-medium">{t('train.metricsHeader')}</th>
             <th className="py-2 pr-4 font-medium text-right">{run.label}</th>
-            {baseline && <th className="py-2 pr-4 font-medium text-right">Baseline · {baseline.label}</th>}
+            {baseline && <th className="py-2 pr-4 font-medium text-right">{t('train.baselineHeader', { label: baseline.label })}</th>}
           </tr>
         </thead>
         <tbody>
           {metrics.map((m) => (
             <tr key={m} className="border-b border-border last:border-0">
-              <td className="py-2 pr-4 text-fg">{METRIC_LABEL[m] || m}</td>
+              <td className="py-2 pr-4 text-fg">{metricLabel(m)}</td>
               <td className="py-2 pr-4 text-right font-mono tabular-nums text-fg">
                 {fmt(run.validation_metrics[m].mean)}
                 <span className="text-subtle text-[11px]"> ± {fmt(run.validation_metrics[m].std, 3)}</span>
@@ -361,8 +379,7 @@ export function MetricsComparison({ run }) {
       </table>
       {baseline && (
         <p className="mt-2 text-[12px] text-subtle">
-          La baseline est entraînée automatiquement sur les mêmes données et les mêmes découpages,
-          pour situer la performance du modèle choisi.
+          {t('train.baselineNote')}
         </p>
       )}
       {run.metrics_note_fr && (
@@ -373,6 +390,7 @@ export function MetricsComparison({ run }) {
 }
 
 function RunResults({ run }) {
+  const { t } = useTranslation('modeling')
   const kind = run.summary?.kind
   return (
     <Panel>
@@ -380,13 +398,13 @@ function RunResults({ run }) {
         aside={
           <span className="inline-flex items-center gap-2">
             {run.is_frozen && (
-              <Badge tone="info"><Snowflake size={11} strokeWidth={2} /> Modèle figé</Badge>
+              <Badge tone="info"><Snowflake size={11} strokeWidth={2} /> {t('train.frozen')}</Badge>
             )}
-            <span className="font-mono">préréglage : {run.preset}</span>
+            <span className="font-mono">{t('train.presetBadge', { preset: presetLabel(run.preset) })}</span>
           </span>
         }
       >
-        Résultats : {run.label}
+        {t('train.resultsTitle', { label: run.label })}
       </PanelHeader>
       <PanelBody className="space-y-6">
         {run.task === 'classification' && <ClassificationBanner run={run} />}
@@ -406,31 +424,33 @@ function RunResults({ run }) {
 }
 
 function ClassificationBanner({ run }) {
+  const { t } = useTranslation('modeling')
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Badge tone="neutral">
-        {run.n_classes} classe{run.n_classes > 1 ? 's' : ''} : {run.classes?.join(', ')}
+        {t('train.classes', { count: run.n_classes, list: run.classes?.join(', ') })}
       </Badge>
-      {run.positive_class && <Badge tone="accent">Classe positive : {run.positive_class}</Badge>}
+      {run.positive_class && <Badge tone="accent">{t('train.positiveClass', { class: run.positive_class })}</Badge>}
       {run.n_classes === 2 && (
-        <Badge tone="neutral">Seuil : {fmt(run.threshold, 2)} ({run.threshold_source})</Badge>
+        <Badge tone="neutral">{t('train.threshold', { value: fmt(run.threshold, 2), source: thresholdSourceLabel(run.threshold_source) })}</Badge>
       )}
     </div>
   )
 }
 
 function OlsSummary({ summary }) {
+  const { t } = useTranslation('modeling')
   return (
     <div>
-      <div className="eyebrow mb-2">Coefficients estimés (moindres carrés ordinaires)</div>
+      <div className="eyebrow mb-2">{t('train.ols.title')}</div>
       <div className="overflow-x-auto max-h-[340px] overflow-y-auto border border-border rounded-token">
         <table className="w-full text-[12.5px]">
           <thead className="sticky top-0 bg-surface-2">
             <tr className="text-left text-subtle border-b border-border">
-              <th className="py-2 px-3 font-medium">Variable</th>
-              <th className="py-2 px-3 font-medium text-right">Coefficient</th>
-              <th className="py-2 px-3 font-medium text-right">Erreur-type</th>
-              <th className="py-2 px-3 font-medium text-right">p-value</th>
+              <th className="py-2 px-3 font-medium">{t('commonTable.variable')}</th>
+              <th className="py-2 px-3 font-medium text-right">{t('commonTable.coefficient')}</th>
+              <th className="py-2 px-3 font-medium text-right">{t('commonTable.stdError')}</th>
+              <th className="py-2 px-3 font-medium text-right">{t('commonTable.pValue')}</th>
             </tr>
           </thead>
           <tbody>
@@ -449,7 +469,7 @@ function OlsSummary({ summary }) {
         </table>
       </div>
       <p className="mt-2 text-[12px] text-subtle font-mono tabular-nums">
-        R² ajusté = {fmt(summary.r2_adj)} · F = {fmt(summary.f_statistic)} (p = {fmt(summary.f_pvalue, 3)}) · n = {summary.n_obs}
+        {t('train.ols.footer', { r2adj: fmt(summary.r2_adj), f: fmt(summary.f_statistic), p: fmt(summary.f_pvalue, 3), n: summary.n_obs })}
       </p>
     </div>
   )
@@ -458,20 +478,21 @@ function OlsSummary({ summary }) {
 /* ---------- Régression logistique binaire : coefficients + odds ratios ---------- */
 
 function LogitSummary({ summary }) {
+  const { t } = useTranslation('modeling')
   return (
     <div>
-      <Badge tone="accent">Classe positive : {summary.positive_class}</Badge>
-      <div className="eyebrow mt-3 mb-2">Coefficients, odds ratios (IC 95 %)</div>
+      <Badge tone="accent">{t('train.positiveClass', { class: summary.positive_class })}</Badge>
+      <div className="eyebrow mt-3 mb-2">{t('train.logit.coefTitle')}</div>
       <div className="overflow-x-auto max-h-[340px] overflow-y-auto border border-border rounded-token">
         <table className="w-full text-[12.5px]">
           <thead className="sticky top-0 bg-surface-2">
             <tr className="text-left text-subtle border-b border-border">
-              <th className="py-2 px-3 font-medium">Variable</th>
-              <th className="py-2 px-3 font-medium text-right">Coef.</th>
-              <th className="py-2 px-3 font-medium text-right">Erreur-type</th>
-              <th className="py-2 px-3 font-medium text-right">p-value</th>
-              <th className="py-2 px-3 font-medium text-right">Odds ratio</th>
-              <th className="py-2 px-3 font-medium text-right">IC 95 %</th>
+              <th className="py-2 px-3 font-medium">{t('commonTable.variable')}</th>
+              <th className="py-2 px-3 font-medium text-right">{t('commonTable.coef')}</th>
+              <th className="py-2 px-3 font-medium text-right">{t('commonTable.stdError')}</th>
+              <th className="py-2 px-3 font-medium text-right">{t('commonTable.pValue')}</th>
+              <th className="py-2 px-3 font-medium text-right">{t('commonTable.oddsRatio')}</th>
+              <th className="py-2 px-3 font-medium text-right">{t('commonTable.ci95')}</th>
             </tr>
           </thead>
           <tbody>
@@ -495,7 +516,7 @@ function LogitSummary({ summary }) {
       </div>
       <p className="mt-2 text-[12px] text-subtle leading-relaxed">{summary.message_fr}</p>
       <p className="mt-1 text-[12px] text-subtle font-mono tabular-nums">
-        Pseudo-R² de McFadden = {fmt(summary.pseudo_r2, 3)} · test LR : p = {fmt(summary.llr_pvalue, 3)} · n = {summary.n_obs}
+        {t('train.logit.footer', { r2: fmt(summary.pseudo_r2, 3), p: fmt(summary.llr_pvalue, 3), n: summary.n_obs })}
       </p>
     </div>
   )
@@ -504,25 +525,26 @@ function LogitSummary({ summary }) {
 /* ---------- Logit multinomial : une équation par modalité (onglets) ---------- */
 
 function MnlogitSummary({ summary }) {
+  const { t } = useTranslation('modeling')
   const [activeCat, setActiveCat] = useState(summary.equations[0]?.category)
   const eq = summary.equations.find((e) => e.category === activeCat) || summary.equations[0]
   const tabs = summary.equations.map((e) => ({ value: e.category, label: e.category }))
 
   return (
     <div className="space-y-3">
-      <Badge tone="accent">Catégorie de référence : {summary.reference}</Badge>
+      <Badge tone="accent">{t('train.mnlogit.reference', { ref: summary.reference })}</Badge>
       <Tabs items={tabs} value={eq?.category} onChange={setActiveCat} />
       {eq && (
         <div className="overflow-x-auto max-h-[340px] overflow-y-auto border border-border rounded-token">
           <table className="w-full text-[12.5px]">
             <thead className="sticky top-0 bg-surface-2">
               <tr className="text-left text-subtle border-b border-border">
-                <th className="py-2 px-3 font-medium">Variable</th>
-                <th className="py-2 px-3 font-medium text-right">Coef.</th>
-                <th className="py-2 px-3 font-medium text-right">Erreur-type</th>
-                <th className="py-2 px-3 font-medium text-right">p-value</th>
-                <th className="py-2 px-3 font-medium text-right">RRR</th>
-                <th className="py-2 px-3 font-medium text-right">IC 95 %</th>
+                <th className="py-2 px-3 font-medium">{t('commonTable.variable')}</th>
+                <th className="py-2 px-3 font-medium text-right">{t('commonTable.coef')}</th>
+                <th className="py-2 px-3 font-medium text-right">{t('commonTable.stdError')}</th>
+                <th className="py-2 px-3 font-medium text-right">{t('commonTable.pValue')}</th>
+                <th className="py-2 px-3 font-medium text-right">{t('train.mnlogit.rrr')}</th>
+                <th className="py-2 px-3 font-medium text-right">{t('commonTable.ci95')}</th>
               </tr>
             </thead>
             <tbody>
@@ -547,9 +569,11 @@ function MnlogitSummary({ summary }) {
       )}
       <p className="text-[12px] text-subtle leading-relaxed">{summary.message_fr}</p>
       <p className="text-[12px] text-subtle font-mono tabular-nums">
-        Équation « {eq?.category} » contre « {summary.reference} » · Log-vraisemblance = {fmt(summary.log_likelihood)} ·
-        LR χ² : p = {fmt(summary.llr_pvalue, 3)} · pseudo-R² = {fmt(summary.pseudo_r2, 3)} ·
-        AIC = {fmt(summary.aic)} · BIC = {fmt(summary.bic)} · n = {summary.n_obs}
+        {t('train.mnlogit.footer', {
+          cat: eq?.category, ref: summary.reference, ll: fmt(summary.log_likelihood),
+          p: fmt(summary.llr_pvalue, 3), r2: fmt(summary.pseudo_r2, 3),
+          aic: fmt(summary.aic), bic: fmt(summary.bic), n: summary.n_obs,
+        })}
       </p>
     </div>
   )
@@ -558,21 +582,22 @@ function MnlogitSummary({ summary }) {
 /* ---------- Logit ordonné : coefficients + seuils (cutpoints) ---------- */
 
 function OlogitSummary({ summary }) {
+  const { t } = useTranslation('modeling')
   return (
     <div className="space-y-4">
-      <Badge tone="accent">Ordre des modalités : {summary.class_order.join(' < ')}</Badge>
+      <Badge tone="accent">{t('train.ologit.order', { order: summary.class_order.join(' < ') })}</Badge>
       <div>
-        <div className="eyebrow mb-2">Coefficients et odds ratios (IC 95 %)</div>
+        <div className="eyebrow mb-2">{t('train.ologit.coefTitle')}</div>
         <div className="overflow-x-auto max-h-[300px] overflow-y-auto border border-border rounded-token">
           <table className="w-full text-[12.5px]">
             <thead className="sticky top-0 bg-surface-2">
               <tr className="text-left text-subtle border-b border-border">
-                <th className="py-2 px-3 font-medium">Variable</th>
-                <th className="py-2 px-3 font-medium text-right">Coef.</th>
-                <th className="py-2 px-3 font-medium text-right">Erreur-type</th>
-                <th className="py-2 px-3 font-medium text-right">p-value</th>
-                <th className="py-2 px-3 font-medium text-right">Odds ratio</th>
-                <th className="py-2 px-3 font-medium text-right">IC 95 %</th>
+                <th className="py-2 px-3 font-medium">{t('commonTable.variable')}</th>
+                <th className="py-2 px-3 font-medium text-right">{t('commonTable.coef')}</th>
+                <th className="py-2 px-3 font-medium text-right">{t('commonTable.stdError')}</th>
+                <th className="py-2 px-3 font-medium text-right">{t('commonTable.pValue')}</th>
+                <th className="py-2 px-3 font-medium text-right">{t('commonTable.oddsRatio')}</th>
+                <th className="py-2 px-3 font-medium text-right">{t('commonTable.ci95')}</th>
               </tr>
             </thead>
             <tbody>
@@ -596,7 +621,7 @@ function OlogitSummary({ summary }) {
         </div>
       </div>
       <div>
-        <div className="eyebrow mb-2">Seuils estimés (cutpoints)</div>
+        <div className="eyebrow mb-2">{t('train.ologit.cutpointsTitle')}</div>
         <div className="flex flex-wrap gap-2">
           {summary.cutpoints.map((c) => (
             <Badge key={c.between} tone="neutral">
@@ -607,7 +632,7 @@ function OlogitSummary({ summary }) {
       </div>
       <p className="text-[12px] text-subtle leading-relaxed">{summary.message_fr}</p>
       <p className="text-[12px] text-subtle font-mono tabular-nums">
-        Pseudo-R² = {fmt(summary.pseudo_r2, 3)} · AIC = {fmt(summary.aic)} · BIC = {fmt(summary.bic)} · n = {summary.n_obs}
+        {t('train.ologit.footer', { r2: fmt(summary.pseudo_r2, 3), aic: fmt(summary.aic), bic: fmt(summary.bic), n: summary.n_obs })}
       </p>
     </div>
   )
@@ -616,29 +641,30 @@ function OlogitSummary({ summary }) {
 /* ---------- Logit ordinal généralisé : coefficients par seuil (comparaison visuelle) ---------- */
 
 function GologitSummary({ summary }) {
+  const { t } = useTranslation('modeling')
   const [activeThreshold, setActiveThreshold] = useState(summary.thresholds[0]?.label)
-  const t = summary.thresholds.find((x) => x.label === activeThreshold) || summary.thresholds[0]
+  const thr = summary.thresholds.find((x) => x.label === activeThreshold) || summary.thresholds[0]
   const tabs = summary.thresholds.map((x) => ({ value: x.label, label: x.label }))
 
   return (
     <div className="space-y-3">
-      <Badge tone="accent">Ordre des modalités : {summary.class_order.join(' < ')}</Badge>
-      <Tabs items={tabs} value={t?.label} onChange={setActiveThreshold} />
-      {t && (
+      <Badge tone="accent">{t('train.ologit.order', { order: summary.class_order.join(' < ') })}</Badge>
+      <Tabs items={tabs} value={thr?.label} onChange={setActiveThreshold} />
+      {thr && (
         <div className="overflow-x-auto max-h-[340px] overflow-y-auto border border-border rounded-token">
           <table className="w-full text-[12.5px]">
             <thead className="sticky top-0 bg-surface-2">
               <tr className="text-left text-subtle border-b border-border">
-                <th className="py-2 px-3 font-medium">Variable</th>
-                <th className="py-2 px-3 font-medium text-right">Coef.</th>
-                <th className="py-2 px-3 font-medium text-right">Erreur-type</th>
-                <th className="py-2 px-3 font-medium text-right">p-value</th>
-                <th className="py-2 px-3 font-medium text-right">Odds ratio</th>
-                <th className="py-2 px-3 font-medium text-right">IC 95 %</th>
+                <th className="py-2 px-3 font-medium">{t('commonTable.variable')}</th>
+                <th className="py-2 px-3 font-medium text-right">{t('commonTable.coef')}</th>
+                <th className="py-2 px-3 font-medium text-right">{t('commonTable.stdError')}</th>
+                <th className="py-2 px-3 font-medium text-right">{t('commonTable.pValue')}</th>
+                <th className="py-2 px-3 font-medium text-right">{t('commonTable.oddsRatio')}</th>
+                <th className="py-2 px-3 font-medium text-right">{t('commonTable.ci95')}</th>
               </tr>
             </thead>
             <tbody>
-              {t.rows.map((r) => (
+              {thr.rows.map((r) => (
                 <tr key={r.variable} className="border-b border-border last:border-0">
                   <td className="py-1.5 px-3 font-mono text-fg">{r.variable}</td>
                   <td className="py-1.5 px-3 text-right font-mono tabular-nums text-fg">{fmt(r.coefficient)}</td>
@@ -658,10 +684,12 @@ function GologitSummary({ summary }) {
         </div>
       )}
       <p className="text-[12px] text-subtle leading-relaxed">{summary.message_fr}</p>
-      {t && (
+      {thr && (
         <p className="text-[12px] text-subtle font-mono tabular-nums">
-          Seuil « {t.label} » · Log-vraisemblance = {fmt(t.log_likelihood)} · pseudo-R² = {fmt(t.pseudo_r2, 3)} ·
-          AIC = {fmt(t.aic)} · BIC = {fmt(t.bic)} · n = {t.n_obs}
+          {t('train.gologit.footer', {
+            label: thr.label, ll: fmt(thr.log_likelihood), r2: fmt(thr.pseudo_r2, 3),
+            aic: fmt(thr.aic), bic: fmt(thr.bic), n: thr.n_obs,
+          })}
         </p>
       )}
     </div>
@@ -671,21 +699,22 @@ function GologitSummary({ summary }) {
 /* ---------- Comptage : IRR (ratio de taux) + inflation + dispersion ---------- */
 
 function CountSummary({ summary }) {
+  const { t } = useTranslation('modeling')
   return (
     <div className="space-y-4">
-      <Badge tone="accent">Modèle : {summary.kind_label_fr}</Badge>
+      <Badge tone="accent">{t('train.count.model', { label: summary.kind_label_fr })}</Badge>
       <RateRatioTable rows={summary.coefficients}
-                      title="Coefficients et ratios de taux (IRR, IC 95 %)" expLabel="IRR" />
+                      title={t('train.count.ratioTitle')} expLabel="IRR" />
       {summary.inflation_coefficients && (
         <div>
-          <div className="eyebrow mb-2">Partie « inflation » (probabilité de zéro structurel, en odds ratio)</div>
-          <RateRatioTable rows={summary.inflation_coefficients} expLabel="Odds ratio" compact />
+          <div className="eyebrow mb-2">{t('train.count.inflationTitle')}</div>
+          <RateRatioTable rows={summary.inflation_coefficients} expLabel={t('commonTable.oddsRatio')} compact />
         </div>
       )}
       <p className="text-[12px] text-subtle leading-relaxed">{summary.message_fr}</p>
       <p className="text-[12px] text-subtle font-mono tabular-nums">
-        {summary.alpha != null && <>Dispersion α = {fmt(summary.alpha)} · </>}
-        Déviance = {fmt(summary.deviance)} · AIC = {fmt(summary.aic)} · BIC = {fmt(summary.bic)} · n = {summary.n_obs}
+        {summary.alpha != null && t('train.count.dispersion', { alpha: fmt(summary.alpha) })}
+        {t('train.count.footer', { deviance: fmt(summary.deviance), aic: fmt(summary.aic), bic: fmt(summary.bic), n: summary.n_obs })}
       </p>
       {summary.overdispersion_test && (
         <p className="text-[12px] leading-relaxed"
@@ -699,6 +728,7 @@ function CountSummary({ summary }) {
 
 /* Table générique : sert au comptage (IRR) et aux GLM positifs (exp(coef)). */
 function RateRatioTable({ rows, title, expLabel = 'IRR', compact = false }) {
+  const { t } = useTranslation('modeling')
   return (
     <div>
       {title && <div className="eyebrow mb-2">{title}</div>}
@@ -706,12 +736,12 @@ function RateRatioTable({ rows, title, expLabel = 'IRR', compact = false }) {
         <table className="w-full text-[12.5px]">
           <thead className="sticky top-0 bg-surface-2">
             <tr className="text-left text-subtle border-b border-border">
-              <th className="py-2 px-3 font-medium">Variable</th>
-              <th className="py-2 px-3 font-medium text-right">Coef.</th>
-              <th className="py-2 px-3 font-medium text-right">Erreur-type</th>
-              <th className="py-2 px-3 font-medium text-right">p-value</th>
+              <th className="py-2 px-3 font-medium">{t('commonTable.variable')}</th>
+              <th className="py-2 px-3 font-medium text-right">{t('commonTable.coef')}</th>
+              <th className="py-2 px-3 font-medium text-right">{t('commonTable.stdError')}</th>
+              <th className="py-2 px-3 font-medium text-right">{t('commonTable.pValue')}</th>
               <th className="py-2 px-3 font-medium text-right">{expLabel}</th>
-              {!compact && <th className="py-2 px-3 font-medium text-right">IC 95 %</th>}
+              {!compact && <th className="py-2 px-3 font-medium text-right">{t('commonTable.ci95')}</th>}
             </tr>
           </thead>
           <tbody>
@@ -742,20 +772,22 @@ function RateRatioTable({ rows, title, expLabel = 'IRR', compact = false }) {
 /* ---------- Gamma / log-linéaire : coefficients + effet multiplicatif exp(coef) ---------- */
 
 function ExpCoefSummary({ summary }) {
+  const { t } = useTranslation('modeling')
+  const expLabel = summary.exp_label || 'exp(coef)'
   return (
     <div className="space-y-3">
       <RateRatioTable
         rows={summary.coefficients}
-        title={`Coefficients et ${summary.exp_label || 'exp(coef)'} (IC 95 %)`}
-        expLabel={summary.exp_label || 'exp(coef)'}
+        title={t('train.expCoef.title', { label: expLabel })}
+        expLabel={expLabel}
       />
       <p className="text-[12px] text-subtle leading-relaxed">{summary.message_fr}</p>
       <p className="text-[12px] text-subtle font-mono tabular-nums">
-        {summary.deviance != null && <>Déviance = {fmt(summary.deviance)} · </>}
-        {summary.r2_adj != null && <>R² ajusté (sur log) = {fmt(summary.r2_adj)} · </>}
-        {summary.aic != null && <>AIC = {fmt(summary.aic)} · </>}
-        {summary.smearing != null && <>facteur de Duan = {fmt(summary.smearing)} · </>}
-        n = {summary.n_obs}
+        {summary.deviance != null && t('train.expCoef.deviance', { v: fmt(summary.deviance) })}
+        {summary.r2_adj != null && t('train.expCoef.r2adj', { v: fmt(summary.r2_adj) })}
+        {summary.aic != null && t('train.expCoef.aic', { v: fmt(summary.aic) })}
+        {summary.smearing != null && t('train.expCoef.smearing', { v: fmt(summary.smearing) })}
+        {t('train.expCoef.nObs', { n: summary.n_obs })}
       </p>
     </div>
   )
@@ -764,22 +796,23 @@ function ExpCoefSummary({ summary }) {
 /* ---------- Régression quantile : coefficients par quantile (onglets) ---------- */
 
 function QuantileSummary({ summary }) {
+  const { t } = useTranslation('modeling')
   const [tau, setTau] = useState(summary.per_tau[Math.floor(summary.per_tau.length / 2)]?.tau)
-  const block = summary.per_tau.find((t) => t.tau === tau) || summary.per_tau[0]
-  const tabs = summary.per_tau.map((t) => ({ value: t.tau, label: `τ = ${t.tau}` }))
+  const block = summary.per_tau.find((x) => x.tau === tau) || summary.per_tau[0]
+  const tabs = summary.per_tau.map((x) => ({ value: x.tau, label: `τ = ${x.tau}` }))
   return (
     <div className="space-y-3">
-      <Badge tone="accent">Quantiles estimés : {summary.quantiles.join(' · ')}</Badge>
+      <Badge tone="accent">{t('train.quantile.estimated', { list: summary.quantiles.join(' · ') })}</Badge>
       <Tabs items={tabs} value={block?.tau} onChange={setTau} />
       {block && (
         <div className="overflow-x-auto max-h-[300px] overflow-y-auto border border-border rounded-token">
           <table className="w-full text-[12.5px]">
             <thead className="sticky top-0 bg-surface-2">
               <tr className="text-left text-subtle border-b border-border">
-                <th className="py-2 px-3 font-medium">Variable</th>
-                <th className="py-2 px-3 font-medium text-right">Coef.</th>
-                <th className="py-2 px-3 font-medium text-right">Erreur-type</th>
-                <th className="py-2 px-3 font-medium text-right">p-value</th>
+                <th className="py-2 px-3 font-medium">{t('commonTable.variable')}</th>
+                <th className="py-2 px-3 font-medium text-right">{t('commonTable.coef')}</th>
+                <th className="py-2 px-3 font-medium text-right">{t('commonTable.stdError')}</th>
+                <th className="py-2 px-3 font-medium text-right">{t('commonTable.pValue')}</th>
               </tr>
             </thead>
             <tbody>
@@ -800,12 +833,12 @@ function QuantileSummary({ summary }) {
       )}
       {block?.pseudo_r2 != null && (
         <p className="text-[12px] text-subtle font-mono tabular-nums">
-          Pseudo-R² (τ = {block.tau}) = {fmt(block.pseudo_r2, 3)} · n = {summary.n_obs}
+          {t('train.quantile.pseudoR2', { tau: block.tau, r2: fmt(block.pseudo_r2, 3), n: summary.n_obs })}
         </p>
       )}
       <p className="text-[12px] text-subtle leading-relaxed">{summary.message_fr}</p>
       <p className="text-[12px] text-subtle">
-        Le graphique des coefficients en fonction du quantile est disponible dans l'étape « Diagnostics ».
+        {t('train.quantile.plotNote')}
       </p>
     </div>
   )
@@ -814,24 +847,26 @@ function QuantileSummary({ summary }) {
 /* ---------- Tweedie : lecture sur les prédictions ---------- */
 
 function TweedieSummary({ summary }) {
+  const { t } = useTranslation('modeling')
   return (
     <div className="space-y-2">
-      <Badge tone="accent">Paramètre « power » = {fmt(summary.power)}</Badge>
+      <Badge tone="accent">{t('train.tweedie.power', { value: fmt(summary.power) })}</Badge>
       <p className="text-[12px] text-subtle leading-relaxed">{summary.message_fr}</p>
     </div>
   )
 }
 
 function CoefTable({ rows }) {
+  const { t } = useTranslation('modeling')
   return (
     <div>
-      <div className="eyebrow mb-2">Coefficients estimés</div>
+      <div className="eyebrow mb-2">{t('train.coefTable.title')}</div>
       <div className="overflow-x-auto max-h-[300px] overflow-y-auto border border-border rounded-token">
         <table className="w-full text-[12.5px]">
           <thead className="sticky top-0 bg-surface-2">
             <tr className="text-left text-subtle border-b border-border">
-              <th className="py-2 px-3 font-medium">Variable</th>
-              <th className="py-2 px-3 font-medium text-right">Coefficient</th>
+              <th className="py-2 px-3 font-medium">{t('commonTable.variable')}</th>
+              <th className="py-2 px-3 font-medium text-right">{t('commonTable.coefficient')}</th>
             </tr>
           </thead>
           <tbody>
@@ -851,10 +886,11 @@ function CoefTable({ rows }) {
 /* ---------- Historique des runs (alimentera la comparaison en M5) ---------- */
 
 function RunHistory({ runs, activeRunId, onSelectRun }) {
+  const { t } = useTranslation('modeling')
   return (
     <Panel>
-      <PanelHeader aside={<span className="font-mono">{runs.length} entraînement(s)</span>}>
-        Historique des modèles entraînés
+      <PanelHeader aside={<span className="font-mono">{t('train.history.aside', { count: runs.length })}</span>}>
+        {t('train.history.title')}
       </PanelHeader>
       <PanelBody className="p-0">
         <ul className="divide-y divide-[var(--border)]">
@@ -870,7 +906,7 @@ function RunHistory({ runs, activeRunId, onSelectRun }) {
                 )}
               >
                 <span className="flex-1 min-w-0 truncate text-fg font-medium">{r.label}</span>
-                <span className="text-subtle text-[11px] font-mono">{r.preset}</span>
+                <span className="text-subtle text-[11px] font-mono">{presetLabel(r.preset)}</span>
                 {r.validation_metrics?.r2 && (
                   <span className="font-mono tabular-nums text-[12px] text-muted">
                     R² {fmt(r.validation_metrics.r2.mean, 3)}
@@ -878,15 +914,15 @@ function RunHistory({ runs, activeRunId, onSelectRun }) {
                 )}
                 {!r.validation_metrics?.r2 && !r.validation_metrics?.auc && r.validation_metrics?.deviance && (
                   <span className="font-mono tabular-nums text-[12px] text-muted">
-                    Dév. {fmt(r.validation_metrics.deviance.mean, 3)}
+                    {t('train.history.deviance')} {fmt(r.validation_metrics.deviance.mean, 3)}
                   </span>
                 )}
                 {!r.validation_metrics?.r2 && !r.validation_metrics?.auc && !r.validation_metrics?.deviance && r.validation_metrics?.mae && (
                   <span className="font-mono tabular-nums text-[12px] text-muted">
-                    MAE {fmt(r.validation_metrics.mae.mean, 3)}
+                    {t('train.history.mae')} {fmt(r.validation_metrics.mae.mean, 3)}
                   </span>
                 )}
-                {r.is_frozen && <Badge tone="info">figé</Badge>}
+                {r.is_frozen && <Badge tone="info">{t('train.frozenShort')}</Badge>}
               </button>
             </li>
           ))}

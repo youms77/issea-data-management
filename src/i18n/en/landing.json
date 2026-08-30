@@ -1,0 +1,104 @@
+{
+  "navbar": {
+    "modules": "Modules",
+    "features": "Features",
+    "openApp": "Open the app"
+  },
+  "hero": {
+    "badge": "Sub-Regional Institute · ISSEA",
+    "titlePrefix": "From raw data to",
+    "titleAccent": "decisions",
+    "titleSuffix": ", without writing code.",
+    "subtitlePrefix": "A statistics platform designed for students, researchers and analysts. Import, clean, explore, model",
+    "subtitleStrong": "and understand your results, without leaving the browser.",
+    "ctaPrimary": "Start an analysis",
+    "ctaSecondary": "Discover the modules",
+    "steps": {
+      "import": "Import",
+      "cleaning": "Cleaning",
+      "exploration": "Exploration",
+      "statistics": "Statistics",
+      "modeling": "Modeling",
+      "export": "Export"
+    }
+  },
+  "modules": {
+    "eyebrow": "Modules",
+    "heading": "Every step of the analytical journey, designed as an independent module.",
+    "subheading": "Six disciplines, one coherent platform, from raw file to interpreted model.",
+    "openModule": "Open module",
+    "processing": {
+      "title": "Processing",
+      "subtitle": "Import · Cleaning",
+      "description": "Import CSV or XLSX. Handle missing values, rename, transform, discretize.",
+      "features": ["CSV / XLSX import", "Missing values", "Transformations", "Discretization"]
+    },
+    "univariate": {
+      "title": "Univariate",
+      "subtitle": "Distributions",
+      "description": "Descriptive analysis variable by variable. Histograms, boxplots, central tendency and dispersion.",
+      "features": ["Histograms", "Boxplots", "Normality tests", "Descriptive stats"]
+    },
+    "bivariate": {
+      "title": "Bivariate",
+      "subtitle": "Relationships",
+      "description": "Study relationships between pairs of variables: quantitative, qualitative or mixed.",
+      "features": ["Correlations", "Chi-squared tests", "ANOVA", "Scatter plots"]
+    },
+    "multivariate": {
+      "title": "Multivariate",
+      "subtitle": "Reduction",
+      "description": "Factor analyses and clustering to explore the latent structures of your data.",
+      "features": ["PCA", "CA", "MCA", "K-means · HCA"]
+    },
+    "modeling": {
+      "title": "Modeling",
+      "subtitle": "Learning",
+      "description": "Regression, classification, trees and forests. Evaluate, compare, export your models.",
+      "features": ["Regression", "Classification", "Random Forest", "Cross-validation"]
+    },
+    "guide": {
+      "title": "Guide",
+      "subtitle": "Getting started",
+      "description": "A step-by-step journey to discover the platform, its best practices and shortcuts.",
+      "features": ["Recommended path", "Best practices", "Use cases", "FAQ"]
+    }
+  },
+  "stats": {
+    "eyebrow": "At a glance",
+    "heading": "The platform in numbers.",
+    "subheading": "Designed for complete research cycles, from raw data to reproducible report.",
+    "modules": { "label": "Modules", "sub": "Processing → Modeling" },
+    "methods": { "label": "Methods", "sub": "Tests, models, visualizations" },
+    "datasets": { "label": "Datasets", "sub": "CSV · XLSX · JSON coming soon" },
+    "themes": { "label": "Themes", "sub": "Light and dark, your choice" }
+  },
+  "features": {
+    "eyebrow": "Features",
+    "heading": "A continuous workflow, from data to report.",
+    "import": { "title": "Flexible import", "copy": "CSV, XLSX, automatic preview and type detection." },
+    "cleaning": { "title": "Fine-grained cleaning", "copy": "Missing values, outliers, transformations, discretization." },
+    "viz": { "title": "Visualizations", "copy": "Interactive charts: hover, legend, entrance animation, export." },
+    "export": { "title": "Full export", "copy": "Transformed data, result tables, models and figures." },
+    "quote": "“Without data, you're just another person with an opinion.”",
+    "quoteAuthor": "W. Edwards Deming"
+  },
+  "cta": {
+    "eyebrow": "Ready to start?",
+    "heading": "Upload your first dataset. The rest will follow.",
+    "body": "No installation, no code. Import a file and let the platform guide you, step by step.",
+    "primary": "Open the processing module",
+    "secondary": "See the guide"
+  },
+  "footer": {
+    "tagline": "Sub-Regional Institute of Statistics and Applied Economics. Turning data into understanding.",
+    "modulesHeading": "Modules",
+    "resourcesHeading": "Resources",
+    "contactHeading": "Get in touch",
+    "about": "About",
+    "guide": "Getting started guide",
+    "fiveModules": "The five modules",
+    "copyright": "© {{year}} ISSEA · Yaoundé, Cameroon",
+    "operational": "Service operational"
+  }
+}

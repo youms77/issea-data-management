@@ -40,6 +40,13 @@ from backend.session_store import (
     drop_session,
 )
 from backend.serialization import clean, df_preview
+from backend.i18n import tr, lang_get
+from backend.demo_datasets import (
+    DEMO_DATASETS,
+    demo_catalog,
+    demo_path,
+    load_demo,
+)
 
 router = APIRouter(prefix="/api/data", tags=["data-processing"])
 
@@ -49,7 +56,7 @@ router = APIRouter(prefix="/api/data", tags=["data-processing"])
 def _get_df(session_id: str, key: str = "processed_data") -> pd.DataFrame:
     df = get_value(session_id, key)
     if df is None:
-        raise HTTPException(status_code=404, detail="Session ou données introuvables")
+        raise HTTPException(status_code=404, detail=tr("core.session_not_found"))
     return df
 
 
@@ -102,10 +109,15 @@ def _parse_upload(file: UploadFile) -> pd.DataFrame:
     if name.endswith((".xlsx", ".xls")):
         return pd.read_excel(io.BytesIO(raw))
 
-    raise HTTPException(status_code=400, detail="Format non supporté. CSV ou XLSX uniquement.")
+    raise HTTPException(status_code=400, detail=tr("dp.unsupported_format"))
 
 
 # ---------- request / response models ----------
+
+class DemoReq(BaseModel):
+    dataset_id: str
+    session_id: Optional[str] = None
+
 
 class RenameReq(BaseModel):
     session_id: str
@@ -221,9 +233,12 @@ class TypeConvertReq(BaseModel):
 #  Upload / Overview
 # ==================================================================
 
-@router.post("/upload")
-async def upload(file: UploadFile = File(...), session_id: Optional[str] = Form(None)):
-    df = _parse_upload(file)
+def _install(df: pd.DataFrame, filename: str, session_id: Optional[str]) -> dict:
+    """Installe un jeu de données dans une session et renvoie la charge utile
+    attendue par le frontend. Partagé par l'import de fichier et le chargement
+    d'un jeu de démonstration : les deux doivent produire exactement la même
+    forme de réponse, sans quoi `DataContext.ingest()` traiterait l'un des deux
+    comme un cas particulier."""
     sid = session_id or generate_session_id()
     set_value(sid, "raw_data", df.copy())
     set_value(sid, "processed_data", df)
@@ -231,11 +246,46 @@ async def upload(file: UploadFile = File(...), session_id: Optional[str] = Form(
 
     return {
         "session_id": sid,
-        "filename": file.filename,
+        "filename": filename,
         "summary": clean(get_data_summary(df)),
         "variable_types": clean(classify_variable_types(df)),
         "preview": df_preview(df, 5),
     }
+
+
+@router.post("/upload")
+async def upload(file: UploadFile = File(...), session_id: Optional[str] = Form(None)):
+    df = _parse_upload(file)
+    return _install(df, file.filename, session_id)
+
+
+@router.get("/demo-list")
+def demo_list():
+    """Catalogue des jeux embarqués, déjà traduit dans la langue de la requête."""
+    return {"datasets": demo_catalog(lang_get())}
+
+
+@router.post("/demo")
+def demo_load(req: DemoReq):
+    """Charge un jeu embarqué dans une session, comme le ferait un import.
+
+    `dataset_id` est une clé du registre, jamais un chemin : un identifiant
+    inconnu est refusé avant toute lecture disque.
+    """
+    if demo_path(req.dataset_id) is None:
+        raise HTTPException(status_code=404, detail=tr("dp.demo_unknown"))
+    try:
+        df = load_demo(req.dataset_id)
+    except Exception:
+        raise HTTPException(status_code=500, detail=tr("dp.demo_read_failed"))
+
+    entry = DEMO_DATASETS[req.dataset_id]
+    payload = _install(df, entry["file"], req.session_id)
+    # Marque la provenance : les exports et les rapports doivent pouvoir dire
+    # que l'analyse porte sur le jeu de démonstration et non sur des données
+    # apportées par l'utilisateur.
+    set_value(payload["session_id"], "demo_dataset_id", req.dataset_id)
+    return {**payload, "demo": True, "dataset_id": req.dataset_id}
 
 
 @router.get("/summary/{session_id}")
@@ -257,9 +307,9 @@ def summary(session_id: str):
 def rename_column(req: RenameReq):
     df = _get_df(req.session_id)
     if req.old_name not in df.columns:
-        raise HTTPException(400, f"Colonne '{req.old_name}' introuvable")
+        raise HTTPException(400, tr("dp.column_not_found", name=req.old_name))
     if not req.new_name.strip():
-        raise HTTPException(400, "Nouveau nom invalide")
+        raise HTTPException(400, tr("dp.invalid_new_name"))
     df = df.rename(columns={req.old_name: req.new_name})
     set_value(req.session_id, "processed_data", df)
     _record(req.session_id, "rename_column", {"old": req.old_name, "new": req.new_name})
@@ -271,7 +321,7 @@ def drop_columns(req: DropReq):
     df = _get_df(req.session_id)
     missing = [c for c in req.columns if c not in df.columns]
     if missing:
-        raise HTTPException(400, f"Colonnes introuvables: {missing}")
+        raise HTTPException(400, tr("dp.columns_not_found", names=", ".join(missing)))
     df = df.drop(columns=req.columns)
     set_value(req.session_id, "processed_data", df)
     _record(req.session_id, "drop_column", {"columns": req.columns})
@@ -332,7 +382,7 @@ def categorical(session_id: str, column: str):
     df = _get_df(session_id)
     analysis = get_categorical_analysis(df, column)
     if not analysis or "error" in (analysis or {}):
-        raise HTTPException(400, (analysis or {}).get("error", "Erreur"))
+        raise HTTPException(400, (analysis or {}).get("error", tr("dp.generic_error")))
     return clean(analysis)
 
 
@@ -398,10 +448,10 @@ def impute(req: ImputeReq):
         df_new = process_df_missing(df, req.method, req.constant_value)
     elif req.scope == "column":
         if not req.column:
-            raise HTTPException(400, "Colonne requise")
+            raise HTTPException(400, tr("dp.column_required"))
         df_new = process_column_missing(df, req.column, req.method, req.constant_value)
     else:
-        raise HTTPException(400, "scope invalide")
+        raise HTTPException(400, tr("dp.invalid_scope"))
 
     set_value(req.session_id, "processed_data", df_new)
     after_missing = int(df_new.isnull().sum().sum())
@@ -444,50 +494,43 @@ def drop_missing(req: DropMissingReq):
         keep = df.notna().all(axis=1)
         new_df = df[keep]
         removed_rows, removed_cols = int(n_rows - len(new_df)), []
-        label = "lignes comportant au moins une valeur manquante"
+        label = tr("dp.drop.label_rows_any")
 
     elif req.mode == "rows_subset":
         cols = [c for c in (req.columns or []) if c in df.columns]
         if not cols:
-            raise HTTPException(400, "Choisissez au moins une colonne qui doit être renseignée.")
+            raise HTTPException(400, tr("dp.drop.choose_one_column"))
         keep = df[cols].notna().all(axis=1)
         new_df = df[keep]
         removed_rows, removed_cols = int(n_rows - len(new_df)), []
-        label = "lignes dont " + ", ".join(cols) + (" est vide" if len(cols) == 1 else " ne sont pas tous renseignés")
+        label_key = "dp.drop.label_rows_subset_single" if len(cols) == 1 else "dp.drop.label_rows_subset_multi"
+        label = tr(label_key, cols=", ".join(cols))
 
     else:  # columns_threshold
         if not (0.0 < req.threshold <= 100.0):
-            raise HTTPException(400, "Le seuil doit être un pourcentage compris entre 0 et 100.")
+            raise HTTPException(400, tr("dp.drop.threshold_range"))
         share = df.isna().mean() * 100.0
         removed_cols = [str(c) for c in df.columns[share > req.threshold]]
         new_df = df.drop(columns=removed_cols)
         removed_rows = 0
-        label = f"colonnes comptant plus de {req.threshold:g} % de valeurs manquantes"
+        label = tr("dp.drop.label_columns_threshold", threshold=f"{req.threshold:g}")
 
     loss_pct = round(100.0 * removed_rows / max(n_rows, 1), 2)
     remaining_missing = int(new_df.isna().sum().sum())
 
     warnings: list[str] = []
     if len(new_df) == 0:
-        warnings.append("Cette suppression ne laisserait aucune observation. Aucune ligne du tableau "
-                        "n'est entièrement renseignée : visez des colonnes précises, ou retirez "
-                        "d'abord les variables les plus incomplètes.")
+        warnings.append(tr("dp.drop.warn_no_rows_left"))
     elif loss_pct > LOSS_WARNING_PCT:
         warnings.append(
-            f"{loss_pct:g} % des observations seraient perdues, au-delà du seuil usuel de "
-            f"{LOSS_WARNING_PCT:g} %. À ce niveau, la suppression n'est sans biais que si les "
-            "valeurs manquent indépendamment de ce que vous étudiez. Vérifiez sur la carte "
-            "ci-dessus si les manques se concentrent sur un profil particulier : dans ce cas, "
-            "supprimer ces observations revient à écarter une partie de la population."
+            tr("dp.drop.warn_high_loss", loss_pct=f"{loss_pct:g}", warning_pct=f"{LOSS_WARNING_PCT:g}")
         )
     if req.mode == "columns_threshold" and not removed_cols:
-        warnings.append(f"Aucune colonne ne dépasse {req.threshold:g} % de valeurs manquantes : "
-                        "rien ne serait supprimé. Baissez le seuil pour en retirer.")
+        warnings.append(tr("dp.drop.warn_no_column_above_threshold", threshold=f"{req.threshold:g}"))
     if removed_cols and len(removed_cols) == n_cols:
-        warnings.append("Ce seuil retirerait toutes les colonnes du tableau.")
+        warnings.append(tr("dp.drop.warn_all_columns_removed"))
     if remaining_missing and req.mode != "rows_any":
-        warnings.append(f"{remaining_missing} valeur(s) manquante(s) subsisteraient ailleurs dans le "
-                        "tableau. Les analyses descriptives les écartent variable par variable.")
+        warnings.append(tr("dp.drop.warn_remaining_missing", count=remaining_missing))
 
     payload = {
         "ok": True,
@@ -503,12 +546,10 @@ def drop_missing(req: DropMissingReq):
         "remaining_missing": remaining_missing,
         "warnings": warnings,
         "message_fr": (
-            f"{removed_rows} ligne(s) seraient supprimée(s) sur {n_rows} ({loss_pct:g} %), "
-            f"parmi les {label}."
+            tr("dp.drop.preview_rows", removed=removed_rows, total=n_rows, pct=f"{loss_pct:g}", label=label)
             if req.mode != "columns_threshold" else
-            f"{len(removed_cols)} colonne(s) seraient supprimée(s) sur {n_cols} : "
-            + (", ".join(removed_cols) if removed_cols else "aucune")
-            + f". Les {label} sont visées ; aucune observation n'est perdue."
+            tr("dp.drop.preview_columns", count=len(removed_cols), total=n_cols,
+               names=(", ".join(removed_cols) if removed_cols else tr("dp.none")), label=label)
         ),
     }
 
@@ -516,9 +557,9 @@ def drop_missing(req: DropMissingReq):
         return clean(payload)
 
     if len(new_df) == 0:
-        raise HTTPException(400, "Suppression refusée : elle ne laisserait aucune observation.")
+        raise HTTPException(400, tr("dp.drop.refused_no_rows"))
     if removed_cols and len(removed_cols) == n_cols:
-        raise HTTPException(400, "Suppression refusée : elle retirerait toutes les colonnes.")
+        raise HTTPException(400, tr("dp.drop.refused_all_columns"))
 
     set_value(req.session_id, "processed_data", new_df)
     _record(req.session_id, "drop_missing", {
@@ -530,11 +571,10 @@ def drop_missing(req: DropMissingReq):
         "columns": list(new_df.columns),
         "summary": clean(get_data_summary(new_df)),
         "message_fr": (
-            f"{removed_rows} ligne(s) supprimée(s) sur {n_rows} ({loss_pct:g} %). "
-            f"Il reste {len(new_df)} observation(s)."
+            tr("dp.drop.committed_rows", removed=removed_rows, total=n_rows, pct=f"{loss_pct:g}", remaining=len(new_df))
             if req.mode != "columns_threshold" else
-            f"{len(removed_cols)} colonne(s) supprimée(s) : {', '.join(removed_cols)}. "
-            f"Il reste {new_df.shape[1]} variable(s) et {len(new_df)} observation(s)."
+            tr("dp.drop.committed_columns", count=len(removed_cols), names=", ".join(removed_cols),
+               cols_remaining=new_df.shape[1], rows_remaining=len(new_df))
         ),
     })
     return clean(payload)
@@ -603,11 +643,7 @@ def outliers_treat(req: OutlierTreatReq):
 
     warnings: List[str] = []
     if n_missing and req.strategy in ("log", "boxcox"):
-        warnings.append(
-            f"{n_missing} valeur(s) manquante(s) présente(s) dans « {req.column} » : "
-            "elles restent manquantes après transformation. Traitez-les via "
-            "Gestion des valeurs manquantes si votre analyse les exige."
-        )
+        warnings.append(tr("dp.outliers.warn_missing_after_transform", count=n_missing, column=req.column))
 
     set_value(req.session_id, "processed_data", df_new)
     _record(req.session_id, "outliers", {
@@ -707,7 +743,7 @@ def export(req: ExportReq):
         media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         fname = f"{req.filename}.xlsx"
     else:
-        raise HTTPException(400, "Format non supporté")
+        raise HTTPException(400, tr("dp.export_unsupported_format"))
     buf.seek(0)
     return StreamingResponse(
         buf, media_type=media,

@@ -15,6 +15,7 @@
    ========================================================================== */
 
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AlertTriangle, ScatterChart as ScatterIcon, Table2 } from 'lucide-react'
 import {
   Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Scatter,
@@ -23,6 +24,7 @@ import {
 import { Alert, Badge, Card, CardBody, Panel, PanelBody, PanelHeader, cn } from '../ui.jsx'
 import { ChartTooltip, useRechartsTheme } from '../charts/RechartsTheme.jsx'
 import { seriesColor } from '../../lib/seriesColors.js'
+import i18n from '../../i18n/index.js'
 
 export default function UnsupervisedResults({ result }) {
   if (!result) return null
@@ -36,6 +38,7 @@ export default function UnsupervisedResults({ result }) {
 --------------------------------------------------------------------------- */
 
 function ClusteringResults({ result }) {
+  const { t } = useTranslation('modeling')
   const { sizes = [], quality = {}, profiles = {}, projection = {}, dendrogram = null } = result
 
   return (
@@ -44,12 +47,12 @@ function ClusteringResults({ result }) {
 
       {/* 1. Taille des groupes */}
       <Panel>
-        <PanelHeader aside={<span className="font-mono text-[11px] text-subtle">{result.n_obs} observations</span>}>
-          Groupes obtenus
+        <PanelHeader aside={<span className="font-mono text-[11px] text-subtle">{t('unsup.clustering.observations', { n: result.n_obs })}</span>}>
+          {t('unsup.clustering.groupsObtained')}
         </PanelHeader>
         <PanelBody className="space-y-4">
           <div className="flex flex-wrap gap-3">
-            {sizes.map((s, i) => (
+            {sizes.map((s) => (
               <div
                 key={s.cluster}
                 className="rounded-token-md border border-border bg-surface px-4 py-3 min-w-[140px]"
@@ -57,7 +60,7 @@ function ClusteringResults({ result }) {
               >
                 <div className="text-[12px] text-muted">{s.label_fr}</div>
                 <div className="text-[20px] font-semibold text-fg tabular-nums">{s.count}</div>
-                <div className="text-[11.5px] text-subtle tabular-nums">{s.share} % de l'effectif</div>
+                <div className="text-[11.5px] text-subtle tabular-nums">{t('unsup.clustering.shareOfTotal', { share: s.share })}</div>
               </div>
             ))}
           </div>
@@ -67,15 +70,15 @@ function ClusteringResults({ result }) {
 
       {/* 2. Qualité */}
       <Panel>
-        <PanelHeader>Qualité de la partition</PanelHeader>
+        <PanelHeader>{t('unsup.clustering.qualityTitle')}</PanelHeader>
         <PanelBody className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <IndexTile label="Silhouette" value={quality.silhouette} digits={3}
-                       hint="de -1 à 1 · plus haut = mieux" />
-            <IndexTile label="Davies-Bouldin" value={quality.davies_bouldin} digits={3}
-                       hint="plus bas = mieux" />
-            <IndexTile label="Calinski-Harabasz" value={quality.calinski_harabasz} digits={0}
-                       hint="plus haut = mieux" />
+                       hint={t('unsup.clustering.silhouetteHint')} />
+            <IndexTile label={t('unsup.clustering.daviesBouldin')} value={quality.davies_bouldin} digits={3}
+                       hint={t('unsup.clustering.daviesBouldinHint')} />
+            <IndexTile label={t('unsup.clustering.calinski')} value={quality.calinski_harabasz} digits={0}
+                       hint={t('unsup.clustering.calinskiHint')} />
           </div>
 
           <p className="text-[13px] text-fg leading-relaxed">{quality.verdict_fr}</p>
@@ -85,10 +88,10 @@ function ClusteringResults({ result }) {
               <table className="w-full text-[13px] border-collapse">
                 <thead>
                   <tr className="text-left text-subtle border-b border-border">
-                    <th className="py-2 px-3 font-medium">Groupe</th>
-                    <th className="py-2 px-3 font-medium text-right">Effectif</th>
-                    <th className="py-2 px-3 font-medium text-right">Silhouette</th>
-                    <th className="py-2 px-3 font-medium">Lecture</th>
+                    <th className="py-2 px-3 font-medium">{t('unsup.clustering.perClusterGroup')}</th>
+                    <th className="py-2 px-3 font-medium text-right">{t('unsup.clustering.perClusterCount')}</th>
+                    <th className="py-2 px-3 font-medium text-right">{t('unsup.clustering.perClusterSilhouette')}</th>
+                    <th className="py-2 px-3 font-medium">{t('unsup.clustering.perClusterReading')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -126,6 +129,7 @@ function ClusteringResults({ result }) {
 }
 
 function SizeBalanceNote({ sizes }) {
+  const { t } = useTranslation('modeling')
   const real = sizes.filter((s) => s.cluster >= 0)
   if (real.length < 2) return null
   const shares = real.map((s) => s.share)
@@ -133,9 +137,7 @@ function SizeBalanceNote({ sizes }) {
   if (smallest >= 5) return null
   return (
     <p className="text-[12.5px] text-muted leading-relaxed">
-      Un groupe ne rassemble que {smallest} % des observations. Un groupe minuscule est souvent
-      un paquet de valeurs extrêmes plutôt qu'un profil : vérifiez-le dans les profils avant de
-      lui donner un nom, et regardez si la détection d'anomalies ne serait pas plus adaptée.
+      {t('unsup.clustering.sizeBalanceNote', { smallest })}
     </p>
   )
 }
@@ -145,6 +147,7 @@ function SizeBalanceNote({ sizes }) {
 --------------------------------------------------------------------------- */
 
 function ProfilesPanel({ profiles, sizes }) {
+  const { t } = useTranslation('modeling')
   const { numeric = [], categorical = [], clusters = [], highlights = [] } = profiles || {}
   const [tab, setTab] = useState('numeric')
 
@@ -155,7 +158,7 @@ function ProfilesPanel({ profiles, sizes }) {
       <PanelHeader aside={
         (numeric.length > 0 && categorical.length > 0) && (
           <div className="flex gap-1">
-            {[['numeric', 'Numériques'], ['categorical', 'Qualitatives']].map(([id, label]) => (
+            {[['numeric', t('unsup.clustering.tabNumeric')], ['categorical', t('unsup.clustering.tabCategorical')]].map(([id, label]) => (
               <button
                 key={id}
                 type="button"
@@ -173,7 +176,7 @@ function ProfilesPanel({ profiles, sizes }) {
           </div>
         )
       }>
-        Profils des groupes
+        {t('unsup.clustering.profilesTitle')}
       </PanelHeader>
 
       <PanelBody className="space-y-5">
@@ -194,13 +197,13 @@ function ProfilesPanel({ profiles, sizes }) {
             <table className="w-full text-[13px] border-collapse">
               <thead>
                 <tr className="text-left text-subtle border-b border-border">
-                  <th className="py-2 px-3 font-medium">Variable</th>
-                  <th className="py-2 px-3 font-medium text-right">Ensemble</th>
+                  <th className="py-2 px-3 font-medium">{t('unsup.clustering.profileVariable')}</th>
+                  <th className="py-2 px-3 font-medium text-right">{t('unsup.clustering.profileOverall')}</th>
                   {clusters.map((c) => (
                     <th key={c} className="py-2 px-3 font-medium text-right whitespace-nowrap">
                       <span className="inline-flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full" style={{ background: seriesColor(c) }} />
-                        Groupe {c + 1}
+                        {t('unsup.clustering.group', { n: c + 1 })}
                       </span>
                     </th>
                   ))}
@@ -233,11 +236,11 @@ function ProfilesPanel({ profiles, sizes }) {
                   <table className="w-full text-[12.5px] border-collapse">
                     <thead>
                       <tr className="text-left text-subtle border-b border-border">
-                        <th className="py-1.5 px-3 font-medium">Modalité</th>
-                        <th className="py-1.5 px-3 font-medium text-right">Ensemble</th>
+                        <th className="py-1.5 px-3 font-medium">{t('unsup.clustering.profileModality')}</th>
+                        <th className="py-1.5 px-3 font-medium text-right">{t('unsup.clustering.profileOverall')}</th>
                         {clusters.map((c) => (
                           <th key={c} className="py-1.5 px-3 font-medium text-right whitespace-nowrap">
-                            Groupe {c + 1}
+                            {t('unsup.clustering.group', { n: c + 1 })}
                           </th>
                         ))}
                       </tr>
@@ -256,7 +259,7 @@ function ProfilesPanel({ profiles, sizes }) {
                             return (
                               <td key={c} className="py-1.5 px-3 text-right font-mono tabular-nums">
                                 <span className={cn(gap !== null && Math.abs(gap) >= 10 ? 'text-fg font-semibold' : 'text-muted')}>
-                                  {share === undefined ? 'n. d.' : `${share} %`}
+                                  {share === undefined ? i18n.t('modeling:na') : `${share} %`}
                                 </span>
                               </td>
                             )
@@ -280,8 +283,9 @@ function ProfilesPanel({ profiles, sizes }) {
 }
 
 function ProfileCell({ cell }) {
+  const { t } = useTranslation('modeling')
   if (!cell || cell.mean === null || cell.mean === undefined) {
-    return <td className="py-2 px-3 text-right font-mono text-subtle">n. d.</td>
+    return <td className="py-2 px-3 text-right font-mono text-subtle">{i18n.t('modeling:na')}</td>
   }
   const z = cell.z
   const strong = z !== null && z !== undefined && Math.abs(z) >= 0.5
@@ -290,7 +294,7 @@ function ProfileCell({ cell }) {
       <span className={strong ? 'text-fg font-semibold' : 'text-muted'}>{num(cell.mean, 4)}</span>
       {z !== null && z !== undefined && (
         <span className={cn('block text-[10.5px]', strong ? 'text-accent' : 'text-subtle')}>
-          {z > 0 ? '+' : ''}{num(z, 2)} écart-type
+          {t('unsup.clustering.stdDev', { z: `${z > 0 ? '+' : ''}${num(z, 2)}` })}
         </span>
       )}
     </td>
@@ -302,6 +306,7 @@ function ProfileCell({ cell }) {
 --------------------------------------------------------------------------- */
 
 function DendrogramPanel({ dendrogram }) {
+  const { t } = useTranslation('modeling')
   const { icoord = [], dcoord = [], labels = [] } = dendrogram
   const geometry = useMemo(() => {
     const xs = icoord.flat()
@@ -327,15 +332,15 @@ function DendrogramPanel({ dendrogram }) {
     <Panel>
       <PanelHeader aside={
         dendrogram.suggested_clusters
-          ? <Badge tone="accent">saut le plus net : {dendrogram.suggested_clusters} groupes</Badge>
+          ? <Badge tone="accent">{t('unsup.clustering.dendrogramBadge', { n: dendrogram.suggested_clusters })}</Badge>
           : null
       }>
-        Dendrogramme
+        {t('unsup.clustering.dendrogramTitle')}
       </PanelHeader>
       <PanelBody className="space-y-3">
         <div className="overflow-x-auto">
           <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img"
-               aria-label="Dendrogramme des dernières fusions">
+               aria-label={t('unsup.clustering.dendrogramAria')}>
             {/* Axe des hauteurs de fusion */}
             <line x1={padX} y1={H - padBottom} x2={W - padX} y2={H - padBottom}
                   stroke="var(--border)" strokeWidth="1" />
@@ -361,8 +366,7 @@ function DendrogramPanel({ dendrogram }) {
         </div>
         <p className="text-[12.5px] text-muted leading-relaxed">{dendrogram.message_fr}</p>
         <p className="text-[11.5px] text-subtle">
-          Arbre tronqué aux dernières fusions ; les étiquettes entre parenthèses indiquent le nombre
-          d'observations réunies sous chaque branche.
+          {t('unsup.clustering.dendrogramCaption')}
         </p>
       </PanelBody>
     </Panel>
@@ -374,7 +378,8 @@ function DendrogramPanel({ dendrogram }) {
 --------------------------------------------------------------------------- */
 
 function ProjectionPanel({ projection, sizes = [], anomalyMode = false }) {
-  const t = useRechartsTheme()
+  const { t } = useTranslation('modeling')
+  const theme = useRechartsTheme()
 
   /* Un Scatter par groupe : c'est ce qui donne une couleur et une entrée de
      légende par groupe. Le regroupement précède le retour anticipé pour ne pas
@@ -392,42 +397,42 @@ function ProjectionPanel({ projection, sizes = [], anomalyMode = false }) {
 
   const nameOf = (cluster) => {
     if (projection.label_names?.[String(cluster)]) return projection.label_names[String(cluster)]
-    if (cluster < 0) return 'Bruit'
-    return sizes.find((s) => s.cluster === cluster)?.label_fr || `Groupe ${cluster + 1}`
+    if (cluster < 0) return t('unsup.clustering.noise')
+    return sizes.find((s) => s.cluster === cluster)?.label_fr || t('unsup.clustering.group', { n: cluster + 1 })
   }
 
   return (
     <Panel>
       <PanelHeader aside={
         <span className="font-mono text-[11px] text-subtle">
-          {projection.n_shown} / {projection.n_total} points
+          {t('unsup.clustering.projectionPoints', { shown: projection.n_shown, total: projection.n_total })}
         </span>
       }>
         <span className="inline-flex items-center gap-2">
           <ScatterIcon size={15} className="text-subtle" aria-hidden="true" />
-          Projection du nuage (ACP)
+          {t('unsup.clustering.projectionTitle')}
         </span>
       </PanelHeader>
       <PanelBody className="space-y-3">
         <div style={{ height: 380 }}>
           <ResponsiveContainer width="100%" height="100%">
             <ScatterChart margin={{ top: 12, right: 16, bottom: 8, left: 4 }}>
-              <CartesianGrid stroke={t.grid.stroke} />
-              <XAxis type="number" dataKey="x" name="Axe 1" domain={['auto', 'auto']}
-                     tick={t.xAxis.tick} axisLine={t.xAxis.axisLine} tickLine={false}
-                     label={{ value: `Axe 1 (${projection.explained_variance?.[0]} %)`,
+              <CartesianGrid stroke={theme.grid.stroke} />
+              <XAxis type="number" dataKey="x" name={t('unsup.clustering.axisPct', { n: 1, pct: projection.explained_variance?.[0] })} domain={['auto', 'auto']}
+                     tick={theme.xAxis.tick} axisLine={theme.xAxis.axisLine} tickLine={false}
+                     label={{ value: t('unsup.clustering.axisPct', { n: 1, pct: projection.explained_variance?.[0] }),
                               position: 'insideBottom', offset: -4,
                               fill: 'var(--fg-subtle)', fontSize: 11 }} />
-              <YAxis type="number" dataKey="y" name="Axe 2" domain={['auto', 'auto']}
-                     tick={t.yAxis.tick} axisLine={false} tickLine={false} width={56}
-                     label={{ value: `Axe 2 (${projection.explained_variance?.[1]} %)`,
+              <YAxis type="number" dataKey="y" name={t('unsup.clustering.axisPct', { n: 2, pct: projection.explained_variance?.[1] })} domain={['auto', 'auto']}
+                     tick={theme.yAxis.tick} axisLine={false} tickLine={false} width={56}
+                     label={{ value: t('unsup.clustering.axisPct', { n: 2, pct: projection.explained_variance?.[1] }),
                               angle: -90, position: 'insideLeft',
                               fill: 'var(--fg-subtle)', fontSize: 11 }} />
               <ZAxis range={[24, 24]} />
-              <Tooltip cursor={t.cursorLine}
+              <Tooltip cursor={theme.cursorLine}
                        content={<ChartTooltip rows={(p) => [
-                         { key: 'g', label: 'Groupe', value: nameOf(p.cluster) },
-                         { key: 'i', label: 'Observation', value: p.index },
+                         { key: 'g', label: t('unsup.clustering.tooltipGroup'), value: nameOf(p.cluster) },
+                         { key: 'i', label: t('unsup.clustering.tooltipObservation'), value: p.index },
                        ]} />} />
               {groups.map(([cluster, points]) => (
                 <Scatter
@@ -469,7 +474,8 @@ function ProjectionPanel({ projection, sizes = [], anomalyMode = false }) {
 --------------------------------------------------------------------------- */
 
 function AnomalyResults({ result }) {
-  const t = useRechartsTheme()
+  const { t } = useTranslation('modeling')
+  const theme = useRechartsTheme()
   const { histogram = [], top_anomalies: top = [], projection = {} } = result
   const columns = top.length > 0 ? Object.keys(top[0].values) : []
 
@@ -478,37 +484,37 @@ function AnomalyResults({ result }) {
       <Alert tone="neutral">{result.message_fr}</Alert>
 
       <Panel>
-        <PanelHeader aside={<span className="font-mono text-[11px] text-subtle">{result.n_obs} observations</span>}>
-          Observations signalées
+        <PanelHeader aside={<span className="font-mono text-[11px] text-subtle">{t('unsup.clustering.observations', { n: result.n_obs })}</span>}>
+          {t('unsup.anomaly.flaggedObs')}
         </PanelHeader>
         <PanelBody className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <IndexTile label="Signalées" value={result.n_anomalies} digits={0} hint="observations" />
-            <IndexTile label="Part de l'effectif" value={result.share} digits={2} hint="%" />
-            <IndexTile label="Seuil de score" value={result.threshold} digits={3}
-                       hint="au-delà = signalée" />
+            <IndexTile label={t('unsup.anomaly.flagged')} value={result.n_anomalies} digits={0} hint={t('unsup.anomaly.flaggedHint')} />
+            <IndexTile label={t('unsup.anomaly.share')} value={result.share} digits={2} hint="%" />
+            <IndexTile label={t('unsup.anomaly.threshold')} value={result.threshold} digits={3}
+                       hint={t('unsup.anomaly.thresholdHint')} />
           </div>
 
           <div>
-            <h4 className="text-[13px] font-semibold text-fg mb-2">Distribution des scores</h4>
+            <h4 className="text-[13px] font-semibold text-fg mb-2">{t('unsup.anomaly.scoreDistribution')}</h4>
             <div style={{ height: 220 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={histogram} margin={{ top: 8, right: 16, bottom: 8, left: 4 }}>
-                  <CartesianGrid stroke={t.grid.stroke} vertical={false} />
+                  <CartesianGrid stroke={theme.grid.stroke} vertical={false} />
                   <XAxis dataKey="center" tickFormatter={(v) => num(v, 2)}
-                         tick={t.xAxis.tick} axisLine={t.xAxis.axisLine} tickLine={false} />
-                  <YAxis tick={t.yAxis.tick} axisLine={false} tickLine={false} width={44} />
-                  <Tooltip cursor={{ fill: t.cursorFill }}
+                         tick={theme.xAxis.tick} axisLine={theme.xAxis.axisLine} tickLine={false} />
+                  <YAxis tick={theme.yAxis.tick} axisLine={false} tickLine={false} width={44} />
+                  <Tooltip cursor={{ fill: theme.cursorFill }}
                            content={<ChartTooltip rows={(p) => [
-                             { key: 'c', label: 'Score', value: num(p.center, 3) },
-                             { key: 'n', label: 'Observations', value: p.count },
+                             { key: 'c', label: t('unsup.anomaly.tooltipScore'), value: num(p.center, 3) },
+                             { key: 'n', label: t('unsup.anomaly.tooltipObservations'), value: p.count },
                            ]} />} />
                   {result.threshold !== null && result.threshold !== undefined && (
                     <ReferenceLine x={result.threshold} stroke="var(--danger)" strokeDasharray="4 4"
-                                   label={{ value: 'seuil', position: 'top',
+                                   label={{ value: t('unsup.anomaly.thresholdShort'), position: 'top',
                                             fill: 'var(--danger)', fontSize: 10 }} />
                   )}
-                  <Bar dataKey="count" name="Observations" radius={[3, 3, 0, 0]}>
+                  <Bar dataKey="count" name={t('unsup.anomaly.tooltipObservations')} radius={[3, 3, 0, 0]}>
                     {histogram.map((h, i) => (
                       <Cell key={i}
                             fill={result.threshold !== null && h.center >= result.threshold
@@ -519,19 +525,17 @@ function AnomalyResults({ result }) {
               </ResponsiveContainer>
             </div>
             <p className="text-[12px] text-muted leading-relaxed mt-2">
-              Un creux net juste avant le seuil signe une séparation franche entre le gros de la
-              population et les cas atypiques. Un seuil planté au milieu d'un tas continu signale
-              au contraire une coupure arbitraire, imposée par la part que vous avez annoncée.
+              {t('unsup.anomaly.scoreDistNote')}
             </p>
           </div>
         </PanelBody>
       </Panel>
 
       <Panel>
-        <PanelHeader aside={<span className="font-mono text-[11px] text-subtle">{top.length} lignes</span>}>
+        <PanelHeader aside={<span className="font-mono text-[11px] text-subtle">{t('unsup.anomaly.rows', { n: top.length })}</span>}>
           <span className="inline-flex items-center gap-2">
             <Table2 size={15} className="text-subtle" aria-hidden="true" />
-            Observations les plus atypiques
+            {t('unsup.anomaly.mostAtypical')}
           </span>
         </PanelHeader>
         <PanelBody className="p-0">
@@ -539,9 +543,9 @@ function AnomalyResults({ result }) {
             <table className="w-full text-[12.5px] border-collapse">
               <thead className="sticky top-0 bg-surface-2">
                 <tr className="text-left text-subtle border-b border-border">
-                  <th className="py-2 px-3 font-medium">Ligne</th>
-                  <th className="py-2 px-3 font-medium text-right">Score</th>
-                  <th className="py-2 px-3 font-medium">Statut</th>
+                  <th className="py-2 px-3 font-medium">{t('unsup.anomaly.colRow')}</th>
+                  <th className="py-2 px-3 font-medium text-right">{t('unsup.anomaly.colScore')}</th>
+                  <th className="py-2 px-3 font-medium">{t('unsup.anomaly.colStatus')}</th>
                   {columns.map((c) => (
                     <th key={c} className="py-2 px-3 font-medium text-right whitespace-nowrap">{c}</th>
                   ))}
@@ -554,13 +558,13 @@ function AnomalyResults({ result }) {
                     <td className="py-2 px-3 text-right font-mono tabular-nums text-fg">{num(row.score, 3)}</td>
                     <td className="py-2 px-3">
                       {row.is_anomaly
-                        ? <Badge tone="danger"><AlertTriangle size={11} className="inline -mt-px mr-0.5" />signalée</Badge>
-                        : <Badge tone="neutral">sous le seuil</Badge>}
+                        ? <Badge tone="danger"><AlertTriangle size={11} className="inline -mt-px mr-0.5" />{t('unsup.anomaly.statusFlagged')}</Badge>
+                        : <Badge tone="neutral">{t('unsup.anomaly.statusBelow')}</Badge>}
                     </td>
                     {columns.map((c) => (
                       <td key={c} className="py-2 px-3 text-right font-mono tabular-nums text-muted whitespace-nowrap">
                         {row.values[c] === null || row.values[c] === undefined
-                          ? 'n. d.'
+                          ? i18n.t('modeling:na')
                           : typeof row.values[c] === 'number' ? num(row.values[c], 4) : String(row.values[c])}
                       </td>
                     ))}
@@ -597,17 +601,17 @@ function IndexTile({ label, value, digits = 3, hint }) {
 }
 
 function silhouetteWord(value) {
-  if (value === null || value === undefined) return 'non calculée'
-  if (value >= 0.5) return 'groupe nettement séparé'
-  if (value >= 0.25) return 'groupe plausible, avec recouvrement'
-  if (value >= 0) return 'groupe très mêlé aux autres'
-  return 'observations plus proches d’un autre groupe'
+  if (value === null || value === undefined) return i18n.t('modeling:unsup.silhouetteWord.notComputed')
+  if (value >= 0.5) return i18n.t('modeling:unsup.silhouetteWord.clearlySeparated')
+  if (value >= 0.25) return i18n.t('modeling:unsup.silhouetteWord.plausibleOverlap')
+  if (value >= 0) return i18n.t('modeling:unsup.silhouetteWord.veryMixed')
+  return i18n.t('modeling:unsup.silhouetteWord.closerToOther')
 }
 
 export function num(v, digits = 3) {
-  if (v === null || v === undefined) return 'n. d.'
+  if (v === null || v === undefined) return i18n.t('modeling:na')
   const n = Number(v)
-  if (!Number.isFinite(n)) return 'n. d.'
+  if (!Number.isFinite(n)) return i18n.t('modeling:na')
   if (digits === 0) return n.toFixed(0)
   if (Math.abs(n) >= 10000) return n.toFixed(0)
   const text = n.toPrecision(digits)

@@ -1,4 +1,5 @@
 import { Database, BarChart3, Brain, BookOpen } from 'lucide-react'
+import i18n from '../i18n/index.js'
 
 /**
  * Navigation à deux niveaux (validée en Phase 0) :
@@ -6,40 +7,46 @@ import { Database, BarChart3, Brain, BookOpen } from 'lucide-react'
  *  - sections → sous-parties de la page, listées dans la NAVBAR horizontale
  *
  * On mappe ici les routes existantes SANS les renommer ni changer leur comportement.
+ *
+ * PAGES est construit UNE SEULE FOIS au chargement du module : des champs
+ * `label` littéraux figeraient donc la langue au premier rendu. Les libellés
+ * sont des accesseurs `get label()` qui relisent i18n.t() à chaque accès
+ * (import direct de src/i18n/index.js, pas le hook useTranslation, car cet
+ * objet vit hors composant React).
  */
 export const PAGES = [
   {
     id: 'pretraitement',
-    label: 'Prétraitement',
     icon: Database,
+    get label() { return i18n.t('nav:pages.pretraitement') },
     sections: [
-      { label: 'Traitement des données', to: '/data-processing' },
+      { to: '/data-processing', get label() { return i18n.t('nav:sections.dataProcessing') } },
     ],
   },
   {
     id: 'analyse',
-    label: 'Visualisation & Analyse',
     icon: BarChart3,
+    get label() { return i18n.t('nav:pages.analyse') },
     sections: [
-      { label: 'Univariée', to: '/univariate' },
-      { label: 'Bivariée', to: '/bivariate' },
-      { label: 'Multivariée', to: '/multivariate' },
+      { to: '/univariate', get label() { return i18n.t('nav:sections.univariate') } },
+      { to: '/bivariate', get label() { return i18n.t('nav:sections.bivariate') } },
+      { to: '/multivariate', get label() { return i18n.t('nav:sections.multivariate') } },
     ],
   },
   {
     id: 'modelisation',
-    label: 'Modélisation',
     icon: Brain,
+    get label() { return i18n.t('nav:pages.modelisation') },
     sections: [
-      { label: 'Modélisation & ML', to: '/modeling' },
+      { to: '/modeling', get label() { return i18n.t('nav:sections.modeling') } },
     ],
   },
   {
     id: 'guide',
-    label: 'Guide de démarrage',
     icon: BookOpen,
+    get label() { return i18n.t('nav:pages.guide') },
     sections: [
-      { label: 'Guide de démarrage', to: '/guide' },
+      { to: '/guide', get label() { return i18n.t('nav:sections.guide') } },
     ],
   },
 ]

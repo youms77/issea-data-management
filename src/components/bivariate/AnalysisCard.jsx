@@ -1,36 +1,33 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Loader2 } from 'lucide-react'
 import { Panel, PanelBody, PanelHeader, Select, cn } from '../ui.jsx'
 import ChartFrame from '../charts/ChartFrame.jsx'
 import { ChartDispatcher, chartHeight, chartMeta } from '../charts/bivariate/index.jsx'
 import { useData } from '../../context/DataContext.jsx'
+import { fmtInt, fmtNum as fmtLocale } from '../../lib/format.js'
 import api from '../../lib/api.js'
-
-const TYPE_LABEL = {
-  quant_quant: 'Quantitative × Quantitative',
-  quant_qual:  'Quantitative × Qualitative',
-  qual_qual:   'Qualitative × Qualitative',
-}
 
 /* Sous-titre de la figure : le type d'analyse, le nom du graphique affiché, et
    surtout le nombre de paires réellement utilisées. Les paires écartées faute
    de valeur sont annoncées, pas passées sous silence. */
-function buildSubtitle(analysis, chartTitle) {
+function buildSubtitle(analysis, chartTitle, t) {
   const kept = analysis.complete_cases
   const total = analysis.n_obs
-  const parts = [TYPE_LABEL[analysis.analysis_type], chartTitle]
+  const parts = [t(`typeLabel.${analysis.analysis_type}`), chartTitle]
   if (kept != null) {
     const dropped = total != null && total > kept ? total - kept : 0
     parts.push(
       dropped
-        ? `n = ${kept.toLocaleString('fr-FR')} sur ${total.toLocaleString('fr-FR')} (${dropped.toLocaleString('fr-FR')} paires écartées faute de valeur)`
-        : `n = ${kept.toLocaleString('fr-FR')}`
+        ? t('analysisCard.nOfTotalDropped', { kept: fmtInt(kept), total: fmtInt(total), dropped: fmtInt(dropped) })
+        : t('analysisCard.nOnly', { kept: fmtInt(kept) })
     )
   }
   return parts.filter(Boolean).join(' · ')
 }
 
 export default function AnalysisCard({ analysis }) {
+  const { t } = useTranslation('bivariate')
   const { sessionId } = useData()
   const [graphType, setGraphType] = useState(analysis.graph_type)
   const [chartData, setChartData] = useState(analysis.chart_data)
@@ -56,13 +53,13 @@ export default function AnalysisCard({ analysis }) {
       const res = await api.bivariateChart(sessionId, analysis.x, analysis.y, newType)
       setChartData(res.chart_data)
     } catch (e) {
-      setChartError(e.message || 'Erreur lors du changement de graphique')
+      setChartError(e.message || t('analysisCard.chartChangeError'))
     } finally {
       setChartLoading(false)
     }
   }
 
-  const meta = chartMeta(chartData)
+  const meta = chartMeta(chartData, t)
   const state = chartError ? 'error' : chartLoading ? 'loading' : chartData?.empty ? 'empty' : 'ready'
 
   return (
@@ -70,7 +67,7 @@ export default function AnalysisCard({ analysis }) {
     {/* ============ BLOC 1 — le graphique, élément central, pleine largeur ============ */}
     <ChartFrame
       title={`${analysis.x} × ${analysis.y}`}
-      subtitle={buildSubtitle(analysis, meta.title)}
+      subtitle={buildSubtitle(analysis, meta.title, t)}
       help={meta.help}
       footnote={meta.footnote}
       state={state}
@@ -85,7 +82,7 @@ export default function AnalysisCard({ analysis }) {
             <Select
               value={graphType}
               onChange={(e) => onGraphTypeChange(e.target.value)}
-              aria-label="Type de graphique"
+              aria-label={t('analysisCard.chartTypeAriaLabel')}
             >
               {(analysis.available_graph_types || []).map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>
@@ -95,17 +92,17 @@ export default function AnalysisCard({ analysis }) {
         </div>
       }
     >
-      <ChartDispatcher chartData={chartData} />
+      <ChartDispatcher chartData={chartData} t={t} />
     </ChartFrame>
 
     {/* ============ BLOC 2 — les tests statistiques ============ */}
-    <StatisticsPanel analysis={analysis} />
+    <StatisticsPanel analysis={analysis} t={t} />
 
     {/* ============ BLOC 3 — la lecture, APRÈS les chiffres ============
         Elle était auparavant posée en gros au-dessus du graphique, qu'elle
         écrasait. Elle vient maintenant conclure : on voit la figure, on lit
         les tests, puis on lit la phrase qui les résume. */}
-    <ReadingPanel interpretation={analysis.interpretation} />
+    <ReadingPanel interpretation={analysis.interpretation} t={t} />
     </div>
   )
 }
@@ -123,8 +120,8 @@ export default function AnalysisCard({ analysis }) {
    quel que soit le type d'analyse.
    ========================================================================== */
 
-function StatisticsPanel({ analysis }) {
-  const blocks = buildStatBlocks(analysis)
+function StatisticsPanel({ analysis, t }) {
+  const blocks = buildStatBlocks(analysis, t)
   if (!blocks.length) return null
 
   const cols =
@@ -134,7 +131,7 @@ function StatisticsPanel({ analysis }) {
 
   return (
     <Panel>
-      <PanelHeader>Tests statistiques</PanelHeader>
+      <PanelHeader>{t('analysisCard.statisticsPanelTitle')}</PanelHeader>
       <PanelBody>
         <div className={cn('grid grid-cols-1 gap-x-10 gap-y-8', cols)}>
           {blocks.map((b) => (
@@ -189,99 +186,100 @@ function looksNumeric(v) {
 
 /* ---------- Construction des blocs, selon le type d'analyse ---------- */
 
-function buildStatBlocks(analysis) {
+function buildStatBlocks(analysis, t) {
   const s = analysis.statistics || {}
-  const t = analysis.analysis_type
+  const type = analysis.analysis_type
+  const r = (key, opts) => t(`analysisCard.rows.${key}`, opts)
   let groups = []
 
-  if (t === 'quant_quant') {
+  if (type === 'quant_quant') {
     groups = [
       {
-        title: 'Corrélations',
+        title: t('analysisCard.blocks.correlations'),
         rows: [
-          ['Pearson r', fmt(s.pearson_r, 4), pVal(s.pearson_p)],
-          ['Spearman ρ', fmt(s.spearman_r, 4), pVal(s.spearman_p)],
-          ['Kendall τ', fmt(s.kendall_tau, 4), pVal(s.kendall_p)],
+          [r('pearsonR'), fmt(s.pearson_r, 4), pVal(s.pearson_p, t)],
+          [r('spearmanRho'), fmt(s.spearman_r, 4), pVal(s.spearman_p, t)],
+          [r('kendallTau'), fmt(s.kendall_tau, 4), pVal(s.kendall_p, t)],
         ],
       },
       {
-        title: 'Régression',
+        title: t('analysisCard.blocks.regression'),
         rows: [
-          ['Pente', fmt(s.slope, 4), null],
-          ['Intercept', fmt(s.intercept, 3), null],
-          ['R²', fmt(s.r_squared, 4), null],
-          ['p-value (pente)', null, pVal(s.slope_p)],
+          [r('slope'), fmt(s.slope, 4), null],
+          [r('intercept'), fmt(s.intercept, 3), null],
+          [r('rSquared'), fmt(s.r_squared, 4), null],
+          [r('slopePValue'), null, pVal(s.slope_p, t)],
         ],
       },
     ]
     if (s.shapiro_x_p !== undefined || s.jarque_bera_x_p !== undefined) {
       groups.push({
-        title: 'Normalité',
+        title: t('analysisCard.blocks.normality'),
         rows: [
-          s.shapiro_x_p !== undefined ? [`Shapiro ${analysis.x}`, fmt(s.shapiro_x_stat, 3), pVal(s.shapiro_x_p)] : null,
-          s.shapiro_y_p !== undefined ? [`Shapiro ${analysis.y}`, fmt(s.shapiro_y_stat, 3), pVal(s.shapiro_y_p)] : null,
-          s.jarque_bera_x_p !== undefined ? [`Jarque-Bera ${analysis.x}`, fmt(s.jarque_bera_x_stat, 3), pVal(s.jarque_bera_x_p)] : null,
-          s.jarque_bera_y_p !== undefined ? [`Jarque-Bera ${analysis.y}`, fmt(s.jarque_bera_y_stat, 3), pVal(s.jarque_bera_y_p)] : null,
+          s.shapiro_x_p !== undefined ? [r('shapiro', { var: analysis.x }), fmt(s.shapiro_x_stat, 3), pVal(s.shapiro_x_p, t)] : null,
+          s.shapiro_y_p !== undefined ? [r('shapiro', { var: analysis.y }), fmt(s.shapiro_y_stat, 3), pVal(s.shapiro_y_p, t)] : null,
+          s.jarque_bera_x_p !== undefined ? [r('jarqueBera', { var: analysis.x }), fmt(s.jarque_bera_x_stat, 3), pVal(s.jarque_bera_x_p, t)] : null,
+          s.jarque_bera_y_p !== undefined ? [r('jarqueBera', { var: analysis.y }), fmt(s.jarque_bera_y_stat, 3), pVal(s.jarque_bera_y_p, t)] : null,
         ].filter(Boolean),
       })
     }
   }
 
-  if (t === 'quant_qual') {
+  if (type === 'quant_qual') {
     groups = [
       {
-        title: 'Comparaison de moyennes',
+        title: t('analysisCard.blocks.meansComparison'),
         rows: [
-          ['ANOVA F', fmt(s.f_statistic, 3), pVal(s.f_p_value)],
-          s.welch_t !== undefined ? ['Welch t (2 grp.)', fmt(s.welch_t, 3), pVal(s.welch_p)] : null,
-          s.kruskal_h !== undefined ? ['Kruskal-Wallis H', fmt(s.kruskal_h, 3), pVal(s.kruskal_p)] : null,
+          [r('anovaF'), fmt(s.f_statistic, 3), pVal(s.f_p_value, t)],
+          s.welch_t !== undefined ? [r('welchT'), fmt(s.welch_t, 3), pVal(s.welch_p, t)] : null,
+          s.kruskal_h !== undefined ? [r('kruskalH'), fmt(s.kruskal_h, 3), pVal(s.kruskal_p, t)] : null,
         ].filter(Boolean),
       },
       {
-        title: 'Égalité des variances',
+        title: t('analysisCard.blocks.varianceEquality'),
         rows: [
-          s.levene_p !== undefined ? ['Levene', fmt(s.levene_stat, 3), pVal(s.levene_p)] : null,
-          s.bartlett_p !== undefined ? ['Bartlett', fmt(s.bartlett_stat, 3), pVal(s.bartlett_p)] : null,
+          s.levene_p !== undefined ? [r('levene'), fmt(s.levene_stat, 3), pVal(s.levene_p, t)] : null,
+          s.bartlett_p !== undefined ? [r('bartlett'), fmt(s.bartlett_stat, 3), pVal(s.bartlett_p, t)] : null,
         ].filter(Boolean),
       },
       {
-        title: 'Description',
+        title: t('analysisCard.blocks.description'),
         rows: [
-          ['Variable quantitative', s.quant_variable, null],
-          ['Variable qualitative', s.qual_variable, null],
-          ['Nombre de groupes', s.n_groups, null],
+          [r('quantVariable'), s.quant_variable, null],
+          [r('qualVariable'), s.qual_variable, null],
+          [r('nGroups'), s.n_groups, null],
         ],
       },
     ].filter((g) => g.rows.length > 0)
   }
 
-  if (t === 'qual_qual') {
+  if (type === 'qual_qual') {
     groups = [
       {
-        title: 'Indépendance',
+        title: t('analysisCard.blocks.independence'),
         rows: [
-          ['χ²', fmt(s.chi2_stat, 3), pVal(s.chi2_p)],
-          ['Degrés de liberté', s.chi2_df, null],
-          ['χ² critique (α=5%)', fmt(s.chi2_critical, 3), null],
-          s.fisher_exact_p !== undefined ? ['Fisher exact (2×2)', null, pVal(s.fisher_exact_p)] : null,
-          s.odds_ratio !== undefined ? ['Odds ratio', fmt(s.odds_ratio, 3), null] : null,
+          [r('chi2'), fmt(s.chi2_stat, 3), pVal(s.chi2_p, t)],
+          [r('degreesFreedom'), s.chi2_df, null],
+          [r('chi2Critical'), fmt(s.chi2_critical, 3), null],
+          s.fisher_exact_p !== undefined ? [r('fisherExact'), null, pVal(s.fisher_exact_p, t)] : null,
+          s.odds_ratio !== undefined ? [r('oddsRatio'), fmt(s.odds_ratio, 3), null] : null,
         ].filter(Boolean),
       },
       {
-        title: 'Association',
+        title: t('analysisCard.blocks.association'),
         rows: [
-          ['Cramér\'s V', fmt(s.cramers_v, 4), null],
-          ['Coef. de contingence', fmt(s.contingency_coeff, 4), null],
-          s.lambda_y_given_x !== undefined ? ['λ Goodman-Kruskal (Y|X)', fmt(s.lambda_y_given_x, 4), null] : null,
+          [r('cramersV'), fmt(s.cramers_v, 4), null],
+          [r('contingencyCoeff'), fmt(s.contingency_coeff, 4), null],
+          s.lambda_y_given_x !== undefined ? [r('lambdaGoodmanKruskal'), fmt(s.lambda_y_given_x, 4), null] : null,
         ].filter(Boolean),
       },
       {
-        title: 'Table',
+        title: t('analysisCard.blocks.table'),
         rows: [
-          [`Lignes (${analysis.x})`, s.n_rows, null],
-          [`Colonnes (${analysis.y})`, s.n_cols, null],
-          ['Total observations', s.total_observations, null],
-          ['Cellules <5 effectifs', s.low_freq_cells, null],
+          [r('rows', { var: analysis.x }), s.n_rows, null],
+          [r('cols', { var: analysis.y }), s.n_cols, null],
+          [r('totalObservations'), s.total_observations, null],
+          [r('lowFreqCells'), s.low_freq_cells, null],
         ],
       },
     ]
@@ -291,21 +289,21 @@ function buildStatBlocks(analysis) {
   // c'est ce qui permet à la grille de se remplir au lieu de laisser un trou.
   const effectRows = Object.entries(analysis.effect_sizes || {})
     .filter(([k]) => k !== 'error')
-    .map(([k, v]) => [HUMAN_KEYS[k] || k, String(v), null])
+    .map(([k, v]) => [HUMAN_KEYS[k] ? t(HUMAN_KEYS[k]) : k, String(v), null])
 
   const blocks = groups.filter((g) => g.rows.length > 0)
   if (effectRows.length) {
-    blocks.push({ title: 'Tailles d’effet', rows: effectRows, accent: true })
+    blocks.push({ title: t('analysisCard.blocks.effectSizes'), rows: effectRows, accent: true })
   }
   return blocks
 }
 
 const HUMAN_KEYS = {
-  correlation_interpretation: 'Force de la corrélation',
-  variance_explained: 'Variance expliquée',
-  r_squared_interpretation: 'Taille d\'effet R²',
-  eta_squared_interpretation: 'Taille d\'effet η²',
-  cramers_v_interpretation: 'Force de l\'association',
+  correlation_interpretation: 'analysisCard.humanKeys.correlationInterpretation',
+  variance_explained: 'analysisCard.humanKeys.varianceExplained',
+  r_squared_interpretation: 'analysisCard.humanKeys.rSquaredInterpretation',
+  eta_squared_interpretation: 'analysisCard.humanKeys.etaSquaredInterpretation',
+  cramers_v_interpretation: 'analysisCard.humanKeys.cramersVInterpretation',
 }
 
 /* =============================================================================
@@ -317,14 +315,14 @@ const HUMAN_KEYS = {
    confondre, l'une est calculée, l'autre est générée.
    ========================================================================== */
 
-function ReadingPanel({ interpretation }) {
+function ReadingPanel({ interpretation, t }) {
   const summary = interpretation?.summary
   const recos = interpretation?.recommendations || []
   if (!summary && !recos.length) return null
 
   return (
     <Panel>
-      <PanelHeader>Lecture</PanelHeader>
+      <PanelHeader>{t('analysisCard.readingPanelTitle')}</PanelHeader>
       <PanelBody>
         <div className={cn('grid grid-cols-1 gap-x-10 gap-y-6', recos.length && 'md:grid-cols-[1.5fr_1fr]')}>
           {summary && (
@@ -332,7 +330,7 @@ function ReadingPanel({ interpretation }) {
           )}
           {recos.length > 0 && (
             <div className={cn(summary && 'md:border-l md:border-border md:pl-10')}>
-              <div className="eyebrow mb-2.5">Pistes</div>
+              <div className="eyebrow mb-2.5">{t('analysisCard.pistesLabel')}</div>
               <ul className="space-y-2 text-[13px]">
                 {recos.map((r, i) => (
                   <li key={i} className="flex items-start gap-2 text-muted leading-relaxed">
@@ -355,19 +353,16 @@ function fmt(v, digits = 3) {
   if (v === null || v === undefined || v === '') return '—'
   if (typeof v === 'number') {
     if (!Number.isFinite(v)) return '∞'
-    if (Math.abs(v) >= 10000) return v.toLocaleString('fr-FR', { maximumFractionDigits: 0 })
+    if (Math.abs(v) >= 10000) return fmtLocale(v, { maximumFractionDigits: 0 })
     return v.toFixed(digits)
   }
   return String(v)
 }
 
-function pVal(p) {
+function pVal(p, t) {
   if (p === null || p === undefined) return null
   if (typeof p !== 'number' || !Number.isFinite(p)) return null
   const sig = p < 0.05
-  let label
-  if (p < 0.001) label = 'p < 0.001'
-  else if (p < 0.01) label = `p = ${p.toFixed(3)}`
-  else label = `p = ${p.toFixed(3)}`
+  const label = p < 0.001 ? t('analysisCard.pValueLess', { threshold: '0.001' }) : t('analysisCard.pValueEq', { value: p.toFixed(3) })
   return { label, tone: sig ? 'text-accent' : 'text-subtle' }
 }

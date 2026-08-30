@@ -24,34 +24,34 @@ import {
 } from '../plotHelpers.js'
 
 /* Axe des catégories commun aux quatre figures. */
-function categoryAxis(t, labels, horizontal, label) {
+function categoryAxis(theme, labels, horizontal, label) {
   return {
-    ...t.axis,
+    ...theme.axis,
     type: 'category',
     categoryorder: 'array',
     categoryarray: horizontal ? [...labels].reverse() : labels,
     tickangle: horizontal ? 0 : tickAngle(labels),
-    title: axisTitle(label, t),
+    title: axisTitle(label, theme),
     gridcolor: 'rgba(0,0,0,0)',
   }
 }
 
-function valueAxis(t, label) {
-  return { ...t.axis, title: axisTitle(label, t), zeroline: false }
+function valueAxis(theme, label) {
+  return { ...theme.axis, title: axisTitle(label, theme), zeroline: false }
 }
 
 /** Effectifs par groupe, en note de bas de figure plutôt que collés sous l'axe. */
-export function groupsFootnote(data, extra = '') {
+export function groupsFootnote(data, t, extra = '') {
   const groups = data.groups || []
   const counts = groups.map((g) => `${g.label} (n = ${fmtInt(g.n ?? g.n_total)})`).join(' · ')
-  return `${extra}${extra ? ' ' : ''}Effectifs : ${counts}.`
+  return `${extra}${extra ? ' ' : ''}${t('charts.groupCounts', { counts })}`
 }
 
 /* ---------------------------------------------------------------------------
    Boîtes à moustaches
    ------------------------------------------------------------------------ */
-export function GroupedBoxplot({ data }) {
-  const t = useChartTheme()
+export function GroupedBoxplot({ data, t: tr }) {
+  const theme = useChartTheme()
   const groups = data.groups || []
   const labels = groups.map((g) => String(g.label))
   const horizontal = preferHorizontal(labels)
@@ -70,14 +70,14 @@ export function GroupedBoxplot({ data }) {
       upperfence: groups.map((g) => g.whisker_hi),
       [horizontal ? 'y' : 'x']: labels,
       orientation: horizontal ? 'h' : 'v',
-      marker: { color: withAlpha(t.color.accent, 0.16) },
-      line: { color: t.color.accent, width: 1.6 },
-      fillcolor: withAlpha(t.color.accent, 0.14),
+      marker: { color: withAlpha(theme.color.accent, 0.16) },
+      line: { color: theme.color.accent, width: 1.6 },
+      fillcolor: withAlpha(theme.color.accent, 0.14),
       /* Pas de `hovertemplate` ici : l'info-bulle native d'une boîte affiche
          déjà le résumé à cinq nombres (min, Q1, médiane, Q3, max), ce qui est
          exactement ce qu'on veut lire. La personnaliser reviendrait à la
          réécrire moins bien. */
-      hoverlabel: t.hoverlabel,
+      hoverlabel: theme.hoverlabel,
     }
 
     /* Les valeurs aberrantes ne peuvent pas voyager dans une trace `box` à
@@ -94,38 +94,38 @@ export function GroupedBoxplot({ data }) {
     const outliers = outLabels.length && {
       type: 'scatter',
       mode: 'markers',
-      name: 'Valeurs aberrantes',
+      name: tr('charts.traceNames.outliers'),
       [horizontal ? 'y' : 'x']: outLabels,
       [horizontal ? 'x' : 'y']: outValues,
       marker: {
         size: 6,
         color: 'rgba(0,0,0,0)',
-        line: { color: t.color.muted, width: 1 },
+        line: { color: theme.color.muted, width: 1 },
       },
-      hovertemplate: `%{${horizontal ? 'y' : 'x'}}<br>${data.quant_label} : %{${horizontal ? 'x' : 'y'}:.4g}<extra>aberrante</extra>`,
+      hovertemplate: `%{${horizontal ? 'y' : 'x'}}<br>${data.quant_label} : %{${horizontal ? 'x' : 'y'}:.4g}<extra>${tr('charts.traceNames.outliers')}</extra>`,
     }
 
-    const cat = categoryAxis(t, labels, horizontal, data.qual_label)
-    const val = valueAxis(t, data.quant_label)
+    const cat = categoryAxis(theme, labels, horizontal, data.qual_label)
+    const val = valueAxis(theme, data.quant_label)
 
     return {
       traces: [box, outliers].filter(Boolean),
-      layout: mergeLayout(t.layout, {
+      layout: mergeLayout(theme.layout, {
         xaxis: horizontal ? val : cat,
         yaxis: horizontal ? cat : val,
         boxgap: 0.45,
         margin: { l: horizontal ? 140 : 68, r: 24, t: 12, b: 56 },
       }),
     }
-  }, [groups, labels, horizontal, data.quant_label, data.qual_label, t])
+  }, [groups, labels, horizontal, data.quant_label, data.qual_label, theme, tr])
 
   return (
     <Plot
       data={traces}
       layout={layout}
-      config={t.config}
+      config={theme.config}
       style={{ height: horizontal ? horizontalHeight(labels.length) : '100%' }}
-      ariaLabel={`Distribution de ${data.quant_label} selon ${data.qual_label}`}
+      ariaLabel={tr('charts.ariaLabels.boxplot', { quant: data.quant_label, qual: data.qual_label })}
     />
   )
 }
@@ -138,11 +138,11 @@ export function GroupedBoxplot({ data }) {
    on trace donc l'aire fermée de cette densité, symétrisée. Même figure, aucun
    recalcul, et un module de moins dans le bundle.
    ------------------------------------------------------------------------ */
-export function GroupedViolin({ data }) {
-  const t = useChartTheme()
+export function GroupedViolin({ data, t: tr }) {
+  const theme = useChartTheme()
   const groups = data.groups || []
   const labels = groups.map((g) => String(g.label))
-  const palette = t.categorical(groups.length)
+  const palette = theme.categorical(groups.length)
 
   const { traces, layout } = useMemo(() => {
     const out = []
@@ -178,7 +178,7 @@ export function GroupedViolin({ data }) {
         x: [center - 0.05, center + 0.05, center + 0.05, center - 0.05, center - 0.05],
         y: [g.q1, g.q1, g.q3, g.q3, g.q1],
         fill: 'toself',
-        fillcolor: withAlpha(t.color.fg, 0.55),
+        fillcolor: withAlpha(theme.color.fg, 0.55),
         line: { width: 0 },
         hoverinfo: 'skip',
         showlegend: false,
@@ -190,41 +190,41 @@ export function GroupedViolin({ data }) {
         mode: 'lines',
         x: [center - 0.13, center + 0.13],
         y: [g.median, g.median],
-        line: { color: t.color.surface, width: 2.4 },
-        hovertemplate:
-          `${g.label}<br>médiane ${fmtNum(g.median)}<br>Q1 ${fmtNum(g.q1)} · Q3 ${fmtNum(g.q3)}` +
-          `<br>n = ${fmtInt(g.n)}<extra></extra>`,
+        line: { color: theme.color.surface, width: 2.4 },
+        hovertemplate: tr('charts.hover.violinTooltip', {
+          label: g.label, median: fmtNum(g.median), q1: fmtNum(g.q1), q3: fmtNum(g.q3), n: fmtInt(g.n),
+        }) + '<extra></extra>',
         showlegend: false,
       })
     })
 
     return {
       traces: out,
-      layout: mergeLayout(t.layout, {
+      layout: mergeLayout(theme.layout, {
         xaxis: {
-          ...t.axis,
+          ...theme.axis,
           tickmode: 'array',
           tickvals: labels.map((_, i) => i),
           ticktext: labels,
           tickangle: tickAngle(labels),
           range: [-0.6, labels.length - 0.4],
           gridcolor: 'rgba(0,0,0,0)',
-          title: axisTitle(data.qual_label, t),
+          title: axisTitle(data.qual_label, theme),
         },
-        yaxis: valueAxis(t, data.quant_label),
+        yaxis: valueAxis(theme, data.quant_label),
         margin: { l: 68, r: 24, t: 12, b: 56 },
       }),
     }
-  }, [groups, labels, palette, data.quant_label, data.qual_label, t])
+  }, [groups, labels, palette, data.quant_label, data.qual_label, theme, tr])
 
-  return <Plot data={traces} layout={layout} config={t.config} style={{ height: '100%' }} ariaLabel={`Densité de ${data.quant_label} selon ${data.qual_label}`} />
+  return <Plot data={traces} layout={layout} config={theme.config} style={{ height: '100%' }} ariaLabel={tr('charts.ariaLabels.violin', { quant: data.quant_label, qual: data.qual_label })} />
 }
 
 /* ---------------------------------------------------------------------------
    Moyennes et intervalles de confiance à 95 %
    ------------------------------------------------------------------------ */
-export function MeanBars({ data }) {
-  const t = useChartTheme()
+export function MeanBars({ data, t: tr }) {
+  const theme = useChartTheme()
   const groups = data.groups || []
   const labels = groups.map((g) => String(g.label))
   const horizontal = preferHorizontal(labels)
@@ -242,28 +242,28 @@ export function MeanBars({ data }) {
       symmetric: false,
       array: groups.map((g) => g.ci_hi - g.mean),
       arrayminus: groups.map((g) => g.mean - g.ci_lo),
-      color: t.color.fg,
+      color: theme.color.fg,
       thickness: 1.4,
       width: 5,
     }
 
     const bar = {
       type: 'bar',
-      name: 'Moyenne',
+      name: tr('charts.traceNames.mean'),
       [horizontal ? 'y' : 'x']: labels,
       [horizontal ? 'x' : 'y']: means,
       orientation: horizontal ? 'h' : 'v',
-      marker: { color: withAlpha(t.color.accent, 0.85), line: { width: 0 } },
+      marker: { color: withAlpha(theme.color.accent, 0.85), line: { width: 0 } },
       [horizontal ? 'error_x' : 'error_y']: err,
       customdata: groups.map((g) => [g.ci_lo, g.ci_hi, g.n]),
       hovertemplate:
-        `%{${horizontal ? 'y' : 'x'}}<br>moyenne %{${horizontal ? 'x' : 'y'}:.4g}` +
-        '<br>IC 95 % : %{customdata[0]:.4g} à %{customdata[1]:.4g}' +
+        `%{${horizontal ? 'y' : 'x'}}<br>${tr('charts.hover.meanLabel')} %{${horizontal ? 'x' : 'y'}:.4g}` +
+        `<br>${tr('charts.hover.ci95Label')} %{customdata[0]:.4g} ${tr('charts.hover.rangeTo')} %{customdata[1]:.4g}` +
         '<br>n = %{customdata[2]}<extra></extra>',
     }
 
-    const cat = categoryAxis(t, labels, horizontal, data.qual_label)
-    const val = valueAxis(t, data.quant_label)
+    const cat = categoryAxis(theme, labels, horizontal, data.qual_label)
+    const val = valueAxis(theme, data.quant_label)
 
     const shapes = gm == null ? [] : [{
       type: 'line',
@@ -273,12 +273,12 @@ export function MeanBars({ data }) {
       x1: horizontal ? gm : 1,
       y0: horizontal ? 0 : gm,
       y1: horizontal ? 1 : gm,
-      line: { color: t.color.subtle, width: 1.2, dash: 'dash' },
+      line: { color: theme.color.subtle, width: 1.2, dash: 'dash' },
     }]
 
     return {
       traces: [bar],
-      layout: mergeLayout(t.layout, {
+      layout: mergeLayout(theme.layout, {
         xaxis: horizontal ? val : cat,
         yaxis: horizontal ? cat : val,
         shapes,
@@ -286,25 +286,21 @@ export function MeanBars({ data }) {
         margin: { l: horizontal ? 140 : 68, r: 24, t: 12, b: 56 },
       }),
     }
-  }, [groups, labels, horizontal, data.quant_label, data.qual_label, t])
+  }, [groups, labels, horizontal, data.quant_label, data.qual_label, theme, tr])
 
   return (
     <Plot
       data={traces}
       layout={layout}
-      config={t.config}
+      config={theme.config}
       style={{ height: horizontal ? horizontalHeight(labels.length) : '100%' }}
-      ariaLabel={`Moyenne de ${data.quant_label} par ${data.qual_label}, avec intervalles de confiance`}
+      ariaLabel={tr('charts.ariaLabels.meanBar', { quant: data.quant_label, qual: data.qual_label })}
     />
   )
 }
 
-export function meanBarsFootnote(data) {
-  return (
-    'Barres : moyenne du groupe. Moustaches : intervalle de confiance à 95 % (loi de Student). ' +
-    'Ligne pointillée : moyenne générale. Deux intervalles qui ne se recouvrent pas signalent un écart net, ' +
-    'mais le test formel reste celui du tableau ci-dessous. ' + groupsFootnote(data)
-  )
+export function meanBarsFootnote(data, t) {
+  return t('charts.meta.meanBar.footnote') + ' ' + groupsFootnote(data, t)
 }
 
 /* ---------------------------------------------------------------------------
@@ -316,11 +312,11 @@ export function meanBarsFootnote(data) {
    sur d'autres chiffres que ceux de la boîte à moustaches. Deux vues du même
    couple ne doivent jamais afficher deux résumés différents.
    ------------------------------------------------------------------------ */
-export function StripPlot({ data }) {
-  const t = useChartTheme()
+export function StripPlot({ data, t: tr }) {
+  const theme = useChartTheme()
   const groups = data.groups || []
   const labels = groups.map((g) => String(g.label))
-  const palette = t.categorical(groups.length)
+  const palette = theme.categorical(groups.length)
 
   const { traces, layout } = useMemo(() => {
     const out = groups.map((g, i) => ({
@@ -335,26 +331,23 @@ export function StripPlot({ data }) {
       line: { width: 0 },
       hoveron: 'points',
       marker: { size: 5, color: palette[i], opacity: 0.6, line: { width: 0 } },
-      hovertemplate: `${g.label}<br>${data.quant_label} : %{y:.4g}<extra></extra>`,
+      hovertemplate: tr('charts.hover.stripPoint', { label: g.label, quantLabel: data.quant_label }) + '<extra></extra>',
       showlegend: false,
     }))
 
     return {
       traces: out,
-      layout: mergeLayout(t.layout, {
-        xaxis: categoryAxis(t, labels, false, data.qual_label),
-        yaxis: valueAxis(t, data.quant_label),
+      layout: mergeLayout(theme.layout, {
+        xaxis: categoryAxis(theme, labels, false, data.qual_label),
+        yaxis: valueAxis(theme, data.quant_label),
         margin: { l: 68, r: 24, t: 12, b: 56 },
       }),
     }
-  }, [groups, labels, palette, data.quant_label, data.qual_label, t])
+  }, [groups, labels, palette, data.quant_label, data.qual_label, theme, tr])
 
-  return <Plot data={traces} layout={layout} config={t.config} style={{ height: '100%' }} ariaLabel={`Observations de ${data.quant_label} par ${data.qual_label}`} />
+  return <Plot data={traces} layout={layout} config={theme.config} style={{ height: '100%' }} ariaLabel={tr('charts.ariaLabels.strip', { quant: data.quant_label, qual: data.qual_label })} />
 }
 
-export function stripFootnote(data) {
-  return (
-    'Chaque point est une observation, dispersée horizontalement pour éviter les superpositions. ' +
-    'Au plus 200 points par groupe sont tracés. ' + groupsFootnote(data)
-  )
+export function stripFootnote(data, t) {
+  return t('charts.meta.strip.footnote') + ' ' + groupsFootnote(data, t)
 }

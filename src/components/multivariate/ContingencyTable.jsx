@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Tabs } from '../ui.jsx'
 
 /**
@@ -17,6 +18,7 @@ import { Tabs } from '../ui.jsx'
  *   x, y             : noms des deux variables (result.x, result.y)
  */
 export default function ContingencyTable({ contingencyTable = [], x = 'X', y = 'Y' }) {
+  const { t } = useTranslation('multivariate')
   const [view, setView] = useState('counts') // counts | rowProfiles | colProfiles
 
   // La première colonne porte le nom de la variable ligne (x) ; les autres sont
@@ -63,17 +65,17 @@ export default function ContingencyTable({ contingencyTable = [], x = 'X', y = '
       <div className="flex items-center justify-between gap-4">
         <Tabs
           items={[
-            { value: 'counts', label: 'Effectifs' },
-            { value: 'rowProfiles', label: 'Profils ligne' },
-            { value: 'colProfiles', label: 'Profils colonne' },
+            { value: 'counts', label: t('contingency.tabCounts') },
+            { value: 'rowProfiles', label: t('contingency.tabRowProfiles') },
+            { value: 'colProfiles', label: t('contingency.tabColProfiles') },
           ]}
           value={view}
           onChange={setView}
         />
         <span className="eyebrow hidden sm:inline">
-          {view === 'counts' && 'Nombre d\u2019observations par croisement'}
-          {view === 'rowProfiles' && `Répartition en % à l\u2019intérieur de chaque ${x}`}
-          {view === 'colProfiles' && `Répartition en % à l\u2019intérieur de chaque ${y}`}
+          {view === 'counts' && t('contingency.captionCounts')}
+          {view === 'rowProfiles' && t('contingency.captionRow', { x })}
+          {view === 'colProfiles' && t('contingency.captionCol', { y })}
         </span>
       </div>
 
@@ -90,7 +92,7 @@ export default function ContingencyTable({ contingencyTable = [], x = 'X', y = '
                 </th>
               ))}
               <th className="bg-surface-2 px-3 py-2 text-right font-semibold text-fg border-l border-border">
-                Total
+                {t('contingency.total')}
               </th>
             </tr>
           </thead>
@@ -123,7 +125,7 @@ export default function ContingencyTable({ contingencyTable = [], x = 'X', y = '
           <tfoot>
             <tr className="border-t border-border-strong">
               <th className="sticky left-0 z-10 bg-surface-2 text-left px-3 py-2 font-semibold text-fg">
-                Total
+                {t('contingency.total')}
               </th>
               {colLabels.map((c, j) => (
                 <td key={c} className="bg-surface-2 px-3 py-2 text-right font-mono font-semibold text-fg">
@@ -141,12 +143,9 @@ export default function ContingencyTable({ contingencyTable = [], x = 'X', y = '
       </div>
 
       <p className="text-[12px] text-muted leading-relaxed">
-        {view === 'counts' &&
-          'Chaque case compte les observations qui croisent une modalité de ligne et une modalité de colonne.'}
-        {view === 'rowProfiles' &&
-          `Chaque ligne somme à 100% : on lit la composition d\u2019un ${x} donné selon les modalités de ${y}. Deux lignes aux profils proches se ressembleront sur le plan factoriel.`}
-        {view === 'colProfiles' &&
-          `Chaque colonne somme à 100% : on lit la composition d\u2019un ${y} donné selon les modalités de ${x}.`}
+        {view === 'counts' && t('contingency.noteCounts')}
+        {view === 'rowProfiles' && t('contingency.noteRow', { x, y })}
+        {view === 'colProfiles' && t('contingency.noteCol', { x, y })}
       </p>
     </div>
   )

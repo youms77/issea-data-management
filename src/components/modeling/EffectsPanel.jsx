@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { BarChart3, Info, Play, Sparkles } from 'lucide-react'
 import {
   Bar, BarChart, CartesianGrid, Cell, ErrorBar, Legend, Line, LineChart,
@@ -11,10 +12,7 @@ import { fmt } from './TrainPanel.jsx'
 import { seriesColor } from '../../lib/seriesColors.js'
 import { FONT_SANS, mix, useChartTheme } from '../../lib/chartTheme.js'
 
-const AT_OPTIONS = [
-  { value: 'average', label: 'AME (effets moyens)' },
-  { value: 'mean', label: 'MEM (au point moyen)' },
-]
+const AT_CODES = ['average', 'mean']
 
 /* Modèles économétriques exposant des effets marginaux (section M3, inchangée). */
 const MARGINAL_SUPPORTED = ['clf_mnlogit', 'clf_ologit']
@@ -48,12 +46,13 @@ function heatColor(ratio, theme) {
  *  - features : variables explicatives du setup (pour les sélecteurs PDP)
  */
 export default function EffectsPanel({ run, features = [] }) {
+  const { t } = useTranslation('modeling')
   if (!run) {
     return (
       <Empty
         icon={Sparkles}
-        title="Entraînez d'abord un modèle"
-        description="L'importance des variables, la dépendance partielle et les valeurs de Shapley se calculent sur un modèle entraîné."
+        title={t('effects.emptyTitle')}
+        description={t('effects.emptyDesc')}
       />
     )
   }
@@ -62,11 +61,11 @@ export default function EffectsPanel({ run, features = [] }) {
 }
 
 function EffectsInner({ run, features }) {
+  const { t } = useTranslation('modeling')
   return (
     <div className="space-y-6">
       <Alert tone="neutral">
-        Ces mesures indiquent quelles variables aident le modèle à prédire. Elles ne donnent
-        ni le sens ni la force d'un effet, et n'établissent pas de lien de cause à effet.
+        {t('effects.guardrail')}
       </Alert>
 
       {MARGINAL_SUPPORTED.includes(run.model_id) && <MarginalEffectsSection run={run} />}
@@ -82,6 +81,7 @@ function EffectsInner({ run, features }) {
    IMPORTANCE PAR PERMUTATION — tous les modèles (chargée automatiquement)
    ========================================================================== */
 function ImportanceSection({ run }) {
+  const { t } = useTranslation('modeling')
   const { sessionId } = useData()
   const [res, setRes] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -92,7 +92,7 @@ function ImportanceSection({ run }) {
     setLoading(true); setError(null)
     api.modeling.effects(sessionId, run.run_id, { kind: 'permutation_importance' })
       .then((r) => { if (!cancelled) setRes(r) })
-      .catch((e) => { if (!cancelled) setError(e.message || "Le calcul de l'importance a échoué") })
+      .catch((e) => { if (!cancelled) setError(e.message || t('effects.importance.failed')) })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [sessionId, run.run_id])
@@ -101,8 +101,8 @@ function ImportanceSection({ run }) {
 
   return (
     <Panel>
-      <PanelHeader aside={res && <Badge tone="accent">repris dans le rapport (étape 8)</Badge>}>
-        Importance des variables (permutation)
+      <PanelHeader aside={res && <Badge tone="accent">{t('effects.reportBadge')}</Badge>}>
+        {t('effects.importance.title')}
       </PanelHeader>
       <PanelBody className="space-y-4">
         {error && <Alert tone="danger" onClose={() => setError(null)}>{error}</Alert>}
@@ -149,6 +149,7 @@ function ImportanceSection({ run }) {
    DÉPENDANCE PARTIELLE — 1 ou 2 variables, bouton « Calculer »
    ========================================================================== */
 function PdpSection({ run, features }) {
+  const { t } = useTranslation('modeling')
   const { sessionId } = useData()
   const [f1, setF1] = useState(features[0] || '')
   const [f2, setF2] = useState('')
@@ -167,7 +168,7 @@ function PdpSection({ run, features }) {
       setRes(r)
       if (r.target_class) setTargetClass(r.target_class)
     } catch (e) {
-      setError(e.message || 'Le calcul de la dépendance partielle a échoué')
+      setError(e.message || t('effects.pdp.failed'))
     } finally {
       setLoading(false)
     }
@@ -175,27 +176,27 @@ function PdpSection({ run, features }) {
 
   return (
     <Panel>
-      <PanelHeader>Dépendance partielle</PanelHeader>
+      <PanelHeader>{t('effects.pdp.title')}</PanelHeader>
       <PanelBody className="space-y-4">
         {error && <Alert tone="danger" onClose={() => setError(null)}>{error}</Alert>}
 
         <div className="flex flex-wrap items-end gap-3">
           <div>
-            <span className="eyebrow block mb-1">Variable</span>
+            <span className="eyebrow block mb-1">{t('effects.pdp.variable')}</span>
             <Select value={f1} onChange={(e) => setF1(e.target.value)}>
               {features.map((f) => <option key={f} value={f}>{f}</option>)}
             </Select>
           </div>
           <div>
-            <span className="eyebrow block mb-1">2e variable (option)</span>
+            <span className="eyebrow block mb-1">{t('effects.pdp.variable2')}</span>
             <Select value={f2} onChange={(e) => setF2(e.target.value)}>
-              <option value="">Aucune</option>
+              <option value="">{t('effects.pdp.none')}</option>
               {features.filter((f) => f !== f1).map((f) => <option key={f} value={f}>{f}</option>)}
             </Select>
           </div>
           {res?.classes && (
             <div>
-              <span className="eyebrow block mb-1">Modalité expliquée</span>
+              <span className="eyebrow block mb-1">{t('effects.pdp.explainedClass')}</span>
               <Select
                 value={targetClass}
                 onChange={(e) => { setTargetClass(e.target.value); compute(e.target.value) }}
@@ -204,7 +205,7 @@ function PdpSection({ run, features }) {
               </Select>
             </div>
           )}
-          <Button icon={Play} loading={loading} onClick={() => compute()}>Calculer</Button>
+          <Button icon={Play} loading={loading} onClick={() => compute()}>{t('effects.pdp.compute')}</Button>
         </div>
 
         {loading && <Skeleton className="h-[280px] w-full rounded-token-md" />}
@@ -261,6 +262,7 @@ function PdpSection({ run, features }) {
 
 /* Heatmap compacte (grille CSS) : intensité de l'accent = valeur prédite. */
 function PdpHeatmap({ res }) {
+  const { t } = useTranslation('modeling')
   const { xs, ys, byKey, lo, hi } = useMemo(() => {
     const xs = res.x_values, ys = res.y_values
     const byKey = {}
@@ -293,7 +295,7 @@ function PdpHeatmap({ res }) {
         ))}
       </div>
       <div className="flex items-center gap-4 text-[11px] text-subtle">
-        <span>{res.features[0]} en abscisse · {res.features[1]} en ordonnée</span>
+        <span>{t('effects.pdp.axes', { x: res.features[0], y: res.features[1] })}</span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-3 h-3 rounded-sm" style={{ background: 'color-mix(in srgb, var(--accent) 8%, transparent)' }} /> {fmt(lo, 3)}
           <span className="w-3 h-3 rounded-sm ml-2" style={{ background: 'var(--accent)' }} /> {fmt(hi, 3)}
@@ -328,6 +330,7 @@ function FragmentRow({ yv, xs, byKey, alpha, res, label }) {
    VALEURS DE SHAPLEY — modèles à base d'arbres et linéaires sklearn
    ========================================================================== */
 function ShapSection({ run }) {
+  const { t } = useTranslation('modeling')
   const { sessionId } = useData()
   const [res, setRes] = useState(null)
   const [targetClass, setTargetClass] = useState('')
@@ -343,7 +346,7 @@ function ShapSection({ run }) {
       setRes(r)
       if (r.target_class) setTargetClass(r.target_class)
     } catch (e) {
-      setError(e.message || 'Le calcul SHAP a échoué')
+      setError(e.message || t('effects.shap.failed'))
     } finally {
       setLoading(false)
     }
@@ -351,8 +354,8 @@ function ShapSection({ run }) {
 
   return (
     <Panel>
-      <PanelHeader aside={res?.available && <Badge tone="accent">repris dans le rapport (étape 8)</Badge>}>
-        Valeurs de Shapley (SHAP)
+      <PanelHeader aside={res?.available && <Badge tone="accent">{t('effects.reportBadge')}</Badge>}>
+        {t('effects.shap.title')}
       </PanelHeader>
       <PanelBody className="space-y-4">
         {error && <Alert tone="danger" onClose={() => setError(null)}>{error}</Alert>}
@@ -360,7 +363,7 @@ function ShapSection({ run }) {
         <div className="flex flex-wrap items-end gap-3">
           {res?.available && res.classes && (
             <div>
-              <span className="eyebrow block mb-1">Modalité expliquée</span>
+              <span className="eyebrow block mb-1">{t('effects.shap.explainedClass')}</span>
               <Select
                 value={targetClass}
                 onChange={(e) => { setTargetClass(e.target.value); compute(e.target.value) }}
@@ -370,7 +373,7 @@ function ShapSection({ run }) {
             </div>
           )}
           <Button icon={BarChart3} loading={loading} onClick={() => compute()}>
-            {res ? 'Recalculer' : 'Calculer (peut prendre du temps)'}
+            {res ? t('effects.shap.recompute') : t('effects.shap.compute')}
           </Button>
         </div>
 
@@ -383,14 +386,14 @@ function ShapSection({ run }) {
         {!loading && res?.available && (
           <>
             <div>
-              <p className="eyebrow mb-2">Importance globale (moyenne des |SHAP|)</p>
+              <p className="eyebrow mb-2">{t('effects.shap.globalTitle')}</p>
               <div style={{ height: Math.max(180, res.global_importance.length * 30) }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={res.global_importance} layout="vertical" margin={{ top: 8, right: 24, bottom: 8, left: 8 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-line)" horizontal={false} />
                     <XAxis type="number" tickFormatter={(v) => fmt(v, 3)} tick={{ fill: 'var(--fg-muted)', fontSize: 11 }} axisLine={{ stroke: 'var(--border)' }} tickLine={false} />
                     <YAxis type="category" dataKey="variable" width={130} tick={{ fill: 'var(--fg-muted)', fontSize: 11 }} axisLine={false} tickLine={false} />
-                    <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v) => [fmt(v), 'moyenne des |SHAP|']} />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v) => [fmt(v), t('effects.shap.meanAbsShap')]} />
                     <Bar dataKey="mean_abs_shap" fill="var(--accent)" radius={[0, 3, 3, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -401,8 +404,8 @@ function ShapSection({ run }) {
 
             <p className="text-[12.5px] text-muted leading-relaxed">{res.message_fr}</p>
             <p className="text-[12px] text-subtle">
-              Calculé sur {res.n_samples} observations du jeu d'entraînement
-              {res.target_class ? <> · modalité expliquée : <span className="font-mono">{res.target_class}</span></> : null}.
+              {t('effects.shap.computedOn', { n: res.n_samples })}
+              {res.target_class ? t('effects.shap.explainedClassSuffix', { class: res.target_class }) : ''}.
             </p>
           </>
         )}
@@ -414,6 +417,7 @@ function ShapSection({ run }) {
 /* Beeswarm simplifié : une ligne par variable, x = valeur SHAP,
    couleur = valeur de la variable (bleu = basse, rouge = élevée). */
 function ShapBeeswarm({ beeswarm }) {
+  const { t } = useTranslation('modeling')
   const theme = useChartTheme()
   const { rows, vars } = useMemo(() => {
     const vars = beeswarm.variables
@@ -431,7 +435,7 @@ function ShapBeeswarm({ beeswarm }) {
 
   return (
     <div>
-      <p className="eyebrow mb-2">Détail par observation (beeswarm simplifié)</p>
+      <p className="eyebrow mb-2">{t('effects.shap.beeswarmTitle')}</p>
       <div style={{ height: Math.max(220, vars.length * 44) }}>
         <ResponsiveContainer width="100%" height="100%">
           <ScatterChart margin={{ top: 8, right: 24, bottom: 8, left: 8 }}>
@@ -441,7 +445,7 @@ function ShapBeeswarm({ beeswarm }) {
               tickFormatter={(v) => fmt(v, 3)}
               tick={{ fill: 'var(--fg-muted)', fontSize: 11 }}
               axisLine={{ stroke: 'var(--border)' }} tickLine={false}
-              label={{ value: 'valeur SHAP (contribution à la prédiction)', position: 'insideBottom', offset: -4, fill: 'var(--fg-subtle)', fontSize: 11 }}
+              label={{ value: t('effects.shap.shapAxis'), position: 'insideBottom', offset: -4, fill: 'var(--fg-subtle)', fontSize: 11 }}
             />
             <YAxis
               type="number" dataKey="y" reversed
@@ -457,7 +461,7 @@ function ShapBeeswarm({ beeswarm }) {
               contentStyle={TOOLTIP_STYLE}
               cursor={{ strokeDasharray: '3 3', stroke: 'var(--border)' }}
               formatter={(v, name, p) => {
-                if (name === 'x') return [fmt(v), `SHAP · ${p?.payload?.variable} = ${p?.payload?.valueLabel}`]
+                if (name === 'x') return [fmt(v), t('effects.shap.shapTooltip', { variable: p?.payload?.variable, value: p?.payload?.valueLabel })]
                 return null
               }}
               labelFormatter={() => ''}
@@ -471,18 +475,17 @@ function ShapBeeswarm({ beeswarm }) {
       {/* Échelle de couleur explicite : sans elle, on voit bien que les points
           varient du bleu au rouge sans savoir ce que cela mesure. */}
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11.5px] text-subtle">
-        <span>Valeur de la variable pour l’observation :</span>
+        <span>{t('effects.shap.colorScaleLabel')}</span>
         <span className="inline-flex items-center gap-1.5">
-          <span>basse</span>
+          <span>{t('effects.shap.colorLow')}</span>
           <span
             className="inline-block h-2 w-24 rounded-full"
             style={{ background: `linear-gradient(to right, ${heatColor(0, theme)}, ${heatColor(0.5, theme)}, ${heatColor(1, theme)})` }}
           />
-          <span>élevée</span>
+          <span>{t('effects.shap.colorHigh')}</span>
         </span>
         <span className="w-full">
-          Un point à droite de zéro signale que la variable pousse la prédiction vers le haut pour
-          cette observation.
+          {t('effects.shap.beeswarmHint')}
         </span>
       </div>
     </div>
@@ -493,6 +496,8 @@ function ShapBeeswarm({ beeswarm }) {
    EFFETS MARGINAUX (M3) — logit multinomial et logit ordonné, inchangé
    ========================================================================== */
 function MarginalEffectsSection({ run }) {
+  const { t } = useTranslation('modeling')
+  const AT_OPTIONS = AT_CODES.map((value) => ({ value, label: t(`effects.at.${value}`) }))
   const { sessionId } = useData()
   const [at, setAt] = useState('average')
   const [effects, setEffects] = useState(null)
@@ -506,7 +511,7 @@ function MarginalEffectsSection({ run }) {
     api.modeling
       .marginalEffects(sessionId, run.run_id, at)
       .then((res) => { if (!cancelled) setEffects(res) })
-      .catch((e) => { if (!cancelled) setError(e.message || 'Le calcul des effets marginaux a échoué') })
+      .catch((e) => { if (!cancelled) setError(e.message || t('effects.marginal.failed')) })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [sessionId, run.run_id, at]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -524,7 +529,7 @@ function MarginalEffectsSection({ run }) {
       {!loading && effects && chart && (
         <>
           <Panel>
-            <PanelHeader aside={effects.reference && <span className="font-mono">référence : {effects.reference}</span>}>
+            <PanelHeader aside={effects.reference && <span className="font-mono">{t('effects.marginal.reference', { ref: effects.reference })}</span>}>
               {effects.kind_fr}
             </PanelHeader>
             <PanelBody className="space-y-5">
@@ -564,17 +569,17 @@ function MarginalEffectsSection({ run }) {
           </Panel>
 
           <Panel>
-            <PanelHeader>Tableau complet des effets marginaux</PanelHeader>
+            <PanelHeader>{t('effects.marginal.fullTableTitle')}</PanelHeader>
             <PanelBody className="p-0">
               <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
                 <table className="w-full text-[12.5px]">
                   <thead className="sticky top-0 bg-surface-2">
                     <tr className="text-left text-subtle border-b border-border">
-                      <th className="py-2 px-3 font-medium">Variable</th>
-                      <th className="py-2 px-3 font-medium">Modalité</th>
-                      <th className="py-2 px-3 font-medium text-right">Effet (pp)</th>
-                      <th className="py-2 px-3 font-medium text-right">Erreur-type</th>
-                      <th className="py-2 px-3 font-medium text-right">p-value</th>
+                      <th className="py-2 px-3 font-medium">{t('effects.marginal.colVariable')}</th>
+                      <th className="py-2 px-3 font-medium">{t('effects.marginal.colCategory')}</th>
+                      <th className="py-2 px-3 font-medium text-right">{t('effects.marginal.colEffectPp')}</th>
+                      <th className="py-2 px-3 font-medium text-right">{t('effects.marginal.colStdError')}</th>
+                      <th className="py-2 px-3 font-medium text-right">{t('effects.marginal.colPValue')}</th>
                     </tr>
                   </thead>
                   <tbody>

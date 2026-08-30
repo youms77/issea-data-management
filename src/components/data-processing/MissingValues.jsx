@@ -1,39 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useData } from '../../context/DataContext.jsx'
 import { Alert, Button, Empty, Input, Label, Panel, PanelBody, PanelHeader, Select, Tabs } from '../ui.jsx'
 import api from '../../lib/api.js'
 
-const METHODS = [
-  { id: 'mean',     label: 'Moyenne',  scope: 'numeric' },
-  { id: 'median',   label: 'Médiane',  scope: 'numeric' },
-  { id: 'mode',     label: 'Mode',     scope: 'any' },
-  { id: 'constant', label: 'Constante',scope: 'any' },
-  { id: 'knn',      label: 'KNN (k=5)',scope: 'numeric' },
-]
-
-/* Les trois façons de supprimer, et la situation à laquelle chacune répond.
-   Imputer n'est pas obligatoire : sur des manques indépendants de ce qu'on
-   étudie, l'analyse sur cas complets reste sans biais, là où l'imputation par
-   la moyenne contracte la variance et affaiblit les corrélations. */
-const DROP_MODES = [
-  {
-    id: 'rows_any',
-    title: 'Analyse sur cas complets',
-    description: "Ne garder que les observations entièrement renseignées. C'est le comportement par défaut de la plupart des logiciels de statistique.",
-  },
-  {
-    id: 'rows_subset',
-    title: 'Exiger certaines variables',
-    description: "Ne supprimer une observation que si les variables qui comptent pour votre analyse lui manquent. Moins coûteux que les cas complets.",
-  },
-  {
-    id: 'columns_threshold',
-    title: 'Retirer les variables trop vides',
-    description: "Supprimer les colonnes au-delà d'un taux de valeurs manquantes. Aucune observation n'est perdue.",
-  },
-]
+const METHOD_IDS = ['mean', 'median', 'mode', 'constant', 'knn']
+const DROP_MODE_IDS = ['rows_any', 'rows_subset', 'columns_threshold']
 
 export default function MissingValues() {
+  const { t } = useTranslation('dataProcessing')
   const { loaded, sessionId, summary, columns, refresh } = useData()
   const [heatmap, setHeatmap] = useState(null)
   const [loadingHm, setLoadingHm] = useState(false)
@@ -54,7 +29,7 @@ export default function MissingValues() {
     return () => { cancelled = true }
   }, [loaded, sessionId, summary]) // rafraîchir si le résumé change
 
-  if (!loaded) return <Empty title="Aucun dataset" description="Importez d'abord un fichier." />
+  if (!loaded) return <Empty title={t('missing.empty')} description={t('missing.emptyBody')} />
 
   return (
     <div className="space-y-6">
@@ -66,9 +41,9 @@ export default function MissingValues() {
             value={tab}
             onChange={setTab}
             items={[
-              { value: 'global', label: 'Imputation globale' },
-              { value: 'column', label: 'Par colonne' },
-              { value: 'drop', label: 'Suppression' },
+              { value: 'global', label: t('missing.tabGlobal') },
+              { value: 'column', label: t('missing.tabColumn') },
+              { value: 'drop', label: t('missing.tabDrop') },
             ]}
           />
         </div>
@@ -83,9 +58,10 @@ export default function MissingValues() {
 }
 
 function HeatmapPanel({ heatmap, loading }) {
+  const { t } = useTranslation('dataProcessing')
   if (loading && !heatmap) {
     return (
-      <Panel><PanelBody><div className="fg-muted text-sm">Chargement de la carte…</div></PanelBody></Panel>
+      <Panel><PanelBody><div className="fg-muted text-sm">{t('missing.loadingMap')}</div></PanelBody></Panel>
     )
   }
   if (!heatmap) return null
@@ -94,12 +70,12 @@ function HeatmapPanel({ heatmap, loading }) {
   return (
     <Panel>
       <PanelHeader aside={<span className="font-mono">{n_rows_sampled} × {columns.length}</span>}>
-        Carte des valeurs manquantes
+        {t('missing.mapTitle')}
       </PanelHeader>
       <PanelBody>
         <div className="text-[12px] fg-muted mb-4">
-          Chaque cellule représente une observation. En <span className="text-accent">couleur</span> : valeur manquante.
-          {n_rows_sampled > 60 && ' Faites défiler verticalement pour voir les autres lignes.'}
+          {t('missing.mapLegend', { color: t('missing.mapLegendColor') })}
+          {n_rows_sampled > 60 && t('missing.mapScrollHint')}
         </div>
 
         <div className="border border-app rounded-token bg-canvas">
@@ -120,7 +96,7 @@ function HeatmapPanel({ heatmap, loading }) {
                     key={`${ri}-${ci}`}
                     className={v === 1 ? '' : 'bg-inset'}
                     style={{ height: '3px', background: v === 1 ? 'var(--accent)' : undefined }}
-                    title={`${columns[ci]}, ligne ${ri + 1} : ${v === 1 ? 'manquant' : 'présent'}`}
+                    title={t('missing.cellTooltip', { column: columns[ci], row: ri + 1, state: v === 1 ? t('missing.cellMissing') : t('missing.cellPresent') })}
                   />
                 ))
               )}
@@ -130,7 +106,7 @@ function HeatmapPanel({ heatmap, loading }) {
 
         {/* Résumé % par colonne */}
         <div className="mt-5 pt-4 border-t border-app">
-          <div className="eyebrow fg-subtle mb-2">% de valeurs manquantes par colonne</div>
+          <div className="eyebrow fg-subtle mb-2">{t('missing.pctByColumn')}</div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-1.5">
             {columns.map((c) => (
               <div key={c} className="flex items-baseline justify-between gap-2">
@@ -150,6 +126,7 @@ function HeatmapPanel({ heatmap, loading }) {
 }
 
 function GlobalImpute({ onDone, sessionId }) {
+  const { t } = useTranslation('dataProcessing')
   const [method, setMethod] = useState('mean')
   const [constant, setConstant] = useState('')
   const [busy, setBusy] = useState(false)
@@ -165,7 +142,7 @@ function GlobalImpute({ onDone, sessionId }) {
         constant_value: method === 'constant' ? constant : null,
       })
       await onDone?.()
-      setFeedback({ tone: 'success', msg: `${r.imputed} cellule(s) imputée(s). Il reste ${r.after_missing} manquant(s).` })
+      setFeedback({ tone: 'success', msg: t('missing.imputed', { count: r.imputed, remaining: r.after_missing }) })
     } catch (e) {
       setFeedback({ tone: 'danger', msg: e.message })
     } finally {
@@ -176,25 +153,25 @@ function GlobalImpute({ onDone, sessionId }) {
   return (
     <div className="space-y-4">
       <p className="text-[13px] fg-muted">
-        L'imputation globale applique la méthode à toutes les colonnes éligibles.
+        {t('missing.globalIntro')}
       </p>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
         <div>
-          <Label>Méthode</Label>
+          <Label>{t('missing.method')}</Label>
           <Select value={method} onChange={(e) => setMethod(e.target.value)}>
-            {METHODS.map((m) => (
-              <option key={m.id} value={m.id}>{m.label}</option>
+            {METHOD_IDS.map((id) => (
+              <option key={id} value={id}>{t(`missing.methods.${id}`)}</option>
             ))}
           </Select>
         </div>
         {method === 'constant' && (
           <div>
-            <Label>Valeur constante</Label>
-            <Input value={constant} onChange={(e) => setConstant(e.target.value)} placeholder="ex. 0 ou 'Inconnu'" />
+            <Label>{t('missing.constantValue')}</Label>
+            <Input value={constant} onChange={(e) => setConstant(e.target.value)} placeholder={t('missing.constantPlaceholder')} />
           </div>
         )}
         <Button onClick={run} loading={busy} variant="accent">
-          Appliquer globalement
+          {t('missing.applyGlobal')}
         </Button>
       </div>
       {feedback && <Alert tone={feedback.tone}>{feedback.msg}</Alert>}
@@ -211,6 +188,7 @@ function GlobalImpute({ onDone, sessionId }) {
 --------------------------------------------------------------------------- */
 
 function DropMissing({ onDone, sessionId, columns }) {
+  const { t } = useTranslation('dataProcessing')
   const [mode, setMode] = useState('rows_any')
   const [subset, setSubset] = useState([])
   const [threshold, setThreshold] = useState(50)
@@ -253,37 +231,35 @@ function DropMissing({ onDone, sessionId, columns }) {
   return (
     <div className="space-y-5">
       <p className="text-[13px] fg-muted">
-        Imputer n'est pas obligatoire. Quand les valeurs manquent indépendamment de ce que vous
-        étudiez, écarter les observations concernées reste sans biais, alors que les remplacer par
-        la moyenne resserre artificiellement la distribution et affaiblit les liens entre variables.
+        {t('missing.dropIntro')}
       </p>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        {DROP_MODES.map((m) => (
+        {DROP_MODE_IDS.map((id) => (
           <button
-            key={m.id}
+            key={id}
             type="button"
-            onClick={() => setMode(m.id)}
-            aria-pressed={mode === m.id}
+            onClick={() => setMode(id)}
+            aria-pressed={mode === id}
             className={
               'text-left rounded-token-md border p-3.5 transition-all duration-token ' +
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] ' +
-              (mode === m.id
+              (mode === id
                 ? 'border-[var(--accent)] bg-accent-weak shadow-token-sm'
                 : 'border-border bg-surface hover:border-border-strong')
             }
           >
-            <span className={'block text-[13.5px] font-semibold mb-1 ' + (mode === m.id ? 'text-accent' : 'text-fg')}>
-              {m.title}
+            <span className={'block text-[13.5px] font-semibold mb-1 ' + (mode === id ? 'text-accent' : 'text-fg')}>
+              {t(`missing.dropModes.${id}.title`)}
             </span>
-            <span className="block text-[12px] fg-muted leading-relaxed">{m.description}</span>
+            <span className="block text-[12px] fg-muted leading-relaxed">{t(`missing.dropModes.${id}.description`)}</span>
           </button>
         ))}
       </div>
 
       {mode === 'rows_subset' && (
         <div>
-          <Label>Variables qui doivent être renseignées</Label>
+          <Label>{t('missing.requiredColumns')}</Label>
           <div className="flex flex-wrap gap-2 mt-1.5">
             {columns.map((c) => (
               <button
@@ -308,7 +284,7 @@ function DropMissing({ onDone, sessionId, columns }) {
 
       {mode === 'columns_threshold' && (
         <div className="max-w-xs">
-          <Label>Retirer les colonnes au-delà de (%)</Label>
+          <Label>{t('missing.removeAbove')}</Label>
           <Input
             type="number" min={1} max={100} step={5}
             value={threshold}
@@ -319,10 +295,10 @@ function DropMissing({ onDone, sessionId, columns }) {
 
       <div className="flex flex-wrap items-center gap-3">
         <Button onClick={() => run(false)} loading={busy && !preview} disabled={!ready}>
-          Estimer la perte
+          {t('missing.estimateLoss')}
         </Button>
         {!ready && (
-          <span className="text-[12.5px] fg-muted">Choisissez au moins une variable.</span>
+          <span className="text-[12.5px] fg-muted">{t('missing.chooseAtLeastOne')}</span>
         )}
       </div>
 
@@ -331,10 +307,10 @@ function DropMissing({ onDone, sessionId, columns }) {
           <p className="text-[13px] text-fg leading-relaxed">{preview.message_fr}</p>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Stat label="Observations avant" value={preview.rows_before} />
-            <Stat label="Observations après" value={preview.rows_after} />
-            <Stat label="Perte" value={`${preview.loss_pct} %`} />
-            <Stat label="Variables après" value={preview.columns_after} />
+            <Stat label={t('missing.rowsBefore')} value={preview.rows_before} />
+            <Stat label={t('missing.rowsAfter')} value={preview.rows_after} />
+            <Stat label={t('missing.loss')} value={`${preview.loss_pct} %`} />
+            <Stat label={t('missing.colsAfter')} value={preview.columns_after} />
           </div>
 
           {preview.warnings.map((w, i) => (
@@ -349,9 +325,9 @@ function DropMissing({ onDone, sessionId, columns }) {
               disabled={preview.rows_after === 0
                 || (preview.mode === 'columns_threshold' && preview.columns_removed.length === 0)}
             >
-              Confirmer la suppression
+              {t('missing.confirmDrop')}
             </Button>
-            <span className="text-[12px] fg-subtle">Cette action ne peut pas être annulée.</span>
+            <span className="text-[12px] fg-subtle">{t('missing.irreversible')}</span>
           </div>
         </div>
       )}
@@ -371,6 +347,7 @@ function Stat({ label, value }) {
 }
 
 function ColumnImpute({ onDone, sessionId, columns }) {
+  const { t } = useTranslation('dataProcessing')
   const [column, setColumn] = useState('')
   const [method, setMethod] = useState('mean')
   const [constant, setConstant] = useState('')
@@ -389,7 +366,7 @@ function ColumnImpute({ onDone, sessionId, columns }) {
         constant_value: method === 'constant' ? constant : null,
       })
       await onDone?.()
-      setFeedback({ tone: 'success', msg: `${r.imputed} cellule(s) imputée(s) dans ${column}.` })
+      setFeedback({ tone: 'success', msg: t('missing.imputedColumn', { count: r.imputed, column }) })
     } catch (e) {
       setFeedback({ tone: 'danger', msg: e.message })
     } finally {
@@ -400,34 +377,34 @@ function ColumnImpute({ onDone, sessionId, columns }) {
   return (
     <div className="space-y-4">
       <p className="text-[13px] fg-muted">
-        L'imputation par colonne cible une seule variable. Utile pour les stratégies mixtes.
+        {t('missing.columnIntro')}
       </p>
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
         <div>
-          <Label>Colonne</Label>
+          <Label>{t('missing.column')}</Label>
           <Select value={column} onChange={(e) => setColumn(e.target.value)}>
-            <option value="">Choisir…</option>
+            <option value="">{t('missing.choose')}</option>
             {columns.map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
           </Select>
         </div>
         <div>
-          <Label>Méthode</Label>
+          <Label>{t('missing.method')}</Label>
           <Select value={method} onChange={(e) => setMethod(e.target.value)}>
-            {METHODS.map((m) => (
-              <option key={m.id} value={m.id}>{m.label}</option>
+            {METHOD_IDS.map((id) => (
+              <option key={id} value={id}>{t(`missing.methods.${id}`)}</option>
             ))}
           </Select>
         </div>
         {method === 'constant' && (
           <div>
-            <Label>Valeur constante</Label>
-            <Input value={constant} onChange={(e) => setConstant(e.target.value)} placeholder="ex. 0" />
+            <Label>{t('missing.constantValue')}</Label>
+            <Input value={constant} onChange={(e) => setConstant(e.target.value)} placeholder={t('missing.constantPlaceholderShort')} />
           </div>
         )}
         <Button onClick={run} loading={busy} disabled={!column} variant="accent">
-          Appliquer
+          {t('missing.apply')}
         </Button>
       </div>
       {feedback && <Alert tone={feedback.tone}>{feedback.msg}</Alert>}

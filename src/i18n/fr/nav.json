@@ -1,0 +1,20 @@
+{
+  "pages": {
+    "pretraitement": "Prétraitement",
+    "analyse": "Visualisation & Analyse",
+    "modelisation": "Modélisation",
+    "guide": "Guide de démarrage"
+  },
+  "sections": {
+    "dataProcessing": "Traitement des données",
+    "univariate": "Univariée",
+    "bivariate": "Bivariée",
+    "multivariate": "Multivariée",
+    "modeling": "Modélisation & ML",
+    "guide": "Guide de démarrage"
+  },
+  "home": "Accueil",
+  "collapse": "Replier",
+  "collapseMenu": "Replier le menu",
+  "expandMenu": "Déplier le menu"
+}

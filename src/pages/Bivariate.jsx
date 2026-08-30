@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { motion } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import { BarChart3, Grid3x3, Cloud, Download } from 'lucide-react'
 import { Section, Alert, Empty, Tabs } from '../components/ui.jsx'
 import { DataProvider, useData } from '../context/DataContext.jsx'
@@ -12,12 +13,13 @@ import ExportSection from '../components/bivariate/ExportSection.jsx'
 import api from '../lib/api.js'
 
 /* Les 4 groupes de la page, présentés comme une barre d'onglets sous le titre.
- * Ce ne sont PAS des étapes imposées (principe UX n°2) : chacun est autonome. */
-const GROUPS = [
-  { value: 'analysis',  label: 'Analyse & visualisation', icon: BarChart3 },
-  { value: 'matrix',    label: 'Matrice de corrélation',  icon: Grid3x3 },
-  { value: 'wordcloud', label: 'Nuage de mots',           icon: Cloud },
-  { value: 'export',    label: 'Export',                  icon: Download },
+ * Ce ne sont PAS des étapes imposées (principe UX n°2) : chacun est autonome.
+ * Les libellés viennent de t('bivariate:page.groups.<value>'), lus par Inner(). */
+const GROUP_CODES = [
+  { value: 'analysis',  icon: BarChart3 },
+  { value: 'matrix',    icon: Grid3x3 },
+  { value: 'wordcloud', icon: Cloud },
+  { value: 'export',    icon: Download },
 ]
 
 export default function BivariatePage() {
@@ -29,6 +31,7 @@ export default function BivariatePage() {
 }
 
 function Inner() {
+  const { t } = useTranslation('bivariate')
   const { loaded, sessionId } = useData()
   const [group, setGroup] = useState('analysis')
   const [analysis, setAnalysis] = useState(null)
@@ -36,6 +39,7 @@ function Inner() {
   const [error, setError] = useState(null)
 
   const hasAnalysis = !!analysis
+  const groups = GROUP_CODES.map((g) => ({ ...g, label: t(`page.groups.${g.value}`) }))
 
   const runAnalysis = useCallback(
     async ({ x, y }) => {
@@ -49,12 +53,12 @@ function Inner() {
           document.getElementById('resultats')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
         }, 100)
       } catch (e) {
-        setError(e.message || "Erreur lors de l'analyse")
+        setError(e.message || t('page.analysisError'))
       } finally {
         setAnalyzing(false)
       }
     },
-    [sessionId]
+    [sessionId, t]
   )
 
   return (
@@ -64,16 +68,16 @@ function Inner() {
       <div className="max-w-[1400px] mx-auto px-6 lg:px-10 pb-32 pt-8">
         {/* Barre d'onglets : les grands groupes de la page (navigation horizontale) */}
         <div className="mb-10 overflow-x-auto">
-          <Tabs items={GROUPS} value={group} onChange={setGroup} />
+          <Tabs items={groups} value={group} onChange={setGroup} />
         </div>
 
         {/* ============ GROUPE 1 — Analyse & visualisation ============ */}
         {group === 'analysis' && (
           <div className="space-y-10">
             <Section
-              eyebrow="Analyse d'un couple"
-              title="Choisissez le couple à analyser."
-              subtitle="Une variable explicative (X), une variable à expliquer (Y). Le type d'analyse découle directement des types détectés."
+              eyebrow={t('page.analysisSection.eyebrow')}
+              title={t('page.analysisSection.title')}
+              subtitle={t('page.analysisSection.subtitle')}
             >
               {error && (
                 <div className="mb-4">
@@ -105,9 +109,9 @@ function Inner() {
         {/* ============ GROUPE 2 — Matrice de corrélation ============ */}
         {group === 'matrix' && (
           <Section
-            eyebrow="Vue d'ensemble"
-            title="Matrice de corrélation."
-            subtitle="Les co-variations entre toutes les variables quantitatives d'un coup, pour repérer les couples à inspecter de plus près. Affinez ensuite avec vos propres variables et méthode."
+            eyebrow={t('page.matrixSection.eyebrow')}
+            title={t('page.matrixSection.title')}
+            subtitle={t('page.matrixSection.subtitle')}
           >
             <CorrelationMatrixSection />
           </Section>
@@ -116,9 +120,9 @@ function Inner() {
         {/* ============ GROUPE 3 — Nuage de mots ============ */}
         {group === 'wordcloud' && (
           <Section
-            eyebrow="Variables textuelles × quantitative"
-            title="Nuage de mots pondéré."
-            subtitle="Reliez une variable textuelle à une variable quantitative : chaque mot est d'autant plus gros que la quantitative y est élevée."
+            eyebrow={t('page.wordcloudSection.eyebrow')}
+            title={t('page.wordcloudSection.title')}
+            subtitle={t('page.wordcloudSection.subtitle')}
           >
             <WordCloud />
           </Section>
@@ -127,16 +131,16 @@ function Inner() {
         {/* ============ GROUPE 4 — Export ============ */}
         {group === 'export' && (
           <Section
-            eyebrow="Emporter les résultats"
-            title="Export."
-            subtitle="Téléchargez l'analyse du couple courant, ou enchaînez sur la modélisation."
+            eyebrow={t('page.exportSection.eyebrow')}
+            title={t('page.exportSection.title')}
+            subtitle={t('page.exportSection.subtitle')}
           >
             {hasAnalysis ? (
               <ExportSection analysis={analysis} />
             ) : (
               <Empty
-                title="Aucune analyse à exporter"
-                description="Lancez d'abord une analyse dans le groupe « Analyse & visualisation », puis revenez ici."
+                title={t('page.exportEmpty.title')}
+                description={t('page.exportEmpty.description')}
               />
             )}
           </Section>
@@ -150,6 +154,7 @@ function Inner() {
    En-tête de module — style SaaS sobre, aligné sur la page univariée.
 --------------------------------------------------------------------------- */
 function PageHeader() {
+  const { t } = useTranslation('bivariate')
   return (
     <div className="relative border-b border-border overflow-hidden">
       <div className="absolute inset-0 bg-grid opacity-30 pointer-events-none" aria-hidden="true" />
@@ -161,8 +166,8 @@ function PageHeader() {
           className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4"
         >
           <span className="h-px w-8" style={{ background: 'var(--accent)' }} />
-          <span className="eyebrow text-accent">Module 03 · Analyse bivariée</span>
-          <span className="eyebrow">Deux variables, une relation</span>
+          <span className="eyebrow text-accent">{t('page.moduleEyebrow')}</span>
+          <span className="eyebrow">{t('page.taglineEyebrow')}</span>
         </motion.div>
 
         <motion.h1
@@ -171,7 +176,7 @@ function PageHeader() {
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           className="text-fg text-3xl lg:text-4xl font-semibold tracking-tight max-w-3xl"
         >
-          Décrire ne suffit pas : il faut <span className="text-accent">relier</span>.
+          {t('page.heroTitlePrefix')} <span className="text-accent">{t('page.heroTitleAccent')}</span>{t('page.heroTitleSuffix')}
         </motion.h1>
 
         <motion.p
@@ -180,8 +185,7 @@ function PageHeader() {
           transition={{ duration: 0.5, delay: 0.1 }}
           className="mt-3 text-muted max-w-2xl text-[14px] leading-relaxed"
         >
-          Quatre familles d'outils, indépendantes : l'analyse d'un couple, la matrice de
-          corrélation globale, le nuage de mots pondéré et l'export. Naviguez librement.
+          {t('page.heroSubtitle')}
         </motion.p>
       </div>
     </div>
@@ -191,13 +195,14 @@ function PageHeader() {
 /* ---------- état vide ---------- */
 
 function EmptyAnalysisState({ loaded }) {
+  const { t } = useTranslation('bivariate')
   return (
     <Empty
-      title={loaded ? "Choisissez un couple puis lancez l'analyse." : 'Aucun dataset en session.'}
+      title={loaded ? t('page.emptyAnalysis.titleLoaded') : t('page.emptyAnalysis.titleNotLoaded')}
       description={
         loaded
-          ? "Le graphique, les tests puis l'interprétation apparaîtront ici dès qu'un couple aura été soumis."
-          : 'Passez par le module Traitement pour charger un fichier, puis revenez ici.'
+          ? t('page.emptyAnalysis.descriptionLoaded')
+          : t('page.emptyAnalysis.descriptionNotLoaded')
       }
     />
   )

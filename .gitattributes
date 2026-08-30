@@ -1,0 +1,19 @@
+# Fins de ligne. Sans cette règle, un fichier stocké en CRLF par Windows casse
+# dans un conteneur Linux : `sh` refuse un script dont chaque ligne finit par
+# un retour chariot, et Docker refuse un Dockerfile ainsi formé.
+* text=auto eol=lf
+
+# Fichiers binaires : jamais de conversion, jamais de diff textuel.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.xlsx binary
+*.xls binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+
+# Le verrou npm ne se relit pas à la main dans une revue.
+package-lock.json linguist-generated=true -diff

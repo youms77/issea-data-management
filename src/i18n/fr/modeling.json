@@ -1,0 +1,1052 @@
+{
+  "page": {
+    "moduleEyebrow": "Module 05 · Modélisation",
+    "taglineEyebrow": "Prédire, mesurer, comparer",
+    "heroTitlePrefix": "Passer de la description à la ",
+    "heroTitleAccent": "prédiction",
+    "heroTitleSuffix": ".",
+    "heroSubtitle": "Un parcours guidé et honnête : le jeu de test reste à l'écart jusqu'au bout, chaque modèle est comparé à une baseline, et ses conditions d'application sont rappelées. Régression, classification, analyses non supervisées et modèles spécialisés (survie, règles d'association) sont opérationnels.",
+    "registryError": "Chargement du registre impossible",
+    "family": "Famille"
+  },
+  "modules": {
+    "regression": "Régression",
+    "classification": "Classification",
+    "unsupervised": "Non supervisé",
+    "specialized": "Modèles spécialisés"
+  },
+  "moduleUnavailable": {
+    "title": "Module indisponible",
+    "description": "Ce module n'est pas reconnu. Régression, Classification, Non supervisé et Modèles spécialisés sont opérationnels."
+  },
+  "noDataset": {
+    "title": "Aucun jeu de données en session",
+    "description": "Passez par le module Prétraitement pour charger un fichier, puis revenez ici pour modéliser."
+  },
+  "stepNav": {
+    "label": "Étapes de la modélisation",
+    "mobileLabel": "Étape",
+    "upcoming": "à venir"
+  },
+  "steps": {
+    "eyebrow": "Étape {{n}}",
+    "names": {
+      "setup": "Préparation des données",
+      "model": "Choix du modèle",
+      "prechecks": "Vérifications préalables",
+      "train": "Entraînement",
+      "diagnostics": "Diagnostics & test",
+      "compare": "Comparaison des modèles",
+      "effects": "Effets & interprétation",
+      "predict": "Prédiction & export"
+    },
+    "setup": {
+      "title": "Préparer les données.",
+      "subtitle": "Choisissez la variable à prédire et les variables explicatives. Un jeu de test est mis de côté et ne servira qu'à la toute fin."
+    },
+    "model": {
+      "title": "Choisir un modèle.",
+      "subtitle": "Chaque modèle a ses conditions d'application et ses limites, rappelées dès la sélection."
+    },
+    "prechecks": {
+      "title": "Vérifications préalables.",
+      "subtitle": "Quelques contrôles sur le jeu d'entraînement, à garder en tête avant d'interpréter les résultats."
+    },
+    "train": {
+      "title": "Régler et entraîner.",
+      "subtitle": "Un préréglage suffit pour commencer ; la performance est mesurée par validation croisée et comparée à une baseline."
+    },
+    "diagnostics": {
+      "title": "Diagnostics et évaluation finale.",
+      "subtitle": "Inspectez la qualité du modèle, puis, une seule fois, mesurez-le sur le jeu de test."
+    },
+    "compare": {
+      "title": "Comparer et améliorer.",
+      "subtitle": "Mettez vos modèles côte à côte sur les mêmes métriques de validation, puis réglez les hyperparamètres du plus prometteur. Le jeu de test n'intervient toujours pas."
+    },
+    "effects": {
+      "title": "Effets & interprétation.",
+      "subtitle": "Pour le logit multinomial et le logit ordonné, les effets marginaux (modèles économétriques), importance par permutation, dépendance partielle (PDP) et valeurs de Shapley (SHAP). Ces mesures disent quelles variables aident le modèle à prédire."
+    },
+    "predict": {
+      "title": "Prédire et exporter.",
+      "subtitle": "Appliquez le modèle à de nouvelles données, puis emportez un rapport de résultats."
+    }
+  },
+  "setupStep": {
+    "loadError": "Erreur de chargement des variables",
+    "needClassOrder": "Renseignez l'ordre des modalités avant de préparer les données.",
+    "prepareFailed": "La préparation des données a échoué",
+    "noSession": "Aucun dataset en session. Passez par le module Traitement pour charger un fichier, puis revenez ici.",
+    "targetHint": {
+      "count": "Une variable de comptage : des entiers non négatifs (un nombre d'événements).",
+      "skewedPositive": "Une variable numérique strictement positive et asymétrique (montants, durées, revenus).",
+      "regression": "La variable numérique que le modèle apprendra à prédire.",
+      "binary": "Variable catégorielle à exactement 2 modalités.",
+      "multinomial": "Variable catégorielle à 3 modalités ou plus, sans ordre naturel.",
+      "ordinal": "Variable catégorielle à 3 modalités ou plus, avec un ordre naturel.",
+      "classification": "La variable catégorielle que le modèle apprendra à prédire."
+    },
+    "variablesAside": "{{count}} variables",
+    "panelTitle": "Variables du modèle",
+    "loading": "Chargement…",
+    "targetLabel": "Variable cible (à prédire)",
+    "targetPlaceholder": "Choisir la cible…",
+    "noTarget": {
+      "regression": "Aucune variable quantitative détectée dans les données.",
+      "binary": "Aucune variable à exactement 2 modalités détectée.",
+      "other": "Aucune variable qualitative à 3 modalités ou plus détectée."
+    },
+    "trainHint": "Part des observations servant à entraîner ; le reste est mis de côté pour l'évaluation finale.",
+    "trainLabel": "Part d'entraînement :",
+    "classOrderHint": "Cet ordre sera utilisé pour tous les résultats du logit ordonné : odds ratios, seuils, test de Brant.",
+    "classOrderLabel": "Ordre des modalités (du plus bas au plus haut)",
+    "featuresLabel": "Variables explicatives",
+    "selectAll": "Tout sélectionner",
+    "deselectAll": "Tout désélectionner",
+    "pickTargetFirst": "Choisissez d'abord une cible.",
+    "featuresCount": "{{count}} variable(s) explicative(s) sélectionnée(s).",
+    "prepare": "Préparer les données",
+    "moveUp": "Monter « {{label}} »",
+    "moveDown": "Descendre « {{label}} »",
+    "quant": "quant",
+    "qual": "qual",
+    "testAside": {
+      "title": "Le jeu de test est mis de côté",
+      "body": "Dès la préparation, une partie des observations est réservée et n'intervient plus dans l'entraînement ni dans les réglages. Elle ne sera utilisée qu'une seule fois, à la toute fin, pour l'évaluation finale du modèle retenu."
+    },
+    "summary": {
+      "reused": "séparation conservée",
+      "created": "séparation créée",
+      "title": "Données préparées",
+      "train": "Entraînement",
+      "test": "Test (réservé)",
+      "target": "Cible",
+      "features": "Explicatives",
+      "obs": "obs.",
+      "variables": "variables",
+      "orderKept": "Ordre retenu :",
+      "targetDist": "Distribution de la cible (entraînement)",
+      "count": "Effectif",
+      "classCounts": "Effectifs par classe (entraînement)"
+    },
+    "imbalance": {
+      "title": "Déséquilibre marqué (ratio {{ratio}})",
+      "lead": "La classe majoritaire est {{ratio}}× plus fréquente que la minoritaire.",
+      "show": "Voir les recommandations",
+      "hide": "Masquer les recommandations",
+      "bodyPrefix": "Corrigez dans cet ordre (du moins invasif au plus invasif) :",
+      "step1": "1) le seuil",
+      "step1rest": " de décision, après entraînement (étape « Diagnostics ») ;",
+      "step2": "2) la pondération des classes",
+      "step2rest": " à « équilibré » (étape « Entraînement ») ;",
+      "step3": "3) le rééchantillonnage",
+      "step3rest": " (type SMOTE), en dernier recours, non proposé ici."
+    }
+  },
+  "modelPicker": {
+    "comingSoon": "Bientôt disponible",
+    "hypothesesTitle": "Hypothèses & conditions du modèle",
+    "technicalDetails": "Détails techniques",
+    "engineBadge": "moteur : {{engine}}",
+    "idBadge": "id : {{id}}",
+    "referenceDefault": "Par défaut (modalité la plus fréquente)",
+    "referenceNote": "Tous les coefficients (RRR) de chaque équation s'interprètent par rapport à cette modalité."
+  },
+  "prechecksPanel": {
+    "pickModelTitle": "Choisissez d'abord un modèle",
+    "pickModelDesc": "Les contrôles préalables dépendent du modèle : sélectionnez-en un à l'étape « Choix du modèle ».",
+    "failed": "Les vérifications ont échoué",
+    "run": "Lancer les vérifications",
+    "model": "Modèle : {{label}}",
+    "informative": "Ces contrôles sont informatifs : un avertissement ne vous empêche pas d'entraîner, il signale un point à garder en tête au moment d'interpréter les résultats.",
+    "intro": "Les contrôles portent uniquement sur le jeu d'entraînement : taille de l'échantillon, valeurs manquantes, distribution de la cible, multicolinéarité, variables quasi constantes.",
+    "status": {
+      "ok": "OK",
+      "warning": "Attention",
+      "error": "Problème"
+    },
+    "detail": {
+      "mean": "Moyenne",
+      "variance": "Variance",
+      "ratio": "Ratio variance / moyenne",
+      "observed": "Observé",
+      "expectedPoisson": "Attendu (Poisson)",
+      "zeroShare": "Part de zéros (%)",
+      "count": "Effectif",
+      "variable": "Variable",
+      "vif": "VIF",
+      "missingPct": "% manquant",
+      "dominantPct": "% modalité dominante"
+    }
+  },
+  "hpChoices": {
+    "aucun": "aucun",
+    "équilibré": "équilibré"
+  },
+  "metricLabel": {
+    "rmse": "RMSE",
+    "mae": "MAE",
+    "r2": "R²",
+    "deviance": "Déviance",
+    "pinball": "Perte pinball",
+    "auc": "AUC",
+    "auc_pr": "AUC-PR",
+    "f1": "F1",
+    "balanced_accuracy": "Balanced accuracy",
+    "accuracy": "Accuracy",
+    "brier": "Brier",
+    "log_loss": "Log-loss",
+    "f1_macro": "F1 macro"
+  },
+  "metricShort": {
+    "rmse": "RMSE",
+    "mae": "MAE",
+    "r2": "R²",
+    "auc": "AUC",
+    "auc_pr": "AUC-PR",
+    "f1": "F1",
+    "f1_macro": "F1 macro",
+    "balanced_accuracy": "Bal. acc.",
+    "accuracy": "Accuracy",
+    "brier": "Brier",
+    "log_loss": "Log-loss",
+    "deviance": "Déviance",
+    "pinball": "Pinball"
+  },
+  "na": "n. d.",
+  "higherBetter": "plus haut = mieux",
+  "lowerBetter": "plus bas = mieux",
+  "thresholdSource": {
+    "default": "défaut (0,5)",
+    "validation": "choisi sur la validation"
+  },
+  "commonTable": {
+    "variable": "Variable",
+    "coefficient": "Coefficient",
+    "coef": "Coef.",
+    "stdError": "Erreur-type",
+    "pValue": "p-value",
+    "oddsRatio": "Odds ratio",
+    "ci95": "IC 95 %"
+  },
+  "train": {
+    "presets": {
+      "rapide": "Rapide",
+      "equilibre": "Équilibré",
+      "precis": "Précis",
+      "tuned": "réglé",
+      "custom": "personnalisé",
+      "rapideHelp": "Réglages légers pour un premier aperçu en quelques secondes.",
+      "equilibreHelp": "Le bon compromis précision / temps de calcul pour la plupart des cas.",
+      "precisHelp": "Réglages plus poussés : meilleur potentiel, calcul plus long."
+    },
+    "pickModelTitle": "Choisissez d'abord un modèle",
+    "pickModelDesc": "Sélectionnez un modèle à l'étape « Choix du modèle », puis revenez ici pour l'entraîner.",
+    "failed": "L'entraînement a échoué",
+    "cancelled": "Entraînement annulé avant la fin.",
+    "statusFailed": "L'entraînement a échoué.",
+    "trackFailed": "Le suivi de l'entraînement a échoué.",
+    "paramsTitle": "Paramètres d'entraînement",
+    "presetHint": "Trois niveaux de réglages prédéfinis ; affinez ensuite dans les réglages avancés si besoin.",
+    "presetLabel": "Préréglage",
+    "advanced": "Réglages avancés",
+    "trainButton": "Entraîner le modèle",
+    "cancelling": "Annulation…",
+    "cancel": "Annuler",
+    "estimating": "Estimation de la durée avant de lancer l'entraînement…",
+    "elapsed": "{{n}} s écoulées",
+    "estimateSuffix": " · estimation ≈ {{n}} s",
+    "cancelAnytime": " · vous pouvez annuler à tout moment.",
+    "runningSync": "Entraînement et validation croisée en cours, quelques secondes selon le modèle…",
+    "frozen": "Modèle figé",
+    "frozenShort": "figé",
+    "presetBadge": "préréglage : {{preset}}",
+    "resultsTitle": "Résultats : {{label}}",
+    "metricsHeader": "Métrique (validation croisée)",
+    "baselineHeader": "Baseline · {{label}}",
+    "baselineNote": "La baseline est entraînée automatiquement sur les mêmes données et les mêmes découpages, pour situer la performance du modèle choisi.",
+    "classes": "{{count}} classe(s) : {{list}}",
+    "positiveClass": "Classe positive : {{class}}",
+    "threshold": "Seuil : {{value}} ({{source}})",
+    "ols": {
+      "title": "Coefficients estimés (moindres carrés ordinaires)",
+      "footer": "R² ajusté = {{r2adj}} · F = {{f}} (p = {{p}}) · n = {{n}}"
+    },
+    "logit": {
+      "coefTitle": "Coefficients, odds ratios (IC 95 %)",
+      "footer": "Pseudo-R² de McFadden = {{r2}} · test LR : p = {{p}} · n = {{n}}"
+    },
+    "mnlogit": {
+      "reference": "Catégorie de référence : {{ref}}",
+      "rrr": "RRR",
+      "footer": "Équation « {{cat}} » contre « {{ref}} » · Log-vraisemblance = {{ll}} · LR χ² : p = {{p}} · pseudo-R² = {{r2}} · AIC = {{aic}} · BIC = {{bic}} · n = {{n}}"
+    },
+    "ologit": {
+      "order": "Ordre des modalités : {{order}}",
+      "coefTitle": "Coefficients et odds ratios (IC 95 %)",
+      "cutpointsTitle": "Seuils estimés (cutpoints)",
+      "footer": "Pseudo-R² = {{r2}} · AIC = {{aic}} · BIC = {{bic}} · n = {{n}}"
+    },
+    "gologit": {
+      "footer": "Seuil « {{label}} » · Log-vraisemblance = {{ll}} · pseudo-R² = {{r2}} · AIC = {{aic}} · BIC = {{bic}} · n = {{n}}"
+    },
+    "count": {
+      "model": "Modèle : {{label}}",
+      "ratioTitle": "Coefficients et ratios de taux (IRR, IC 95 %)",
+      "inflationTitle": "Partie « inflation » (probabilité de zéro structurel, en odds ratio)",
+      "dispersion": "Dispersion α = {{alpha}} · ",
+      "footer": "Déviance = {{deviance}} · AIC = {{aic}} · BIC = {{bic}} · n = {{n}}"
+    },
+    "expCoef": {
+      "title": "Coefficients et {{label}} (IC 95 %)",
+      "deviance": "Déviance = {{v}} · ",
+      "r2adj": "R² ajusté (sur log) = {{v}} · ",
+      "aic": "AIC = {{v}} · ",
+      "smearing": "facteur de Duan = {{v}} · ",
+      "nObs": "n = {{n}}"
+    },
+    "quantile": {
+      "estimated": "Quantiles estimés : {{list}}",
+      "pseudoR2": "Pseudo-R² (τ = {{tau}}) = {{r2}} · n = {{n}}",
+      "plotNote": "Le graphique des coefficients en fonction du quantile est disponible dans l'étape « Diagnostics »."
+    },
+    "tweedie": {
+      "power": "Paramètre « power » = {{value}}"
+    },
+    "coefTable": {
+      "title": "Coefficients estimés"
+    },
+    "history": {
+      "aside": "{{count}} entraînement(s)",
+      "title": "Historique des modèles entraînés",
+      "deviance": "Dév.",
+      "mae": "MAE"
+    }
+  },
+  "confusion": {
+    "tp": "Vrai positif",
+    "tn": "Vrai négatif",
+    "fp": "Faux positif",
+    "fn": "Faux négatif",
+    "actualVsPredicted": "Réel \\ Prédit"
+  },
+  "diag": {
+    "failed": "Les diagnostics ont échoué",
+    "emptyTitle": "Entraînez d'abord un modèle",
+    "emptyDesc": "Les diagnostics portent sur les prédictions de validation d'un modèle entraîné. Passez par l'étape « Paramètres & entraînement ».",
+    "residTitle": "Résidus vs valeurs ajustées",
+    "residDevianceTitle": "Résidus de déviance vs valeurs ajustées",
+    "residHistTitle": "Histogramme des résidus",
+    "qqTitle": "QQ-plot (normalité des résidus)",
+    "obsVsPredTitle": "Observé vs prédit",
+    "rootogramTitle": "Rootogramme (observé vs attendu)",
+    "axis": {
+      "fitted": "Ajusté",
+      "residual": "Résidu",
+      "theoreticalQ": "Quantiles théoriques",
+      "observedQ": "Quantiles observés",
+      "theoretical": "Théorique",
+      "observed": "Observé",
+      "predicted": "Prédit",
+      "count": "Effectif",
+      "expectedPoisson": "Attendu (Poisson)",
+      "fpr": "Taux de faux positifs",
+      "tpr": "Taux de vrais positifs",
+      "fprShort": "FPR",
+      "tprShort": "TPR",
+      "recall": "Rappel",
+      "precision": "Précision",
+      "predictedProba": "Probabilité prédite",
+      "observedRate": "Fréquence observée",
+      "predictedShort": "Prédite",
+      "observedShort": "Observée"
+    },
+    "quantileCoef": {
+      "title": "Coefficients en fonction du quantile"
+    },
+    "confusionValidation": "Matrice de confusion (validation)",
+    "roc": {
+      "title": "Courbe ROC",
+      "metrics": "AUC = {{auc}} · seuil de Youden = {{youden}}"
+    },
+    "pr": {
+      "title": "Courbe précision-rappel",
+      "metrics": "AUC-PR = {{v}}"
+    },
+    "calibration": {
+      "title": "Calibration des probabilités",
+      "metrics": "Score de Brier = {{v}}"
+    },
+    "probaDist": {
+      "title": "Distribution des probabilités par classe"
+    },
+    "threshold": {
+      "locked": "verrouillé",
+      "title": "Seuil de décision",
+      "hint": "Le seuil de Youden maximise sensibilité + spécificité − 1.",
+      "label": "Seuil : ",
+      "youden": "Youden : {{v}}",
+      "precision": "Précision",
+      "recall": "Rappel",
+      "f1": "F1",
+      "apply": "Appliquer ce seuil",
+      "frozenNote": "Ce modèle est figé (déjà évalué sur le jeu de test) : son seuil ne peut plus être modifié.",
+      "currentNote": "Seuil actuellement retenu : {{value}} ({{source}}).",
+      "applyFailed": "Le réglage du seuil a échoué"
+    },
+    "multiclass": {
+      "predVsActualTitle": "Effectifs prédits vs réels",
+      "actual": "Réel",
+      "predicted": "Prédit",
+      "rocOvrTitle": "Courbes ROC un-contre-tous",
+      "curveBadge": "{{class}} · AUC {{auc}} · Youden {{youden}}",
+      "metricsTitle": "Métriques (validation)",
+      "imbalance": "Déséquilibre marqué entre classes (ratio = {{ratio}}).",
+      "fprLabel": "FPR {{v}}"
+    },
+    "iia": {
+      "failed": "Le test d'IIA a échoué",
+      "title": "Robustesse : test d'IIA de Hausman",
+      "intro": "On réestime le modèle sans une modalité et l'on compare les coefficients communs. Testez chaque modalité tour à tour (la référence « {{reference}} » ne peut pas être retirée).",
+      "test": "Tester",
+      "droppedCat": "Modalité retirée",
+      "statistic": "Statistique",
+      "df": "ddl",
+      "pValue": "p-value",
+      "reading": "Lecture",
+      "rejected": "IIA rejetée",
+      "notRejected": "IIA non rejetée"
+    },
+    "brant": {
+      "failed": "Le test de Brant a échoué",
+      "title": "Robustesse : test de Brant (cotes proportionnelles)",
+      "intro": "Vérifie que chaque variable a le même effet sur tous les seuils de l'échelle ordinale (hypothèse des pentes parallèles).",
+      "run": "Lancer le test de Brant",
+      "globalBadge": "Global : statistique {{stat}} (ddl {{df}}) · p = {{p}} ·{{verdict}}",
+      "notParallel": " pentes non parallèles",
+      "parallel": " pentes parallèles",
+      "variable": "Variable",
+      "statistic": "Statistique",
+      "df": "ddl",
+      "pValue": "p-value",
+      "reading": "Lecture",
+      "parallelOk": "pentes parallèles",
+      "gap": "écart détecté"
+    },
+    "test": {
+      "failed": "L'évaluation sur le test a échoué",
+      "frozen": "Modèle figé",
+      "title": "Évaluation finale sur le jeu de test",
+      "leadPrefix": "Le jeu de test a été mis de côté à l'étape 1 et n'a jamais été utilisé. L'évaluer est une action ",
+      "leadEmphasis": "unique",
+      "leadSuffix": " : elle fige ce modèle, car réajuster ses réglages après avoir vu le test reviendrait à optimiser sur des données censées être neuves.",
+      "evaluate": "Évaluer sur le jeu de test",
+      "metricTest": "{{metric}} test",
+      "confusionTest": "Matrice de confusion (jeu de test)",
+      "thresholdApplied": "Seuil de décision appliqué : {{v}}.",
+      "doneNote": "Évaluation réalisée sur {{n}} observations de test. Les réglages de ce modèle sont figés : entraînez un nouveau modèle pour continuer à expérimenter.",
+      "confirmTitle": "Évaluer sur le jeu de test ?",
+      "cancel": "Annuler",
+      "confirm": "Évaluer et figer ce modèle",
+      "confirmBodyPrefix": "Cette action est ",
+      "confirmBodyEmphasis": "définitive pour ce modèle",
+      "confirmBodySuffix": " : ses métriques de test seront calculées une seule fois et ses réglages ne pourront plus être modifiés. Vous pourrez toujours entraîner d'autres modèles."
+    }
+  },
+  "improve": {
+    "rules": [
+      "Modifiez une chose à la fois : c'est le seul moyen de savoir d'où vient un gain.",
+      "La comparaison se fait sur la validation. Le jeu de test ne sert qu'une fois, à la toute fin.",
+      "Un modèle simple bien réglé bat souvent un modèle complexe mal réglé."
+    ],
+    "emptyTitle": "Aucun modèle à comparer",
+    "emptyDesc": "Entraînez au moins un modèle à l'étape « Entraînement ». Chaque entraînement vient s'ajouter ici, avec son modèle de référence, et vous pourrez alors les mettre côte à côte.",
+    "compareFailed": "La comparaison a échoué.",
+    "deleteFailed": "La suppression a échoué.",
+    "selectedCount": "{{count}} sélectionné(s)",
+    "compareSelection": "Comparer la sélection",
+    "trainedModels": "Modèles entraînés",
+    "colModel": "Modèle",
+    "colTuning": "Réglage",
+    "colFolds": "Blocs",
+    "badgeReference": "référence",
+    "badgeTuned": "réglé",
+    "badgeFrozen": "figé",
+    "selectAria": "Sélectionner {{label}}",
+    "deleteAria": "Supprimer {{label}}",
+    "tableFooterDefault": "Les valeurs sont des moyennes de validation croisée, suivies de l'écart-type entre blocs.",
+    "deleteTitle": "Supprimer ce modèle ?",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "deleteBody": "« {{label}} » sera retiré de la liste des modèles entraînés de cette session.",
+    "deleteBodyFrozen": " Ce modèle a déjà été évalué sur le jeu de test : le supprimer efface aussi ce résultat.",
+    "deleteBodyEnd": " Cette action est définitive, mais vous pouvez réentraîner le même modèle à tout moment.",
+    "evaluateBest": "Évaluer le meilleur sur le jeu de test",
+    "comparisonTitle": "Comparaison de la sélection",
+    "refSuffix": " (réf.)",
+    "bestValue": "Meilleure valeur : {{value}} ({{label}}{{ref}})",
+    "bestValueRef": ", la référence",
+    "tuning": {
+      "title": "Régler les hyperparamètres",
+      "noneTunable": "Aucun modèle de cette famille n'a d'hyperparamètre à régler par validation croisée. Les modèles économétriques estiment leurs coefficients par maximum de vraisemblance : il n'y a rien à optimiser, seulement à comparer.",
+      "searchFailed": "La recherche a échoué.",
+      "infoAria": "Pourquoi la recherche aléatoire ?",
+      "infoRandomPrefix": "La ",
+      "infoRandomBold": "recherche aléatoire",
+      "infoRandomSuffix": " tire au sort des combinaisons dans l'espace des réglages. Elle est recommandée : à budget de calcul égal, elle explore bien plus de valeurs différentes pour chaque paramètre que la grille exhaustive, qui gaspille ses essais sur des paramètres sans influence.",
+      "infoGridPrefix": "La ",
+      "infoGridBold": "recherche exhaustive",
+      "infoGridSuffix": " teste toutes les combinaisons d'une grille. Elle n'est raisonnable qu'avec un ou deux paramètres à faire varier.",
+      "modelLabel": "Modèle à régler",
+      "searchLabel": "Type de recherche",
+      "searchHint": "L'aléatoire est recommandé",
+      "searchRandom": "Aléatoire (recommandé)",
+      "searchGrid": "Exhaustive (grille)",
+      "iterLabel": "Nombre d'essais",
+      "foldsLabel": "Blocs de validation",
+      "estimatedDuration": " Durée estimée : environ {{duration}}.",
+      "running": "Recherche en cours…",
+      "launch": "Lancer la recherche",
+      "runningNote": "Chaque combinaison est validée sur le jeu d'entraînement. Le jeu de test reste intact.",
+      "keptSettings": "Réglages retenus",
+      "show": "Afficher",
+      "hide": "Masquer",
+      "trialsToggle": " le détail des {{count}} essais",
+      "trialNum": "#",
+      "trialParams": "Réglages essayés",
+      "trialStd": "Écart-type"
+    },
+    "duration": {
+      "instant": "quelques instants",
+      "seconds": "{{n}} secondes",
+      "oneMinute": "une minute",
+      "minutes": "{{n}} minutes"
+    }
+  },
+  "effects": {
+    "emptyTitle": "Entraînez d'abord un modèle",
+    "emptyDesc": "L'importance des variables, la dépendance partielle et les valeurs de Shapley se calculent sur un modèle entraîné.",
+    "guardrail": "Ces mesures indiquent quelles variables aident le modèle à prédire. Elles ne donnent ni le sens ni la force d'un effet, et n'établissent pas de lien de cause à effet.",
+    "reportBadge": "repris dans le rapport (étape 8)",
+    "at": {
+      "average": "AME (effets moyens)",
+      "mean": "MEM (au point moyen)"
+    },
+    "importance": {
+      "failed": "Le calcul de l'importance a échoué",
+      "title": "Importance des variables (permutation)"
+    },
+    "pdp": {
+      "failed": "Le calcul de la dépendance partielle a échoué",
+      "title": "Dépendance partielle",
+      "variable": "Variable",
+      "variable2": "2e variable (option)",
+      "none": "Aucune",
+      "explainedClass": "Modalité expliquée",
+      "compute": "Calculer",
+      "axes": "{{x}} en abscisse · {{y}} en ordonnée"
+    },
+    "shap": {
+      "failed": "Le calcul SHAP a échoué",
+      "title": "Valeurs de Shapley (SHAP)",
+      "explainedClass": "Modalité expliquée",
+      "recompute": "Recalculer",
+      "compute": "Calculer (peut prendre du temps)",
+      "globalTitle": "Importance globale (moyenne des |SHAP|)",
+      "meanAbsShap": "moyenne des |SHAP|",
+      "beeswarmTitle": "Détail par observation (beeswarm simplifié)",
+      "shapAxis": "valeur SHAP (contribution à la prédiction)",
+      "shapTooltip": "SHAP · {{variable}} = {{value}}",
+      "computedOn": "Calculé sur {{n}} observations du jeu d'entraînement",
+      "explainedClassSuffix": " · modalité expliquée : {{class}}",
+      "colorScaleLabel": "Valeur de la variable pour l'observation :",
+      "colorLow": "basse",
+      "colorHigh": "élevée",
+      "beeswarmHint": "Un point à droite de zéro signale que la variable pousse la prédiction vers le haut pour cette observation."
+    },
+    "marginal": {
+      "failed": "Le calcul des effets marginaux a échoué",
+      "reference": "référence : {{ref}}",
+      "fullTableTitle": "Tableau complet des effets marginaux",
+      "colVariable": "Variable",
+      "colCategory": "Modalité",
+      "colEffectPp": "Effet (pp)",
+      "colStdError": "Erreur-type",
+      "colPValue": "p-value"
+    }
+  },
+  "predict": {
+    "emptyTitle": "Entraînez d'abord un modèle",
+    "emptyDesc": "La prédiction utilise un modèle entraîné pour estimer la cible sur de nouvelles observations.",
+    "modeManual": "Saisie manuelle",
+    "modeFile": "Fichier",
+    "failed": "La prédiction a échoué",
+    "fileFailed": "La prédiction sur fichier a échoué",
+    "pickFile": "Choisissez un fichier .csv ou .xlsx",
+    "downloadFailed": "Le téléchargement a échoué",
+    "panelTitle": "Prédire sur de nouvelles données",
+    "placeholderValue": "valeur",
+    "predict": "Prédire",
+    "fileHint": "Le fichier doit contenir les mêmes colonnes que les variables explicatives.",
+    "fileLabel": "Fichier de données (.csv ou .xlsx)",
+    "chooseFile": "Cliquez pour choisir un fichier…",
+    "predictFile": "Prédire sur le fichier",
+    "downloadCsv": "Télécharger (CSV)",
+    "resultsTitle": "Prédictions : {{count}} ligne(s)",
+    "colPrediction": "Prédiction",
+    "truncated": "{{shown}} premières lignes affichées sur {{total}}. Téléchargez le CSV pour tout récupérer."
+  },
+  "export": {
+    "emptyTitle": "Entraînez d'abord un modèle",
+    "emptyDesc": "Le rapport reprend la configuration, les vérifications, les métriques et les coefficients d'un modèle entraîné.",
+    "failed": "L'export du rapport a échoué",
+    "panelTitle": "Exporter le rapport de résultats",
+    "intro": "Le rapport rassemble dans un fichier HTML autonome (imprimable en PDF depuis votre navigateur) : la configuration du modèle, ses hypothèses, les vérifications préalables, les hyperparamètres, les métriques de validation, la comparaison à la baseline et, s'il a été figé, les résultats sur le jeu de test.",
+    "includePrechecks": "Inclure les vérifications préalables",
+    "exportButton": "Exporter le rapport"
+  },
+  "anova": {
+    "steps": {
+      "design": "Configuration du plan",
+      "results": "Tableau ANOVA & interaction",
+      "diagnostics": "Diagnostics",
+      "posthoc": "Comparaisons post-hoc",
+      "export": "Export"
+    },
+    "noDataset": {
+      "title": "Aucun jeu de données en session",
+      "description": "Passez par le module Prétraitement pour charger un fichier, puis revenez ici."
+    },
+    "step1": {
+      "eyebrow": "Étape 1",
+      "title": "Configurer le plan.",
+      "subtitle": "Choisissez la cible, composez vos facteurs (indépendants ou à mesure répétée) et, si besoin, une ou plusieurs covariables."
+    },
+    "placeholder": {
+      "results": "Tableau ANOVA & graphique d'interaction (bientôt)",
+      "diagnostics": "Diagnostics (Levene, Shapiro, sphéricité) : bientôt",
+      "posthoc": "Comparaisons post-hoc (bientôt)",
+      "export": "Export du rapport (bientôt)",
+      "configFirstTitle": "Configurez d'abord le plan",
+      "configFirstDescription": "Retournez à l'étape « Configuration du plan » et validez une composition disponible.",
+      "upcomingDescription": "Cette étape arrive dans un prochain lot. Le plan est déjà validé côté serveur : rien à refaire quand elle sera disponible."
+    },
+    "validateFailed": "La validation du plan a échoué.",
+    "builder": {
+      "panelHeader": "Cible & facteurs",
+      "variablesCount": "{{count}} variables",
+      "targetLabel": "Variable cible (numérique)",
+      "targetHint": "La variable numérique dont on compare les moyennes selon les facteurs.",
+      "targetPlaceholder": "Choisir la cible…",
+      "targetNone": "Aucune variable quantitative détectée dans les données.",
+      "factorsLabel": "Facteurs",
+      "factorsHint": "Une variable catégorielle à comparer. « À mesure répétée » = les mêmes individus sont observés dans chaque modalité.",
+      "factorsCount": "{{n}} / 5",
+      "factorVariableAria": "Variable du facteur",
+      "factorChoose": "Choisir une variable…",
+      "factorModalities": "{{name}} ({{count}} modalités)",
+      "typeIndependent": "Indépendant",
+      "typeRepeated": "À mesure répétée",
+      "factorRemoveAria": "Retirer ce facteur",
+      "factorDuplicate": "Cette variable est déjà utilisée par un autre facteur.",
+      "addFactor": "Ajouter un facteur",
+      "maxReached": "Maximum atteint : au-delà de 5 facteurs, le plan factoriel complet devient impraticable (le nombre de cellules croît trop vite pour rester interprétable).",
+      "subjectLabel": "Identifiant de l'individu (colonne sujet)",
+      "subjectHint": "La colonne qui identifie chaque individu, pour relier ses observations entre les modalités.",
+      "subjectChoose": "Choisir la colonne sujet…",
+      "subjectRequired": "Obligatoire dès qu'un facteur est « à mesure répétée ».",
+      "covariatesLabel": "Covariable(s) (facultatif)",
+      "covariatesHint": "Une ou plusieurs variables numériques dont on ajuste l'effet (ANCOVA). Non disponible avec un facteur à mesure répétée.",
+      "covariatesRepeatedDisabled": "Les covariables sont désactivées : au moins un facteur est « à mesure répétée », et l'ANCOVA à mesure répétée n'est pas prise en charge (elle demande une modélisation de la covariance intra-sujet qui dépasse le cadre de ce module).",
+      "covariatesNone": "Aucune variable numérique disponible (en dehors de la cible et des facteurs).",
+      "covariateBadge": "quant",
+      "validate": "Valider le plan",
+      "validateHint": "Choisissez la cible et au moins un facteur.",
+      "previewUnsupportedCovRepeatedLabel": "Composition non prise en charge",
+      "previewUnsupportedCovRepeatedDetail": "Un facteur à mesure répétée est combiné avec une covariable : cette combinaison (ANCOVA à mesure répétée) n'est pas prise en charge. Retirez la covariable ou repassez tous les facteurs en indépendants.",
+      "previewRepeatedLabel": "Mesures répétées",
+      "previewRepeatedDetail": "Calcul via pingouin (rm_anova){{extra}}.",
+      "previewRepeatedExtraSphericity": ", avec test de sphéricité (Mauchly) et correction de Greenhouse-Geisser",
+      "previewIndependentLabel": "Facteurs indépendants",
+      "previewIndependentLabelAncova": "ANCOVA (facteurs indépendants + covariable)",
+      "previewIndependentDetail": "Calcul via statsmodels (OLS + anova_lm), type II ou III selon l'équilibre du plan.",
+      "previewIndependentDetailAncova": "Calcul via statsmodels (OLS + anova_lm). Le test d'homogénéité des pentes sera affiché avant le tableau principal.",
+      "previewMixedLabel": "Plan mixte (1 indépendant × 1 répété)",
+      "previewMixedDetail": "Calcul via pingouin (mixed_anova).",
+      "previewUnsupportedMixLabel": "Composition non prise en charge",
+      "previewUnsupportedMixDetail": "{{indep}} facteur(s) indépendant(s) et {{rep}} facteur(s) à mesure répétée combinés : seul le cas « exactement 1 indépendant × 1 répété » est pris en charge pour les plans mixtes.",
+      "summaryUnsupportedTitle": "Composition non prise en charge",
+      "summaryBalanced": "plan équilibré",
+      "summaryUnbalanced": "plan déséquilibré",
+      "summaryValidated": "Plan validé : {{label}}",
+      "summaryCellCounts": "Effectifs par cellule",
+      "summaryHeaderN": "n",
+      "summaryHeaderMean": "Moyenne",
+      "summarySmallCellsNote": "Effectifs en orange : moins de 5 observations dans la cellule."
+    }
+  },
+  "unsup": {
+    "steps": {
+      "variables": "Variables à analyser",
+      "model": "Choix de la méthode",
+      "prechecks": "Vérifications préalables",
+      "run": "Réglages & calcul",
+      "results": "Résultats & export"
+    },
+    "noDataset": {
+      "title": "Aucun jeu de données en session",
+      "description": "Passez par le module Prétraitement pour charger un fichier, puis revenez ici."
+    },
+    "errors": {
+      "prechecks": "Les vérifications ont échoué.",
+      "compute": "Le calcul a échoué.",
+      "curves": "Le calcul des courbes a échoué.",
+      "curve": "Le calcul de la courbe a échoué."
+    },
+    "step": {
+      "variablesTitle": "Choisir les variables.",
+      "variablesSubtitle": "Ce sont elles, et elles seules, qui définissent la ressemblance entre deux observations. Une variable ajoutée sans raison brouille les groupes autant qu'une variable oubliée les fait manquer.",
+      "modelTitle": "Choisir la méthode.",
+      "modelSubtitle": "Chaque méthode voit les groupes à sa manière, et se trompe à sa manière. Ses conditions d'emploi sont rappelées dès la sélection.",
+      "prechecksTitle": "Vérifications préalables.",
+      "prechecksSubtitle": "Quelques contrôles sur les variables retenues, avant de lancer le calcul.",
+      "runTitle": "Régler et lancer.",
+      "runSubtitleAnomaly": "La part d'anomalies n'est pas découverte par l'algorithme : c'est vous qui l'annoncez, et elle fixe le seuil de signalement.",
+      "runSubtitleClustering": "Le nombre de groupes n'est pas découvert par l'algorithme : c'est vous qui le fixez. Les courbes ci-dessous servent à le choisir sur des arguments.",
+      "resultsTitle": "Lire les résultats.",
+      "resultsSubtitleAnomaly": "Une observation signalée n'est pas forcément une erreur : c'est une observation atypique, à examiner avant d'en tirer une conclusion.",
+      "resultsSubtitleClustering": "Les groupes ne valent que par ce qui les distingue : lisez les profils avant de leur donner un nom."
+    },
+    "results": {
+      "emptyTitle": "Aucun résultat pour l'instant",
+      "emptyDescription": "Choisissez vos variables et votre méthode, puis lancez le calcul à l'étape « Réglages & calcul »."
+    },
+    "picker": {
+      "available": "Variables disponibles",
+      "retained": "{{count}} retenue(s)",
+      "allNumeric": "Toutes les numériques",
+      "clear": "Vider",
+      "filterPlaceholder": "Filtrer les variables…",
+      "filterAria": "Filtrer les variables",
+      "groupNumeric": "Numériques",
+      "groupNumericHint": "mesurées sur une échelle : entrent directement dans la distance",
+      "groupCategorical": "Qualitatives",
+      "groupCategoricalHint": "transformées en indicatrices : chaque modalité devient une colonne",
+      "continue": "Continuer",
+      "minTwo": "Retenez au moins deux variables : avec une seule, un simple découpage en classes suffit.",
+      "standardizeNote": "Les variables numériques sont standardisées automatiquement avant le calcul des distances, sans quoi celle qui s'étend sur la plus grande plage déciderait seule des groupes. Évitez d'inclure deux variables qui mesurent la même chose : leur information compterait double."
+    },
+    "prechecksList": {
+      "chooseFirstTitle": "Choisissez d'abord vos variables",
+      "chooseFirstDescription": "Retenez au moins deux variables à l'étape « Variables à analyser », puis revenez ici.",
+      "summary": "{{obs}} obs · {{cols}} colonnes",
+      "header": "Contrôles sur les variables retenues",
+      "rerun": "Relancer les contrôles"
+    },
+    "run": {
+      "chooseMethodTitle": "Choisissez d'abord une méthode",
+      "chooseMethodDescription": "Sélectionnez une méthode à l'étape « Choix de la méthode ».",
+      "chooseVarsTitle": "Choisissez d'abord vos variables",
+      "chooseVarsDescription": "Retenez au moins deux variables à l'étape 1.",
+      "settings": "Réglages",
+      "running": "Calcul en cours…",
+      "detectAnomalies": "Détecter les anomalies",
+      "formGroups": "Former les groupes",
+      "retainedVars": "{{count}} variable(s) retenue(s) : {{list}}"
+    },
+    "kHelper": {
+      "header": "Combien de groupes ?",
+      "computing": "Calcul…",
+      "recompute": "Recalculer",
+      "compute": "Calculer les courbes",
+      "intro": "Deux critères pour trancher : le coude de l'inertie repère où l'ajout d'un groupe cesse de payer, la silhouette mesure si les groupes sont réellement séparés. Le calcul essaie k de 2 à 10, ce qui prend quelques secondes.",
+      "chartInertia": "Inertie (coude)",
+      "chartSilhouette": "Silhouette",
+      "retain": "Retenir :",
+      "retainGroups": "{{k}} groupes"
+    },
+    "epsHelper": {
+      "header": "Quel rayon de voisinage ?",
+      "computing": "Calcul…",
+      "recompute": "Recalculer",
+      "compute": "Calculer la courbe",
+      "intro": "La courbe des k-distances trie les observations selon la distance à leur {{k}}ᵉ voisin. Là où elle décroche, on quitte les zones denses : c'est l'ordre de grandeur du rayon à retenir.",
+      "axisSortedObs": "observations triées",
+      "radiusLabel": "rayon {{eps}}",
+      "traceDistance": "Distance au voisin",
+      "retainRadius": "Retenir un rayon de {{eps}}"
+    },
+    "header": {
+      "kindAnomaly": "détection d'anomalies",
+      "kindClustering": "partitionnement",
+      "varsList": "{{count}} variable(s) : {{list}}",
+      "exportAnomaly": "Exporter les données avec le signalement",
+      "exportClustering": "Exporter les données avec le groupe"
+    },
+    "clustering": {
+      "groupsObtained": "Groupes obtenus",
+      "observations": "{{n}} observations",
+      "shareOfTotal": "{{share}} % de l'effectif",
+      "sizeBalanceNote": "Un groupe ne rassemble que {{smallest}} % des observations. Un groupe minuscule est souvent un paquet de valeurs extrêmes plutôt qu'un profil : vérifiez-le dans les profils avant de lui donner un nom, et regardez si la détection d'anomalies ne serait pas plus adaptée.",
+      "qualityTitle": "Qualité de la partition",
+      "silhouetteHint": "de -1 à 1 · plus haut = mieux",
+      "daviesBouldin": "Davies-Bouldin",
+      "daviesBouldinHint": "plus bas = mieux",
+      "calinski": "Calinski-Harabasz",
+      "calinskiHint": "plus haut = mieux",
+      "perClusterGroup": "Groupe",
+      "perClusterCount": "Effectif",
+      "perClusterSilhouette": "Silhouette",
+      "perClusterReading": "Lecture",
+      "profilesTitle": "Profils des groupes",
+      "tabNumeric": "Numériques",
+      "tabCategorical": "Qualitatives",
+      "profileVariable": "Variable",
+      "profileOverall": "Ensemble",
+      "group": "Groupe {{n}}",
+      "profileModality": "Modalité",
+      "stdDev": "{{z}} écart-type",
+      "dendrogramTitle": "Dendrogramme",
+      "dendrogramBadge": "saut le plus net : {{n}} groupes",
+      "dendrogramAria": "Dendrogramme des dernières fusions",
+      "dendrogramCaption": "Arbre tronqué aux dernières fusions ; les étiquettes entre parenthèses indiquent le nombre d'observations réunies sous chaque branche.",
+      "projectionTitle": "Projection du nuage (ACP)",
+      "projectionPoints": "{{shown}} / {{total}} points",
+      "axisPct": "Axe {{n}} ({{pct}} %)",
+      "tooltipGroup": "Groupe",
+      "tooltipObservation": "Observation",
+      "noise": "Bruit"
+    },
+    "silhouetteWord": {
+      "notComputed": "non calculée",
+      "clearlySeparated": "groupe nettement séparé",
+      "plausibleOverlap": "groupe plausible, avec recouvrement",
+      "veryMixed": "groupe très mêlé aux autres",
+      "closerToOther": "observations plus proches d'un autre groupe"
+    },
+    "anomaly": {
+      "flaggedObs": "Observations signalées",
+      "flagged": "Signalées",
+      "flaggedHint": "observations",
+      "share": "Part de l'effectif",
+      "threshold": "Seuil de score",
+      "thresholdHint": "au-delà = signalée",
+      "scoreDistribution": "Distribution des scores",
+      "scoreDistNote": "Un creux net juste avant le seuil signe une séparation franche entre le gros de la population et les cas atypiques. Un seuil planté au milieu d'un tas continu signale au contraire une coupure arbitraire, imposée par la part que vous avez annoncée.",
+      "thresholdShort": "seuil",
+      "mostAtypical": "Observations les plus atypiques",
+      "rows": "{{n}} lignes",
+      "colRow": "Ligne",
+      "colScore": "Score",
+      "colStatus": "Statut",
+      "statusFlagged": "signalée",
+      "statusBelow": "sous le seuil",
+      "tooltipScore": "Score",
+      "tooltipObservations": "Observations",
+      "projNormal": "Normal",
+      "projAnomaly": "Anomalie"
+    }
+  },
+  "spe": {
+    "noDataset": {
+      "title": "Aucun jeu de données en session",
+      "description": "Passez par le module Prétraitement pour charger un fichier, puis revenez ici."
+    },
+    "survival": {
+      "steps": {
+        "setup": "Durée et événement",
+        "model": "Choix de la méthode",
+        "curves": "Courbes de survie",
+        "cox": "Modèle de Cox"
+      },
+      "errors": {
+        "km": "L'estimation de la courbe a échoué.",
+        "cox": "L'ajustement du modèle de Cox a échoué."
+      },
+      "step1": {
+        "title": "Déclarer la durée et l'événement.",
+        "subtitle": "C'est l'étape décisive. Une observation encore en cours de suivi est dite censurée : on sait seulement que sa durée dépasse celle observée. La traiter comme un événement fausserait tout, sans le moindre message d'erreur."
+      },
+      "step2": {
+        "title": "Choisir la méthode.",
+        "subtitle": "Kaplan-Meier décrit et compare des courbes, le modèle de Cox mesure l'effet de plusieurs variables à la fois. Les deux se complètent, dans cet ordre."
+      },
+      "step3": {
+        "title": "Estimer et comparer les courbes.",
+        "subtitle": "La courbe descend à chaque événement observé. Lisez-la toujours avec la table des sujets encore à risque : la fin d'une courbe repose souvent sur une poignée de personnes.",
+        "emptyTitle": "Déclarez d'abord la durée et l'événement",
+        "emptyDesc": "Revenez à l'étape 1 : sans ces deux variables, aucune courbe ne peut être estimée.",
+        "estimating": "Estimation…",
+        "estimate": "Estimer la courbe",
+        "comparisonBy": "Comparaison par « {{group}} »."
+      },
+      "step4": {
+        "title": "Mesurer l'effet de plusieurs variables.",
+        "subtitle": "Le modèle de Cox donne un rapport de risque par variable, à conditions égales par ailleurs. Son hypothèse centrale, les risques proportionnels, est contrôlée juste après l'ajustement.",
+        "emptyTitle": "Déclarez d'abord la durée et l'événement",
+        "emptyDesc": "Revenez à l'étape 1.",
+        "fitting": "Ajustement…",
+        "fit": "Ajuster le modèle",
+        "pickOne": "Choisissez au moins une variable explicative."
+      },
+      "setup": {
+        "panelTitle": "Variables de l'analyse",
+        "durationHint": "Temps écoulé depuis une origine commune",
+        "durationLabel": "Durée observée",
+        "durationPlaceholder": "Choisir la durée…",
+        "durationNote": "Toutes les observations doivent partir de la même origine : inclusion dans l'étude, mise en service, date de diagnostic.",
+        "eventHint": "L'événement s'est-il produit ?",
+        "eventLabel": "Indicateur d'événement",
+        "eventPlaceholder": "Choisir l'indicateur…",
+        "eventValueLabel": "Modalité signalant l'événement",
+        "eventValuePlaceholder": "Choisir la modalité…",
+        "groupHint": "Facultatif : une courbe par modalité",
+        "groupLabel": "Variable de comparaison",
+        "groupNone": "Aucune (courbe unique)",
+        "continue": "Continuer",
+        "required": "La durée et l'indicateur d'événement sont indispensables."
+      },
+      "km": {
+        "observations": "Observations",
+        "events": "Événements observés",
+        "censoring": "Censure",
+        "censoringHint": "% des observations",
+        "ciAt": "intervalle à {{pct}} %",
+        "curve": "Courbe de survie",
+        "curveByGroup": "Courbe de survie par « {{group}} »",
+        "axisSurvival": "Survie",
+        "ciTrace": "IC {{name}}",
+        "censoringTrace": "censures {{name}}",
+        "legendItem": "{{name}} ({{obs}} obs, {{events}} évén.)",
+        "riskTableTitle": "Médianes et sujets encore à risque",
+        "subjectsAtRisk": "Sujets à risque",
+        "cumulativeEvents": "Événements cumulés"
+      },
+      "logrank": {
+        "title": "Test du log-rank",
+        "comparison": "Comparaison",
+        "pRaw": "p brut",
+        "pAdjusted": "p corrigé",
+        "reading": "Lecture",
+        "versus": "{{a}} contre {{b}}",
+        "established": "différence établie",
+        "nothing": "rien d'établi",
+        "holmNote": "Les p corrigés appliquent la méthode de Holm-Bonferroni : multiplier les comparaisons multiplie aussi les fausses découvertes, et la correction rétablit le niveau de risque annoncé."
+      },
+      "cox": {
+        "selectedCount": "{{count}} retenue(s)",
+        "covariatesTitle": "Variables explicatives",
+        "covariatesNote": "Comptez environ dix événements observés par coefficient estimé. Une variable qualitative à quatre modalités consomme trois coefficients : la sobriété paie ici plus qu'ailleurs.",
+        "concordanceBadge": "concordance {{value}}",
+        "hazardRatiosTitle": "Rapports de risque",
+        "thVariable": "Variable",
+        "thCoef": "Coef.",
+        "thHazardRatio": "Rapport de risque",
+        "thCi": "IC",
+        "thP": "p",
+        "phHeld": "hypothèse tenue",
+        "phDoubt": "hypothèse en doute",
+        "phTitle": "Contrôle des risques proportionnels",
+        "thTimeCorr": "Corrélation au temps",
+        "effectStable": "effet stable dans le temps",
+        "effectStrengthens": "effet qui se renforce avec le temps",
+        "effectFades": "effet qui s'estompe avec le temps",
+        "baselineTitle": "Survie de base",
+        "baselineTrace": "Survie de base",
+        "baselineNote": "Survie d'un individu de référence, dont toutes les variables valent zéro après le codage interne. Elle ne décrit personne en particulier : elle sert de socle que les rapports de risque viennent multiplier."
+      }
+    },
+    "association": {
+      "steps": {
+        "data": "Forme des données",
+        "preview": "Aperçu des transactions",
+        "rules": "Règles trouvées"
+      },
+      "errors": {
+        "preview": "L'aperçu a échoué.",
+        "mine": "La recherche de règles a échoué."
+      },
+      "step1": {
+        "title": "Décrire la forme des données.",
+        "subtitle": "Une transaction, c'est un ensemble d'éléments présents ensemble. Deux mises en forme existent, et il faut dire laquelle vous avez."
+      },
+      "step2": {
+        "title": "Regarder les transactions avant de chercher.",
+        "subtitle": "Cet écran existe pour une raison : lancer une recherche sur des données où chaque valeur forme un article unique consomme beaucoup de temps pour ne rien trouver.",
+        "emptyTitle": "Aucun aperçu pour l'instant",
+        "emptyDesc": "Revenez à l'étape 1 et lancez l'aperçu des transactions."
+      },
+      "step3": {
+        "title": "Lire les règles.",
+        "subtitle": "Triées par lift, pas par confiance : c'est le lift qui dit si une cooccurrence dépasse ce que le hasard produirait.",
+        "emptyTitle": "Aucune règle pour l'instant",
+        "emptyDesc": "Lancez la recherche depuis l'aperçu des transactions."
+      },
+      "itemJoin": " et ",
+      "layout": {
+        "wideTitle": "Une ligne par observation",
+        "wideDesc": "Chaque colonne retenue apporte ses modalités comme éléments : « diplôme = supérieur », « milieu = rural ». C'est la forme d'un fichier d'enquête classique.",
+        "longTitle": "Une ligne par élément",
+        "longDesc": "Deux colonnes : l'identifiant de la transaction et l'élément qu'elle contient. C'est la forme d'un ticket de caisse ou d'un journal d'événements.",
+        "columnsTitle": "Colonnes à utiliser",
+        "tidHint": "Ce qui regroupe les éléments",
+        "tidLabel": "Identifiant de transaction",
+        "colPlaceholder": "Choisir la colonne…",
+        "itemHint": "L'élément présent dans la transaction",
+        "itemLabel": "Élément",
+        "wideNote": "Évitez les variables continues et les identifiants : chaque valeur y forme un élément unique, qui n'apparaît qu'une fois et ne peut donc participer à aucune régularité. Discrétisez-les d'abord au Prétraitement.",
+        "reading": "Lecture…",
+        "viewTransactions": "Voir les transactions",
+        "pickTwoCols": "Choisissez les deux colonnes.",
+        "keepTwoCols": "Retenez au moins deux colonnes : une règle relie au moins deux éléments."
+      },
+      "preview": {
+        "transactions": "Transactions",
+        "distinctItems": "Éléments distincts",
+        "itemsPerTransaction": "Éléments par transaction",
+        "onAverage": "en moyenne",
+        "topCount": "{{n}} plus fréquents",
+        "topItemsTitle": "Éléments les plus fréquents",
+        "support": "Support",
+        "colorNote": "En couleur pleine, les éléments qui franchissent le support minimum actuel ({{pct}} %). Les autres disparaîtront de la recherche."
+      },
+      "thresholds": {
+        "helpAria": "Comment choisir les seuils ?",
+        "helpSupport": "Le support est la part des transactions où la combinaison apparaît. Il commande le coût du calcul : trop bas, le nombre de combinaisons explose.",
+        "helpConfidence": "La confiance est la probabilité de trouver la conclusion quand la condition est présente. Elle trompe seule : un élément présent partout donne une confiance élevée sans rien apprendre.",
+        "helpLift": "Le lift corrige ce biais en comparant à l'indépendance. C'est la mesure à regarder en premier.",
+        "title": "Seuils de recherche",
+        "minSupport": "Support minimum",
+        "suggested": "Suggéré : {{pct}} %",
+        "minConfidence": "Confiance minimale",
+        "minLift": "Lift minimum",
+        "liftHint": "1 = indépendance",
+        "maxSize": "Éléments par combinaison",
+        "maxSizeHint": "Le coût croît très vite au-delà de 3",
+        "searching": "Recherche…",
+        "search": "Chercher les règles",
+        "scope": "La recherche porte sur {{n}} transaction(s)."
+      },
+      "rules": {
+        "noneTitle": "Aucune règle ne franchit les seuils",
+        "noneDesc": "Baissez la confiance minimale avant de toucher au support : c'est elle qui filtre le plus fort.",
+        "badgeTransactions": "{{n}} transactions",
+        "badgeItemsets": "{{n}} combinaisons fréquentes",
+        "badgeRules": "{{n}} règles",
+        "export": "Exporter les règles",
+        "sortBy": "Trier par",
+        "sortLift": "lift",
+        "sortConfidence": "confiance",
+        "sortSupport": "support",
+        "title": "Règles trouvées",
+        "thIf": "Si…",
+        "thThen": "alors…",
+        "bestRuleTitle": "Lecture de la meilleure règle",
+        "liftDistTitle": "Distribution du lift",
+        "rulesWord": "Règles",
+        "liftDistNote": "Un lift qui se masse juste au-dessus de 1 signale des cooccurrences à peine distinguables du hasard. Les règles qui méritent un commentaire sont celles de la queue droite."
+      }
+    }
+  }
+}

@@ -1,0 +1,516 @@
+{
+  "page": {
+    "moduleEyebrow": "Module 01 · Traitement",
+    "moduleTagline": "De la donnée brute au dataset analysable",
+    "heroTitlePrefix": "Nettoyer, c'est déjà",
+    "heroTitleAccent": "analyser",
+    "heroTitleSuffix": ".",
+    "heroSubtitle": "Dix étapes, un flux continu. Chaque opération est réversible au niveau session : vous pouvez explorer librement, rien n'est écrit sur votre disque avant l'export.",
+    "steps": {
+      "import": {
+        "eyebrow": "Étape 01",
+        "title": "Importez votre dataset.",
+        "subtitle": "CSV ou XLSX, jusqu'à 100 Mo. La détection des séparateurs et encodages est automatique."
+      },
+      "overview": {
+        "eyebrow": "Étape 02",
+        "title": "Aperçu des données.",
+        "subtitle": "Métriques clés, doublons, types de variables, et premières lignes. Un coup d'œil avant de plonger."
+      },
+      "columns": {
+        "eyebrow": "Étape 03",
+        "title": "Gérez vos colonnes.",
+        "subtitle": "Renommez pour clarifier. Supprimez ce qui n'est pas utile."
+      },
+      "types": {
+        "eyebrow": "Étape 04",
+        "title": "Corrigez les types.",
+        "subtitle": "Forcez la conversion quand la détection automatique se trompe : dates en texte, codes postaux en entiers, booléens mal interprétés."
+      },
+      "categorical": {
+        "eyebrow": "Étape 05",
+        "title": "Variables catégorielles.",
+        "subtitle": "Explorez les distributions, harmonisez les modalités par recodage."
+      },
+      "discretize": {
+        "eyebrow": "Étape 06",
+        "title": "Discrétisation.",
+        "subtitle": "Cinq méthodes pour transformer une variable continue en classes."
+      },
+      "missing": {
+        "eyebrow": "Étape 07",
+        "title": "Valeurs manquantes.",
+        "subtitle": "Cartographiez d'abord, décidez ensuite : imputer, globalement ou par colonne, ou supprimer les observations et les variables concernées."
+      },
+      "outliers": {
+        "eyebrow": "Étape 08",
+        "title": "Valeurs aberrantes.",
+        "subtitle": "Détectez les outliers (IQR, Z-score, Isolation Forest) et choisissez une stratégie de traitement adaptée."
+      },
+      "prepare": {
+        "eyebrow": "Étape 09",
+        "title": "Préparation pour l'analyse.",
+        "subtitle": "Normalisation et encodage, facultatifs ici. Si vous n'appliquez rien, une version par défaut sera générée au besoin."
+      },
+      "export": {
+        "eyebrow": "Étape 10",
+        "title": "Export.",
+        "subtitle": "Téléchargez votre dataset nettoyé, ou passez directement à l'analyse."
+      }
+    }
+  },
+  "sidebar": {
+    "summary": "Sommaire",
+    "noSession": "Aucune session",
+    "noSessionBody": "Importez un fichier pour commencer.",
+    "activeSession": "Session active",
+    "rows": "lignes",
+    "cols": "col.",
+    "sections": {
+      "import": {
+        "label": "Import",
+        "tip": "CSV · XLSX"
+      },
+      "overview": {
+        "label": "Aperçu",
+        "tip": "Résumé · Doublons"
+      },
+      "columns": {
+        "label": "Colonnes",
+        "tip": "Renommer · Supprimer"
+      },
+      "types": {
+        "label": "Types",
+        "tip": "Conversion forcée"
+      },
+      "categorical": {
+        "label": "Catégorielles",
+        "tip": "Distribution · Recodage"
+      },
+      "discretize": {
+        "label": "Discrétisation",
+        "tip": "Découpage en classes"
+      },
+      "missing": {
+        "label": "Manquants",
+        "tip": "Imputation · Suppression"
+      },
+      "outliers": {
+        "label": "Outliers",
+        "tip": "Détection · Traitement"
+      },
+      "prepare": {
+        "label": "Préparation",
+        "tip": "Normalisation · Encodage"
+      },
+      "export": {
+        "label": "Export",
+        "tip": "CSV · XLSX"
+      }
+    }
+  },
+  "upload": {
+    "tooLarge": "Fichier trop volumineux : limite 100 Mo.",
+    "loadError": "Erreur lors du chargement.",
+    "loaded": "Chargé",
+    "session": "Session {{id}}",
+    "replace": "Remplacer",
+    "newSession": "Nouvelle session",
+    "dropHere": "Déposez votre fichier ici",
+    "orBrowse": "Ou cliquez pour parcourir. {{csv}} et {{xlsx}} acceptés, jusqu'à 100 Mo.",
+    "browse": "Parcourir",
+    "orDrag": "ou glisser-déposer"
+  },
+  "demo": {
+    "title": "Pas de fichier sous la main ?",
+    "subtitle": "Chargez le jeu de démonstration livré avec la plateforme et parcourez toutes les fonctionnalités, de l'import à la modélisation, sans rien préparer.",
+    "meta": "{{rows}} lignes · {{numeric}} numériques · {{other}} qualitatives",
+    "source": "Source : {{source}}",
+    "load": "Charger le jeu de démonstration",
+    "loadError": "Le jeu de démonstration n'a pas pu être chargé."
+  },
+  "overview": {
+    "empty": "Aucun dataset",
+    "emptyBody": "Importez un fichier CSV ou XLSX pour voir l'aperçu.",
+    "metrics": {
+      "rows": {
+        "label": "Lignes",
+        "sub": "observations"
+      },
+      "cols": {
+        "label": "Colonnes",
+        "sub": "variables"
+      },
+      "duplicates": {
+        "label": "Doublons",
+        "sub": "lignes dupliquées"
+      },
+      "missing": {
+        "label": "Manquants",
+        "sub": "cellules vides"
+      }
+    },
+    "previewTitle": "Aperçu des données",
+    "previewAside": "5 premières lignes",
+    "typesTitle": "Types de variables",
+    "typesColSuffix": "col.",
+    "typeLabels": {
+      "numeric": "Numérique",
+      "categorical": "Catégorielle",
+      "datetime": "Date",
+      "boolean": "Booléenne"
+    },
+    "noTypeDetected": "Aucun type détecté.",
+    "duplicatesNone": "Aucun doublon détecté dans ce dataset.",
+    "duplicatesNoneBadge": "0 doublon",
+    "duplicatesFound": "Doublons détectés",
+    "duplicatesBadge": "{{count}} lignes dupliquées",
+    "duplicatesIntro": "Les doublons peuvent biaiser les analyses descriptives et multivariées. Inspectez-les avant de décider.",
+    "inspect": "Inspecter les doublons",
+    "sampleLabel": "Échantillon : {{count}} premières lignes concernées",
+    "strategy": "Stratégie",
+    "keepFirst": "Garder la première occurrence",
+    "keepLast": "Garder la dernière occurrence",
+    "removeDuplicates": "Supprimer les doublons",
+    "duplicatesRemoved": "{{count}} ligne(s) dupliquée(s) supprimée(s).",
+    "missingTopTitle": "Top {{n}} des valeurs manquantes",
+    "missingCells": "cellules",
+    "allClean": "Tout propre.",
+    "noMissingDetected": "Aucune valeur manquante détectée.",
+    "moreColumns": "+ {{count}} autre(s) colonne(s) concernée(s)",
+    "allColumnsShown": "Toutes les colonnes concernées sont affichées",
+    "seeDetail": "Voir le détail dans la section Manquants"
+  },
+  "columns": {
+    "empty": "Aucun dataset",
+    "emptyBody": "Importez d'abord un fichier.",
+    "renameTitle": "Renommer une colonne",
+    "existingColumn": "Colonne existante",
+    "choose": "Choisir…",
+    "newName": "Nouveau nom",
+    "newNamePlaceholder": "ex. revenu_mensuel",
+    "rename": "Renommer",
+    "renamed": "« {{oldName}} » → « {{newName}} »",
+    "dropTitle": "Supprimer des colonnes",
+    "columnsToDrop": "Colonnes à supprimer",
+    "confirmDrop": "Confirmer la suppression de {{count}}",
+    "drop": "Supprimer ({{count}})",
+    "cancel": "Annuler",
+    "dropped": "{{count}} colonne(s) supprimée(s)."
+  },
+  "types": {
+    "empty": "Aucun dataset",
+    "emptyBody": "Importez d'abord un fichier.",
+    "intro": "La détection automatique des types peut se tromper : par exemple, un code postal lu comme entier, ou une date stockée en texte. Forcez la conversion si besoin.",
+    "column": "Colonne",
+    "choose": "Choisir…",
+    "currentType": "Type actuel",
+    "convertTo": "Convertir en",
+    "chooseTarget": "Choisir le nouveau type…",
+    "formatOptional": "Format (facultatif)",
+    "formatPlaceholder": "ex. %d/%m/%Y ou %Y-%m-%d %H:%M",
+    "formatHint": "Laissez vide pour la détection automatique.",
+    "trueValuesLabel": "Valeurs considérées comme",
+    "trueValuesTrue": "vrai",
+    "trueValuesHint": "Toutes les autres valeurs seront interprétées comme faux. Séparez par des virgules, insensible à la casse.",
+    "apply": "Appliquer la conversion",
+    "converted": "{{column}} : {{before}} → {{after}}",
+    "coerced": " · {{count}} valeur(s) non convertible(s) passées en NaN",
+    "targets": {
+      "to_numeric": {
+        "label": "Numérique",
+        "hint": "Force la conversion en float/int. Les valeurs non convertibles deviennent NaN."
+      },
+      "to_datetime": {
+        "label": "Date / Heure",
+        "hint": "Détection automatique, ou format explicite (ex. %d/%m/%Y)."
+      },
+      "to_category": {
+        "label": "Catégorielle",
+        "hint": "Convertit en dtype category, utile pour les variables à modalités fixes."
+      },
+      "to_string": {
+        "label": "Texte (chaîne)",
+        "hint": "Force en string, par exemple pour garder un code postal en texte."
+      },
+      "to_boolean": {
+        "label": "Booléenne",
+        "hint": "Interprète les valeurs \"vrai/faux\", personnalisable."
+      }
+    }
+  },
+  "categorical": {
+    "empty": "Aucun dataset",
+    "emptyBody": "Importez d'abord un fichier.",
+    "noneTitle": "Aucune variable catégorielle",
+    "noneBody": "Votre dataset ne contient que des variables numériques.",
+    "variableLabel": "Variable catégorielle",
+    "chooseVariable": "Choisir une variable…",
+    "availableCount": "{{count}} variable(s) catégorielle(s) disponible(s)",
+    "analyzing": "Analyse en cours…",
+    "recodeTitle": "Recoder une modalité",
+    "existingValue": "Valeur existante",
+    "newValue": "Nouvelle valeur",
+    "newValuePlaceholder": "ex. Autre",
+    "recode": "Recoder",
+    "recoded": "« {{oldValue}} » → « {{newValue}} »",
+    "uniqueModalities": "Modalités uniques",
+    "observations": "Observations",
+    "missingObs": "Manquantes",
+    "distributionTitle": "Distribution",
+    "top20": "Top 20",
+    "countsTableTitle": "Table des effectifs",
+    "modality": "Modalité"
+  },
+  "discretize": {
+    "empty": "Aucun dataset",
+    "emptyBody": "Importez d'abord un fichier.",
+    "noneTitle": "Aucune variable numérique",
+    "noneBody": "La discrétisation nécessite des variables numériques.",
+    "numericVariable": "Variable numérique",
+    "chooseVariable": "Choisir une variable…",
+    "method": "Méthode",
+    "chooseMethod": "Choisir une méthode…",
+    "description": "Description",
+    "paramsTitle": "Paramètres",
+    "nBins": "Nombre de classes",
+    "quantiles": "Quantiles (séparés par virgule)",
+    "breaks": "Seuils de coupure",
+    "breaksPlaceholder": "ex. 18, 35, 65",
+    "preview": "Prévisualiser",
+    "createColumn": "Créer la colonne {{column}}_gr",
+    "newColumnNote": "Une nouvelle colonne sera ajoutée au dataset, la colonne d'origine est conservée.",
+    "columnCreated": "Colonne {{name}} créée avec succès.",
+    "distributionFor": "Distribution prévue pour {{column}}",
+    "classesCount": "{{count}} classes",
+    "breakpointsTitle": "Points de coupure",
+    "boundsLabel": "Bornes",
+    "methods": {
+      "equal_width": {
+        "label": "Largeur égale",
+        "description": "Divise l'intervalle [min, max] en k classes de même largeur. Simple, sensible aux valeurs extrêmes."
+      },
+      "equal_freq": {
+        "label": "Fréquence égale",
+        "description": "Construit k classes contenant chacune le même nombre d'observations. Robuste, ignore les unités."
+      },
+      "quantile": {
+        "label": "Quantiles personnalisés",
+        "description": "Définissez des quantiles arbitraires (ex. 0.25, 0.5, 0.75), utile pour les seuils métier."
+      },
+      "semi_auto": {
+        "label": "Natural Breaks (Jenks)",
+        "description": "Optimise la similarité intra-classe (Fisher-Jenks). Idéal pour les données hétérogènes."
+      },
+      "manual": {
+        "label": "Seuils manuels",
+        "description": "Spécifiez vos propres points de coupure (ex. 18, 35, 65). Le min et le max sont ajoutés automatiquement."
+      }
+    }
+  },
+  "missing": {
+    "empty": "Aucun dataset",
+    "emptyBody": "Importez d'abord un fichier.",
+    "loadingMap": "Chargement de la carte…",
+    "mapTitle": "Carte des valeurs manquantes",
+    "mapLegend": "Chaque cellule représente une observation. En {{color}} : valeur manquante.",
+    "mapLegendColor": "couleur",
+    "mapScrollHint": " Faites défiler verticalement pour voir les autres lignes.",
+    "cellTooltip": "{{column}}, ligne {{row}} : {{state}}",
+    "cellMissing": "manquant",
+    "cellPresent": "présent",
+    "pctByColumn": "% de valeurs manquantes par colonne",
+    "tabGlobal": "Imputation globale",
+    "tabColumn": "Par colonne",
+    "tabDrop": "Suppression",
+    "globalIntro": "L'imputation globale applique la méthode à toutes les colonnes éligibles.",
+    "columnIntro": "L'imputation par colonne cible une seule variable. Utile pour les stratégies mixtes.",
+    "method": "Méthode",
+    "constantValue": "Valeur constante",
+    "constantPlaceholder": "ex. 0 ou 'Inconnu'",
+    "constantPlaceholderShort": "ex. 0",
+    "applyGlobal": "Appliquer globalement",
+    "column": "Colonne",
+    "choose": "Choisir…",
+    "apply": "Appliquer",
+    "imputed": "{{count}} cellule(s) imputée(s). Il reste {{remaining}} manquant(s).",
+    "imputedColumn": "{{count}} cellule(s) imputée(s) dans {{column}}.",
+    "dropIntro": "Imputer n'est pas obligatoire. Quand les valeurs manquent indépendamment de ce que vous étudiez, écarter les observations concernées reste sans biais, alors que les remplacer par la moyenne resserre artificiellement la distribution et affaiblit les liens entre variables.",
+    "requiredColumns": "Variables qui doivent être renseignées",
+    "removeAbove": "Retirer les colonnes au-delà de (%)",
+    "estimateLoss": "Estimer la perte",
+    "chooseAtLeastOne": "Choisissez au moins une variable.",
+    "rowsBefore": "Observations avant",
+    "rowsAfter": "Observations après",
+    "loss": "Perte",
+    "colsAfter": "Variables après",
+    "confirmDrop": "Confirmer la suppression",
+    "irreversible": "Cette action ne peut pas être annulée.",
+    "methods": {
+      "mean": "Moyenne",
+      "median": "Médiane",
+      "mode": "Mode",
+      "constant": "Constante",
+      "knn": "KNN (k=5)"
+    },
+    "dropModes": {
+      "rows_any": {
+        "title": "Analyse sur cas complets",
+        "description": "Ne garder que les observations entièrement renseignées. C'est le comportement par défaut de la plupart des logiciels de statistique."
+      },
+      "rows_subset": {
+        "title": "Exiger certaines variables",
+        "description": "Ne supprimer une observation que si les variables qui comptent pour votre analyse lui manquent. Moins coûteux que les cas complets."
+      },
+      "columns_threshold": {
+        "title": "Retirer les variables trop vides",
+        "description": "Supprimer les colonnes au-delà d'un taux de valeurs manquantes. Aucune observation n'est perdue."
+      }
+    }
+  },
+  "outliers": {
+    "empty": "Aucun dataset",
+    "emptyBody": "Importez d'abord un fichier.",
+    "noneTitle": "Aucune variable numérique",
+    "noneBody": "La détection d'outliers nécessite des variables numériques.",
+    "detectionTitle": "Détection",
+    "numericVariable": "Variable numérique",
+    "choose": "Choisir…",
+    "method": "Méthode",
+    "coefficientK": "Coefficient k",
+    "thresholdZ": "Seuil |z|",
+    "contamination": "Contamination (proportion)",
+    "description": "Description",
+    "detect": "Détecter",
+    "resultTitle": "Résultat",
+    "histogramTitle": "Histogramme",
+    "noData": "Pas de données",
+    "totalObs": "Total observations",
+    "outliersDetected": "Outliers détectés",
+    "lowerBound": "Borne inférieure",
+    "upperBound": "Borne supérieure",
+    "treatmentTitle": "Traitement",
+    "toTreat": "{{count}} à traiter",
+    "strategy": "Stratégie",
+    "unavailableWithIforest": " (indisponible avec Isolation Forest)",
+    "transformColumn": "Transformer la colonne",
+    "treatOutliers": "Traiter les {{count}} outlier(s)",
+    "wholeColumnNote": "Cette transformation s'applique à toute la colonne « {{column}} », pas seulement aux {{count}} valeur(s) détectée(s) comme aberrante(s) ci-dessus.",
+    "treated": "{{count}} observation(s) traitée(s) avec la stratégie « {{strategy}} ».",
+    "methods": {
+      "iqr": {
+        "label": "IQR (Inter-Quartile)",
+        "desc": "Outlier si hors de [Q1 - k·IQR, Q3 + k·IQR]. Non paramétrique, robuste. Par défaut k = 1.5."
+      },
+      "zscore": {
+        "label": "Z-score",
+        "desc": "Outlier si |z| > seuil, où z = (x - moyenne) / écart-type. Suppose une distribution ~ normale."
+      },
+      "iforest": {
+        "label": "Isolation Forest",
+        "desc": "Méthode non supervisée par partitionnement aléatoire. Robuste aux distributions complexes."
+      }
+    },
+    "strategies": {
+      "clip": {
+        "label": "Winsoriser (borner)",
+        "desc": "Remplace les valeurs extrêmes par les bornes. Préserve la taille du dataset."
+      },
+      "nan": {
+        "label": "Remplacer par NaN",
+        "desc": "Transforme en valeurs manquantes, à traiter ensuite via imputation."
+      },
+      "drop": {
+        "label": "Supprimer les lignes",
+        "desc": "Attention : diminue la taille du dataset de façon permanente."
+      },
+      "log": {
+        "label": "Transformation logarithmique",
+        "desc": "Applique log(x + 1) à TOUTE la colonne (pas seulement aux valeurs détectées). Réduit l'asymétrie et l'effet des valeurs extrêmes sans les supprimer. Nécessite des valeurs ≥ 0."
+      },
+      "boxcox": {
+        "label": "Transformation de Box-Cox",
+        "desc": "Trouve automatiquement la puissance qui rapproche la distribution d'une gaussienne, sur TOUTE la colonne. Nécessite des valeurs strictement positives (> 0)."
+      }
+    }
+  },
+  "prepare": {
+    "empty": "Aucun dataset",
+    "emptyBody": "Importez d'abord un fichier.",
+    "optionalStep": "Étape facultative.",
+    "autoBanner": "Si vous ne faites rien ici, une version « prête pour l'analyse » sera générée automatiquement au moment d'utiliser l'ACP ou la modélisation (standardisation Z-score et encodage Label par défaut). Les modules concernés le signaleront clairement.",
+    "tabScaling": "Normalisation",
+    "tabEncoding": "Encodage",
+    "noNumeric": "Aucune variable numérique disponible pour la normalisation.",
+    "noCategorical": "Aucune variable catégorielle disponible pour l'encodage.",
+    "scalingIntro": "Rescale une ou plusieurs variables numériques. Indispensable avant toute ACP, clustering ou régression pénalisée.",
+    "encodingIntro": "Transforme les variables catégorielles en représentations numériques exploitables par les algorithmes de modélisation.",
+    "columnsToScale": "Colonnes à normaliser",
+    "columnsToEncode": "Colonnes à encoder",
+    "all": "Tout",
+    "none": "Rien",
+    "already": "déjà {{method}}",
+    "method": "Méthode",
+    "normalize": "Normaliser ({{count}})",
+    "encode": "Encoder ({{count}})",
+    "replaceNote": "La transformation remplace les colonnes sélectionnées.",
+    "scaled": "{{count}} colonne(s) normalisée(s) avec la méthode « {{method}} ».",
+    "encoded": "{{count}} colonne(s) encodée(s) avec la méthode « {{method}} ».",
+    "onehotNote": " De nouvelles colonnes binaires ont été créées.",
+    "onehotHint": "Crée une colonne par modalité, limité à 50 modalités par variable.",
+    "defineOrderTitle": "Définir l'ordre",
+    "defineOrderBody": "Réorganisez les modalités dans l'ordre croissant (la première = 0, la dernière = n-1).",
+    "loadModalities": "Charger les modalités",
+    "clickToEditOrder": "Cliquez sur « Charger les modalités » pour éditer l'ordre.",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "orderNotDefined": "Ordre non défini pour « {{column}} ». Cliquez sur « Définir l'ordre ».",
+    "loadColumnError": "Impossible de lire « {{column}} » : {{error}}",
+    "logTitle": "Transformations enregistrées",
+    "logOperations": "{{count}} opérations",
+    "logIntro": "Ces transformations seront conservées lors de la génération automatique de la version « prête pour l'analyse ».",
+    "logScaling": "Normalisation",
+    "logEncoding": "Encodage",
+    "scalingMethods": {
+      "zscore": {
+        "label": "Z-score (standardisation)",
+        "desc": "Centre (moyenne = 0) et réduit (écart-type = 1). Standard pour ACP, régression linéaire, réseaux de neurones."
+      },
+      "minmax": {
+        "label": "Min-Max (0 → 1)",
+        "desc": "Rescale dans [0, 1]. Préserve la forme de la distribution. Sensible aux outliers."
+      },
+      "robust": {
+        "label": "Robust (médiane + IQR)",
+        "desc": "Utilise médiane et IQR au lieu de moyenne et écart-type. Recommandé en présence d'outliers."
+      }
+    },
+    "encodingMethods": {
+      "label": {
+        "label": "Label Encoding",
+        "desc": "Un entier par modalité. Adapté aux arbres de décision. À éviter en régression linéaire sur variables nominales."
+      },
+      "onehot": {
+        "label": "One-Hot Encoding",
+        "desc": "Une colonne binaire par modalité. Adapté aux nominales de faible cardinalité."
+      },
+      "ordinal": {
+        "label": "Ordinal Encoding",
+        "desc": "Comme Label mais avec un ordre défini par vous. Utilisez-le pour les variables ordinales (ex. Bas < Moyen < Haut)."
+      }
+    }
+  },
+  "export": {
+    "empty": "Aucun dataset",
+    "emptyBody": "Importez d'abord un fichier.",
+    "downloadTitle": "Téléchargement",
+    "filename": "Nom du fichier",
+    "format": "Format",
+    "download": "Télécharger",
+    "downloaded": "Fichier {{name}}.{{format}} téléchargé.",
+    "sourceFile": "Source initiale :",
+    "readyTitle": "Prêt pour l'analyse.",
+    "readyBody": "Votre dataset est nettoyé et prêt à être exploré. Passez aux statistiques descriptives.",
+    "goUnivariate": "Analyse univariée"
+  }
+}

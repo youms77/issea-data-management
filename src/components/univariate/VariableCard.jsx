@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Card, CardBody, Badge, Select } from '../ui.jsx'
 import ChartFrame from '../charts/ChartFrame.jsx'
 import {
@@ -7,8 +8,10 @@ import {
 } from '../charts/univariate/index.jsx'
 import { useData } from '../../context/DataContext.jsx'
 import api from '../../lib/api.js'
+import { fmtInt, fmtNum } from '../../lib/format.js'
 
 export default function VariableCard({ variable, initial }) {
+  const { t } = useTranslation('univariate')
   const { sessionId } = useData()
   const [graphType, setGraphType] = useState(initial.graph_type || defaultGraphType(initial.type))
   const [chartData, setChartData] = useState(initial.chart_data)
@@ -24,7 +27,7 @@ export default function VariableCard({ variable, initial }) {
       const res = await api.univariateChart(sessionId, variable, newType)
       setChartData(res.chart_data)
     } catch (e) {
-      setError(e.message || 'Erreur lors du changement de graphique')
+      setError(e.message || t('card.changeChartError'))
     } finally {
       setLoading(false)
     }
@@ -32,10 +35,11 @@ export default function VariableCard({ variable, initial }) {
 
   const options = GRAPH_TYPES[initial.type] || []
   const stats = initial.statistics || {}
-  const meta = chartMeta(chartData)
+  const meta = chartMeta(chartData, t)
   const isQuant = initial.type === 'quantitative'
   const isTexte = initial.type === 'texte'
   const typeMeta = TYPE_META[initial.type] || TYPE_META.qualitative
+  const typeKey = initial.type in TYPE_META ? initial.type : 'qualitative'
 
   return (
     <Card className="mb-5">
@@ -43,10 +47,10 @@ export default function VariableCard({ variable, initial }) {
       <div className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-border">
         <div className="flex items-center gap-3 min-w-0">
           <span className="font-mono text-[15px] text-fg truncate">{variable}</span>
-          <Badge tone={typeMeta.tone}>{typeMeta.label}</Badge>
+          <Badge tone={typeMeta.tone}>{t(`charts.typeMeta.${typeKey}.label`)}</Badge>
         </div>
         <span className="font-mono text-[11px] text-subtle hidden sm:inline">
-          n = {stats.count?.toLocaleString('fr-FR') ?? '—'}
+          {t('card.n', { count: stats.count != null ? fmtInt(stats.count) : '—' })}
         </span>
       </div>
 
@@ -60,7 +64,7 @@ export default function VariableCard({ variable, initial }) {
               title={meta.title}
               help={meta.help}
               footnote={meta.footnote}
-              warning={donutWarning(chartData)}
+              warning={donutWarning(chartData, t)}
               state={error ? 'error' : loading ? 'loading' : chartData?.empty ? 'empty' : 'ready'}
               errorMessage={error}
               emptyReason={chartData?.reason}
@@ -73,11 +77,11 @@ export default function VariableCard({ variable, initial }) {
                     <Select
                       value={graphType}
                       onChange={(e) => onGraphTypeChange(e.target.value)}
-                      aria-label="Type de graphique"
+                      aria-label={t('card.graphTypeAriaLabel')}
                     >
                       {options.map((o) => (
                         <option key={o.value} value={o.value}>
-                          {o.label}
+                          {t(`charts.types.${o.value}`)}
                         </option>
                       ))}
                     </Select>
@@ -85,13 +89,13 @@ export default function VariableCard({ variable, initial }) {
                 </div>
               }
             >
-              <ChartDispatcher chartData={chartData} stats={stats} />
+              <ChartDispatcher chartData={chartData} stats={stats} t={t} />
             </ChartFrame>
           </div>
 
           {/* Colonne statistiques */}
           <div className="lg:col-span-4 lg:border-l lg:border-border lg:pl-8">
-            <div className="eyebrow mb-4">Statistiques</div>
+            <div className="eyebrow mb-4">{t('card.statistics')}</div>
             {isQuant ? (
               <QuantStats stats={stats} />
             ) : isTexte ? (
@@ -109,82 +113,84 @@ export default function VariableCard({ variable, initial }) {
 /* ---------- groupes de statistiques ---------- */
 
 function QuantStats({ stats }) {
+  const { t } = useTranslation('univariate')
   return (
     <div className="space-y-5 text-[13px]">
-      <StatGroup title="Centre">
-        <StatRow label="Moyenne" value={fmt(stats.mean)} />
-        <StatRow label="Médiane" value={fmt(stats.median)} />
-        <StatRow label="Mode" value={fmt(stats.mode)} />
+      <StatGroup title={t('card.groups.center')}>
+        <StatRow label={t('card.rows.mean')} value={fmt(stats.mean)} />
+        <StatRow label={t('card.rows.median')} value={fmt(stats.median)} />
+        <StatRow label={t('card.rows.mode')} value={fmt(stats.mode)} />
       </StatGroup>
-      <StatGroup title="Dispersion">
-        <StatRow label="Écart-type" value={fmt(stats.std)} />
-        <StatRow label="Variance" value={fmt(stats.variance)} />
-        <StatRow label="Étendue" value={fmt(stats.range)} />
-        <StatRow label="CV" value={fmt(stats.coefficient_variation)} />
+      <StatGroup title={t('card.groups.dispersion')}>
+        <StatRow label={t('card.rows.std')} value={fmt(stats.std)} />
+        <StatRow label={t('card.rows.variance')} value={fmt(stats.variance)} />
+        <StatRow label={t('card.rows.range')} value={fmt(stats.range)} />
+        <StatRow label={t('card.rows.cv')} value={fmt(stats.coefficient_variation)} />
       </StatGroup>
-      <StatGroup title="Quantiles">
-        <StatRow label="Min" value={fmt(stats.min)} />
-        <StatRow label="Q1" value={fmt(stats.q1)} />
-        <StatRow label="Q3" value={fmt(stats.q3)} />
-        <StatRow label="Max" value={fmt(stats.max)} />
-        <StatRow label="IQR" value={fmt(stats.iqr)} />
+      <StatGroup title={t('card.groups.quantiles')}>
+        <StatRow label={t('card.rows.min')} value={fmt(stats.min)} />
+        <StatRow label={t('card.rows.q1')} value={fmt(stats.q1)} />
+        <StatRow label={t('card.rows.q3')} value={fmt(stats.q3)} />
+        <StatRow label={t('card.rows.max')} value={fmt(stats.max)} />
+        <StatRow label={t('card.rows.iqr')} value={fmt(stats.iqr)} />
       </StatGroup>
-      <StatGroup title="Forme">
-        <StatRow label="Asymétrie" value={fmt(stats.skewness)} hint={skewHint(stats.skewness)} />
-        <StatRow label="Aplatissement" value={fmt(stats.kurtosis)} hint={kurtHint(stats.kurtosis)} />
+      <StatGroup title={t('card.groups.shape')}>
+        <StatRow label={t('card.rows.skewness')} value={fmt(stats.skewness)} hint={skewHint(stats.skewness, t)} />
+        <StatRow label={t('card.rows.kurtosis')} value={fmt(stats.kurtosis)} hint={kurtHint(stats.kurtosis, t)} />
       </StatGroup>
       {stats.shapiro_p_value !== undefined && (
-        <StatGroup title="Normalité">
+        <StatGroup title={t('card.groups.normality')}>
           <StatRow
-            label="Shapiro p-value"
+            label={t('card.rows.shapiroP')}
             value={fmt(stats.shapiro_p_value, 4)}
             tone={stats.shapiro_p_value > 0.05 ? 'success' : 'warning'}
             hint={
               stats.shapiro_p_value > 0.05
-                ? 'compatible avec une loi normale'
-                : 'rejet de la normalité'
+                ? t('card.hints.normalCompatible')
+                : t('card.hints.normalRejected')
             }
           />
         </StatGroup>
       )}
-      <StatGroup title="Qualité">
-        <StatRow label="Manquants" value={`${stats.missing_count ?? 0} (${fmt(stats.missing_percentage, 1)}%)`} />
-        <StatRow label="Outliers (IQR)" value={`${stats.outliers_count ?? 0} (${fmt(stats.outliers_percentage, 1)}%)`} />
+      <StatGroup title={t('card.groups.quality')}>
+        <StatRow label={t('card.rows.missing')} value={`${stats.missing_count ?? 0} (${fmt(stats.missing_percentage, 1)}%)`} />
+        <StatRow label={t('card.rows.outliersIqr')} value={`${stats.outliers_count ?? 0} (${fmt(stats.outliers_percentage, 1)}%)`} />
       </StatGroup>
     </div>
   )
 }
 
 function QualStats({ stats }) {
+  const { t } = useTranslation('univariate')
   return (
     <div className="space-y-5 text-[13px]">
-      <StatGroup title="Vue d'ensemble">
-        <StatRow label="Modalités uniques" value={stats.unique_count ?? '—'} />
-        <StatRow label="Mode" value={fmt(stats.mode)} />
-        <StatRow label="Fréquence mode" value={`${fmt(stats.mode_frequency)} (${fmt(stats.mode_percentage, 1)}%)`} />
+      <StatGroup title={t('card.groups.overview')}>
+        <StatRow label={t('card.rows.uniqueModalities')} value={stats.unique_count ?? '—'} />
+        <StatRow label={t('card.rows.mode')} value={fmt(stats.mode)} />
+        <StatRow label={t('card.rows.modeFrequency')} value={`${fmt(stats.mode_frequency)} (${fmt(stats.mode_percentage, 1)}%)`} />
       </StatGroup>
-      <StatGroup title="Diversité">
+      <StatGroup title={t('card.groups.diversity')}>
         <StatRow
-          label="Entropie (Shannon)"
+          label={t('card.rows.entropy')}
           value={fmt(stats.entropy)}
-          hint={stats.unique_count ? `max théorique ${Math.log2(stats.unique_count).toFixed(2)}` : ''}
+          hint={stats.unique_count ? t('card.hints.maxTheoretical', { value: Math.log2(stats.unique_count).toFixed(2) }) : ''}
         />
-        <StatRow label="Indice de Gini" value={fmt(stats.gini_index)} />
-        <StatRow label="Indice de Simpson" value={fmt(stats.simpson_index)} />
-        <StatRow label="Concentration" value={`${fmt(stats.concentration, 1)}%`} />
+        <StatRow label={t('card.rows.gini')} value={fmt(stats.gini_index)} />
+        <StatRow label={t('card.rows.simpson')} value={fmt(stats.simpson_index)} />
+        <StatRow label={t('card.rows.concentration')} value={`${fmt(stats.concentration, 1)}%`} />
       </StatGroup>
       {stats.pareto_categories !== undefined && (
-        <StatGroup title="Pareto (80%)">
+        <StatGroup title={t('card.groups.pareto80')}>
           <StatRow
-            label="Modalités"
+            label={t('card.rows.paretoModalities')}
             value={stats.pareto_categories}
-            hint={`soit ${fmt(stats.pareto_percentage, 1)}% des modalités`}
+            hint={t('card.hints.soPercentModalities', { pct: fmt(stats.pareto_percentage, 1) })}
           />
         </StatGroup>
       )}
-      <StatGroup title="Qualité">
+      <StatGroup title={t('card.groups.quality')}>
         <StatRow
-          label="Manquants"
+          label={t('card.rows.missing')}
           value={`${stats.missing_count ?? 0} (${fmt(stats.missing_percentage, 1)}%)`}
         />
       </StatGroup>
@@ -193,25 +199,26 @@ function QualStats({ stats }) {
 }
 
 function TextStats({ stats }) {
+  const { t } = useTranslation('univariate')
   const topValues = Array.isArray(stats.top_values) ? stats.top_values : []
   return (
     <div className="space-y-5 text-[13px]">
-      <StatGroup title="Vue d'ensemble">
-        <StatRow label="Valeurs renseignées" value={stats.valid_count ?? '—'} />
+      <StatGroup title={t('card.groups.overview')}>
+        <StatRow label={t('card.rows.filledValues')} value={stats.valid_count ?? '—'} />
         <StatRow
-          label="Manquants"
+          label={t('card.rows.missing')}
           value={`${stats.missing_count ?? 0} (${fmt(stats.missing_percentage, 1)}%)`}
         />
-        <StatRow label="Modalités distinctes" value={stats.unique_count ?? '—'} />
-        <StatRow label="Valeurs uniques" value={`${fmt(stats.unique_percentage, 1)}%`} />
+        <StatRow label={t('card.rows.distinctModalities')} value={stats.unique_count ?? '—'} />
+        <StatRow label={t('card.rows.uniqueValues')} value={`${fmt(stats.unique_percentage, 1)}%`} />
       </StatGroup>
-      <StatGroup title="Forme du texte">
-        <StatRow label="Longueur moyenne" value={`${fmt(stats.avg_length, 1)} car.`} />
-        <StatRow label="Mots par valeur (moy.)" value={fmt(stats.avg_word_count, 1)} />
+      <StatGroup title={t('card.groups.textShape')}>
+        <StatRow label={t('card.rows.avgLength')} value={`${fmt(stats.avg_length, 1)} ${t('card.hints.charSuffix')}`} />
+        <StatRow label={t('card.rows.avgWordCount')} value={fmt(stats.avg_word_count, 1)} />
       </StatGroup>
       {topValues.length > 0 && (
         <div>
-          <div className="eyebrow mb-2">Valeurs les plus fréquentes</div>
+          <div className="eyebrow mb-2">{t('card.groups.topValues')}</div>
           <ul className="space-y-1.5">
             {topValues.slice(0, 8).map((v, i) => (
               <li key={i} className="flex items-center gap-2">
@@ -276,22 +283,22 @@ function fmt(v, digits = 3) {
   if (v === null || v === undefined || v === '') return '—'
   if (typeof v === 'number') {
     if (!Number.isFinite(v)) return '∞'
-    if (Math.abs(v) >= 10000) return v.toLocaleString('fr-FR', { maximumFractionDigits: 0 })
+    if (Math.abs(v) >= 10000) return fmtNum(v, { maximumFractionDigits: 0 })
     return v.toFixed(digits)
   }
   return String(v)
 }
 
-function skewHint(v) {
+function skewHint(v, t) {
   if (v === null || v === undefined) return ''
-  if (Math.abs(v) < 0.5) return 'quasi-symétrique'
-  if (v > 0) return 'asymétrie à droite'
-  return 'asymétrie à gauche'
+  if (Math.abs(v) < 0.5) return t('card.hints.quasiSymmetric')
+  if (v > 0) return t('card.hints.rightSkew')
+  return t('card.hints.leftSkew')
 }
 
-function kurtHint(v) {
+function kurtHint(v, t) {
   if (v === null || v === undefined) return ''
-  if (Math.abs(v) < 0.5) return 'proche de la normale'
-  if (v > 0) return 'queues lourdes'
-  return 'queues légères'
+  if (Math.abs(v) < 0.5) return t('card.hints.nearNormal')
+  if (v > 0) return t('card.hints.heavyTails')
+  return t('card.hints.lightTails')
 }

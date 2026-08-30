@@ -1,20 +1,21 @@
 import { Link } from 'react-router-dom'
 import { Sun, Moon, ArrowRight } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useTheme } from '../context/ThemeContext.jsx'
+import LanguageToggle from './shared/LanguageToggle.jsx'
 
 /**
  * Barre supérieure de la PAGE D'ACCUEIL (site vitrine).
  * Distincte de la coquille applicative (AppTopbar) : ici, verre sur le contenu,
  * liens d'ancrage vers les sections + bouton d'entrée dans l'application.
  */
-const ANCHORS = [
-  { label: 'Modules', href: '#modules' },
-  { label: 'Fonctionnalités', href: '#fonctionnalites' },
+const ANCHOR_CODES = [
+  { code: 'modules', href: '#modules' },
+  { code: 'features', href: '#fonctionnalites' },
 ]
 
-const LINKS = [{ label: 'À propos', to: '/about' }]
-
 export default function Navbar() {
+  const { t } = useTranslation(['common', 'landing'])
   const { theme, toggle } = useTheme()
 
   return (
@@ -33,32 +34,30 @@ export default function Navbar() {
 
         {/* Ancres de section */}
         <nav className="hidden md:flex items-center gap-1">
-          {ANCHORS.map((a) => (
+          {ANCHOR_CODES.map((a) => (
             <a
               key={a.href}
               href={a.href}
               className="px-3 py-1.5 text-[13px] font-medium text-muted hover:text-fg transition-colors duration-token"
             >
-              {a.label}
+              {t(`landing:navbar.${a.code}`)}
             </a>
           ))}
-          {LINKS.map((l) => (
-            <Link
-              key={l.to}
-              to={l.to}
-              className="px-3 py-1.5 text-[13px] font-medium text-muted hover:text-fg transition-colors duration-token"
-            >
-              {l.label}
-            </Link>
-          ))}
+          <Link
+            to="/about"
+            className="px-3 py-1.5 text-[13px] font-medium text-muted hover:text-fg transition-colors duration-token"
+          >
+            {t('landing:footer.about')}
+          </Link>
         </nav>
 
         {/* Actions */}
         <div className="flex items-center gap-2">
+          <LanguageToggle variant="outline" />
           <button
             onClick={toggle}
-            aria-label="Changer le thème"
-            title={theme === 'dark' ? 'Passer en clair' : 'Passer en sombre'}
+            aria-label={t('theme.toggleLabel')}
+            title={theme === 'dark' ? t('theme.switchToLight') : t('theme.switchToDark')}
             className="grid place-items-center w-9 h-9 rounded-token border border-border text-muted hover:text-fg hover:border-border-strong transition-colors duration-token"
           >
             {theme === 'dark'
@@ -69,7 +68,7 @@ export default function Navbar() {
             to="/data-processing"
             className="group inline-flex items-center gap-1.5 h-9 px-4 rounded-token text-[13px] font-medium bg-accent text-accent-fg shadow-token-sm hover:bg-accent-hover transition-colors duration-token active:scale-[0.98]"
           >
-            Ouvrir l'application
+            {t('landing:navbar.openApp')}
             <ArrowRight size={15} strokeWidth={2} className="transition-transform group-hover:translate-x-0.5" />
           </Link>
         </div>

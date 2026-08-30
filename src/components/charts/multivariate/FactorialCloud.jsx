@@ -111,8 +111,9 @@ export function ModalityCloud({
   axeY = null,
   colorBy = 'group',
   height = 520,
+  t,
 }) {
-  const t = useChartTheme()
+  const theme = useChartTheme()
   const ax = axeX || axes[0] || 'F1'
   const ay = axeY || axes[1] || 'F2'
   const ix = axes.indexOf(ax)
@@ -125,9 +126,9 @@ export function ModalityCloud({
     const yRange = axisRange(ys, { padRatio: 0.14 })
 
     // Clé de groupement : rôle structurel (ligne/colonne, variable) ou cluster.
-    const keyOf = (p) => (colorBy === 'cluster' && p.cluster != null ? `Profil ${p.cluster + 1}` : p.group || 'Modalités')
+    const keyOf = (p) => (colorBy === 'cluster' && p.cluster != null ? t('charts.cloudProfile', { n: p.cluster + 1 }) : p.group || t('charts.cloudModalitiesDefault'))
     const groups = [...new Set(points.map(keyOf))]
-    const palette = t.categorical(groups.length)
+    const palette = theme.categorical(groups.length)
 
     const shown = chooseLabels(points, {
       ax, ay, xRange, yRange,
@@ -177,11 +178,11 @@ export function ModalityCloud({
           const vertical = ys[i] >= 0 ? 'top' : 'bottom'
           return `${vertical} ${xs[i] >= 0 ? 'right' : 'left'}`
         }),
-        textfont: { family: t.font.sans, size: 11, color: t.color.fg },
+        textfont: { family: theme.font.sans, size: 11, color: theme.color.fg },
         marker: {
           size: 10,
           color: palette[gi],
-          line: { color: t.color.surface, width: 1.2 },
+          line: { color: theme.color.surface, width: 1.2 },
         },
         customdata: idx.map((i) => [points[i].label, points[i].group ?? '']),
         hovertemplate:
@@ -193,31 +194,31 @@ export function ModalityCloud({
 
     return {
       traces: out,
-      layout: mergeLayout(t.layout, {
+      layout: mergeLayout(theme.layout, {
         showlegend: groups.length > 1,
-        legend: { ...t.layout.legend, y: -0.14, traceorder: 'normal' },
+        legend: { ...theme.layout.legend, y: -0.14, traceorder: 'normal' },
         xaxis: {
-          ...t.axis,
+          ...theme.axis,
           range: xRange,
           zeroline: true,
-          zerolinecolor: t.color.borderStrong,
+          zerolinecolor: theme.color.borderStrong,
           zerolinewidth: 1.5,
-          title: axisTitle(`${ax}${pct(ix)}`, t),
+          title: axisTitle(`${ax}${pct(ix)}`, theme),
         },
         yaxis: {
-          ...t.axis,
+          ...theme.axis,
           range: yRange,
           zeroline: true,
-          zerolinecolor: t.color.borderStrong,
+          zerolinecolor: theme.color.borderStrong,
           zerolinewidth: 1.5,
-          title: axisTitle(`${ay}${pct(iy)}`, t),
+          title: axisTitle(`${ay}${pct(iy)}`, theme),
         },
         margin: { l: 68, r: 32, t: 20, b: groups.length > 1 ? 88 : 60 },
       }),
     }
-  }, [points, ax, ay, ix, iy, variancePct, colorBy, height, t])
+  }, [points, ax, ay, ix, iy, variancePct, colorBy, height, theme, t])
 
-  return <Plot data={traces} layout={layout} config={t.config} style={{ height }} ariaLabel="Nuage des modalités sur le plan factoriel" />
+  return <Plot data={traces} layout={layout} config={theme.config} style={{ height }} ariaLabel={t('charts.cloudModalityAria')} />
 }
 
 /* ---------------------------------------------------------------------------
@@ -234,8 +235,9 @@ export function IndividualsCloud({
   groups = [],
   showEllipses = true,
   height = 520,
+  t,
 }) {
-  const t = useChartTheme()
+  const theme = useChartTheme()
   const ax = axeX || axes[0] || 'F1'
   const ay = axeY || axes[1] || 'F2'
   const ix = axes.indexOf(ax)
@@ -248,8 +250,8 @@ export function IndividualsCloud({
     const xRange = axisRange(xs, { padRatio: 0.08 })
     const yRange = axisRange(ys, { padRatio: 0.08 })
 
-    const keys = hasGroups ? groups : ['Individus']
-    const palette = t.categorical(keys.length)
+    const keys = hasGroups ? groups : [t('charts.cloudIndividualsDefault')]
+    const palette = theme.categorical(keys.length)
     const out = []
 
     if (hasGroups && showEllipses) {
@@ -300,8 +302,8 @@ export function IndividualsCloud({
           return [id, q == null ? '' : `${q.toFixed(0)} %`]
         }),
         hovertemplate:
-          `Individu %{customdata[0]}<br>${ax} : %{x:.3f} · ${ay} : %{y:.3f}` +
-          '<br>qualité (cos²) : %{customdata[1]}<extra></extra>',
+          `${t('charts.cloudIndividualWord')} %{customdata[0]}<br>${ax} : %{x:.3f} · ${ay} : %{y:.3f}` +
+          `<br>${t('charts.qualityCos2')} : %{customdata[1]}<extra></extra>`,
       })
     })
 
@@ -309,32 +311,29 @@ export function IndividualsCloud({
 
     return {
       traces: out,
-      layout: mergeLayout(t.layout, {
+      layout: mergeLayout(theme.layout, {
         showlegend: hasGroups,
-        legend: { ...t.layout.legend, y: -0.14, traceorder: 'normal' },
+        legend: { ...theme.layout.legend, y: -0.14, traceorder: 'normal' },
         xaxis: {
-          ...t.axis,
+          ...theme.axis,
           range: xRange,
           zeroline: true,
-          zerolinecolor: t.color.borderStrong,
+          zerolinecolor: theme.color.borderStrong,
           zerolinewidth: 1.5,
-          title: axisTitle(`${ax}${pct(ix)}`, t),
+          title: axisTitle(`${ax}${pct(ix)}`, theme),
         },
         yaxis: {
-          ...t.axis,
+          ...theme.axis,
           range: yRange,
           zeroline: true,
-          zerolinecolor: t.color.borderStrong,
+          zerolinecolor: theme.color.borderStrong,
           zerolinewidth: 1.5,
-          title: axisTitle(`${ay}${pct(iy)}`, t),
+          title: axisTitle(`${ay}${pct(iy)}`, theme),
         },
         margin: { l: 68, r: 32, t: 20, b: hasGroups ? 88 : 60 },
       }),
     }
-  }, [individuals, cos2ById, ax, ay, ix, iy, variancePct, hasGroups, groups, showEllipses, t])
+  }, [individuals, cos2ById, ax, ay, ix, iy, variancePct, hasGroups, groups, showEllipses, theme, t])
 
-  return <Plot data={traces} layout={layout} config={t.config} style={{ height }} ariaLabel="Nuage des individus sur le plan factoriel" />
+  return <Plot data={traces} layout={layout} config={theme.config} style={{ height }} ariaLabel={t('charts.cloudIndividualAria')} />
 }
-
-export const AXIS_SCALE_NOTE =
-  'Les deux axes ont des échelles différentes, pour que le nuage occupe toute la place disponible plutôt que de se tasser au centre. Les positions relatives et les oppositions restent exactes ; seule une distance lue à la règle entre deux points éloignés perd sa proportionnalité stricte.'

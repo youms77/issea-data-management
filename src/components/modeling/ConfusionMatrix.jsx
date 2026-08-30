@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { cn } from '../ui.jsx'
 
 /**
@@ -10,6 +11,7 @@ import { cn } from '../ui.jsx'
  *  - positiveClass : classe positive (binaire uniquement) — active les libellés FR
  */
 export default function ConfusionMatrix({ classes = [], cells = [], positiveClass = null }) {
+  const { t } = useTranslation('modeling')
   const cell = (actual, predicted) => cells.find((c) => c.actual === actual && c.predicted === predicted)
   const isBinary = classes.length === 2
 
@@ -17,10 +19,10 @@ export default function ConfusionMatrix({ classes = [], cells = [], positiveClas
     if (!isBinary || !positiveClass) return null
     const actualPos = actual === positiveClass
     const predPos = predicted === positiveClass
-    if (actualPos && predPos) return 'Vrai positif'
-    if (!actualPos && !predPos) return 'Vrai négatif'
-    if (!actualPos && predPos) return 'Faux positif'
-    return 'Faux négatif'
+    if (actualPos && predPos) return t('confusion.tp')
+    if (!actualPos && !predPos) return t('confusion.tn')
+    if (!actualPos && predPos) return t('confusion.fp')
+    return t('confusion.fn')
   }
 
   return (
@@ -28,7 +30,7 @@ export default function ConfusionMatrix({ classes = [], cells = [], positiveClas
       <table className="text-[12.5px]" style={{ borderCollapse: 'separate', borderSpacing: 6 }}>
         <thead>
           <tr>
-            <th className="text-[11px] font-medium text-subtle text-left pb-1 pr-2">Réel \ Prédit</th>
+            <th className="text-[11px] font-medium text-subtle text-left pb-1 pr-2">{t('confusion.actualVsPredicted')}</th>
             {classes.map((c) => (
               <th key={c} className="px-2 py-1 text-[12px] font-medium text-muted whitespace-nowrap text-center">
                 {c}

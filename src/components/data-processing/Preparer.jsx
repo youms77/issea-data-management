@@ -1,26 +1,19 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useData } from '../../context/DataContext.jsx'
 import { Alert, Button, Empty, Input, Label, Panel, PanelBody, PanelHeader, Select, Pill, Tabs } from '../ui.jsx'
 import { Sparkles, ArrowUp, ArrowDown, Check } from 'lucide-react'
 import api from '../../lib/api.js'
 
-const SCALING_METHODS = [
-  { id: 'zscore', label: 'Z-score (standardisation)', desc: 'Centre (moyenne = 0) et réduit (écart-type = 1). Standard pour ACP, régression linéaire, réseaux de neurones.' },
-  { id: 'minmax', label: 'Min-Max (0 → 1)',           desc: 'Rescale dans [0, 1]. Préserve la forme de la distribution. Sensible aux outliers.' },
-  { id: 'robust', label: 'Robust (médiane + IQR)',    desc: 'Utilise médiane et IQR au lieu de moyenne et écart-type. Recommandé en présence d\'outliers.' },
-]
-
-const ENCODING_METHODS = [
-  { id: 'label',   label: 'Label Encoding',    desc: 'Un entier par modalité. Adapté aux arbres de décision. À éviter en régression linéaire sur variables nominales.' },
-  { id: 'onehot',  label: 'One-Hot Encoding',  desc: 'Une colonne binaire par modalité. Adapté aux nominales de faible cardinalité.' },
-  { id: 'ordinal', label: 'Ordinal Encoding',  desc: 'Comme Label mais avec un ordre défini par vous. Utilisez-le pour les variables ordinales (ex. Bas < Moyen < Haut).' },
-]
+const SCALING_METHOD_IDS = ['zscore', 'minmax', 'robust']
+const ENCODING_METHOD_IDS = ['label', 'onehot', 'ordinal']
 
 export default function Preparer() {
+  const { t } = useTranslation('dataProcessing')
   const { loaded } = useData()
   const [tab, setTab] = useState('scaling')
 
-  if (!loaded) return <Empty title="Aucun dataset" description="Importez d'abord un fichier." />
+  if (!loaded) return <Empty title={t('prepare.empty')} description={t('prepare.emptyBody')} />
 
   return (
     <div className="space-y-6">
@@ -32,8 +25,8 @@ export default function Preparer() {
             value={tab}
             onChange={setTab}
             items={[
-              { value: 'scaling',  label: 'Normalisation' },
-              { value: 'encoding', label: 'Encodage' },
+              { value: 'scaling', label: t('prepare.tabScaling') },
+              { value: 'encoding', label: t('prepare.tabEncoding') },
             ]}
           />
         </div>
@@ -49,6 +42,7 @@ export default function Preparer() {
 
 /* ---------- Bandeau automatique ---------- */
 function AutoPreparedBanner() {
+  const { t } = useTranslation('dataProcessing')
   return (
     <div
       className="border border-app rounded-token-md px-5 py-4 flex items-start gap-3"
@@ -56,11 +50,8 @@ function AutoPreparedBanner() {
     >
       <Sparkles size={18} strokeWidth={1.5} className="text-accent shrink-0 mt-0.5" />
       <div className="text-[13px] fg-muted leading-relaxed">
-        <span className="fg-default font-medium">Étape facultative.</span>{' '}
-        Si vous ne faites rien ici, une version « prête pour l'analyse » sera générée
-        automatiquement au moment d'utiliser l'ACP ou la modélisation
-        (standardisation Z-score et encodage Label par défaut). Les modules concernés
-        le signaleront clairement.
+        <span className="fg-default font-medium">{t('prepare.optionalStep')}</span>{' '}
+        {t('prepare.autoBanner')}
       </div>
     </div>
   )
@@ -70,6 +61,7 @@ function AutoPreparedBanner() {
  * Normalisation
  * ================================================================== */
 function ScalingPanel() {
+  const { t } = useTranslation('dataProcessing')
   const { sessionId, variableTypes, transformLog, refresh } = useData()
   const numCols = variableTypes?.numeric || []
 
@@ -78,7 +70,6 @@ function ScalingPanel() {
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState(null)
 
-  const methodDef = SCALING_METHODS.find((m) => m.id === method)
   const scaledLog = transformLog?.scaling || {}
 
   const toggle = (c) => {
@@ -97,7 +88,7 @@ function ScalingPanel() {
     try {
       await api.scale(sessionId, Array.from(selected), method, true)
       await refresh()
-      setFeedback({ tone: 'success', msg: `${selected.size} colonne(s) normalisée(s) avec la méthode « ${methodDef.label} ».` })
+      setFeedback({ tone: 'success', msg: t('prepare.scaled', { count: selected.size, method: t(`prepare.scalingMethods.${method}.label`) }) })
       setSelected(new Set())
     } catch (e) {
       setFeedback({ tone: 'danger', msg: e.message })
@@ -107,25 +98,24 @@ function ScalingPanel() {
   }
 
   if (numCols.length === 0) {
-    return <div className="fg-muted text-sm">Aucune variable numérique disponible pour la normalisation.</div>
+    return <div className="fg-muted text-sm">{t('prepare.noNumeric')}</div>
   }
 
   return (
     <div className="space-y-5">
       <p className="text-[13px] fg-muted">
-        Rescale une ou plusieurs variables numériques. Indispensable avant toute ACP,
-        clustering ou régression pénalisée.
+        {t('prepare.scalingIntro')}
       </p>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {/* Sélecteur de colonnes */}
         <div className="md:col-span-2">
           <div className="flex items-baseline justify-between mb-2">
-            <Label>Colonnes à normaliser</Label>
+            <Label>{t('prepare.columnsToScale')}</Label>
             <div className="flex items-center gap-3 text-[11px]">
-              <button className="fg-subtle hover:fg-default" onClick={selectAll}>Tout</button>
+              <button className="fg-subtle hover:fg-default" onClick={selectAll}>{t('prepare.all')}</button>
               <span className="fg-subtle">·</span>
-              <button className="fg-subtle hover:fg-default" onClick={clearAll}>Rien</button>
+              <button className="fg-subtle hover:fg-default" onClick={clearAll}>{t('prepare.none')}</button>
             </div>
           </div>
           <div className="border border-app rounded-token max-h-64 overflow-y-auto bg-surface">
@@ -154,7 +144,7 @@ function ScalingPanel() {
                     </span>
                     <span className="truncate">{c}</span>
                   </span>
-                  {already && <Pill tone="success">déjà {already}</Pill>}
+                  {already && <Pill tone="success">{t('prepare.already', { method: already })}</Pill>}
                 </button>
               )
             })}
@@ -163,20 +153,20 @@ function ScalingPanel() {
 
         {/* Méthode */}
         <div>
-          <Label>Méthode</Label>
+          <Label>{t('prepare.method')}</Label>
           <Select value={method} onChange={(e) => setMethod(e.target.value)}>
-            {SCALING_METHODS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+            {SCALING_METHOD_IDS.map((id) => <option key={id} value={id}>{t(`prepare.scalingMethods.${id}.label`)}</option>)}
           </Select>
-          <p className="text-[12px] fg-muted mt-3">{methodDef.desc}</p>
+          <p className="text-[12px] fg-muted mt-3">{t(`prepare.scalingMethods.${method}.desc`)}</p>
         </div>
       </div>
 
       <div className="flex items-center gap-3 flex-wrap">
         <Button variant="accent" onClick={run} loading={busy} disabled={selected.size === 0}>
-          Normaliser ({selected.size})
+          {t('prepare.normalize', { count: selected.size })}
         </Button>
         <span className="text-[12px] fg-muted">
-          La transformation remplace les colonnes sélectionnées.
+          {t('prepare.replaceNote')}
         </span>
       </div>
 
@@ -189,6 +179,7 @@ function ScalingPanel() {
  * Encodage
  * ================================================================== */
 function EncodingPanel() {
+  const { t } = useTranslation('dataProcessing')
   const { sessionId, variableTypes, transformLog, refresh } = useData()
   const catCols = useMemo(() => {
     if (!variableTypes) return []
@@ -201,7 +192,6 @@ function EncodingPanel() {
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState(null)
 
-  const methodDef = ENCODING_METHODS.find((m) => m.id === method)
   const encodedLog = transformLog?.encoding || {}
 
   const toggle = (c) => {
@@ -217,7 +207,7 @@ function EncodingPanel() {
       const vals = Object.keys(r.value_counts || {})
       setOrdinalMappings((prev) => ({ ...prev, [col]: vals }))
     } catch (e) {
-      setFeedback({ tone: 'danger', msg: `Impossible de lire « ${col} » : ${e.message}` })
+      setFeedback({ tone: 'danger', msg: t('prepare.loadColumnError', { column: col, error: e.message }) })
     }
   }
 
@@ -251,7 +241,7 @@ function EncodingPanel() {
         const mapping = {}
         for (const c of cols) {
           if (!ordinalMappings[c]) {
-            throw new Error(`Ordre non défini pour « ${c} ». Cliquez sur « Définir l'ordre ».`)
+            throw new Error(t('prepare.orderNotDefined', { column: c }))
           }
           mapping[c] = ordinalMappings[c]
         }
@@ -261,9 +251,8 @@ function EncodingPanel() {
       await refresh()
       setFeedback({
         tone: 'success',
-        msg: `${cols.length} colonne(s) encodée(s) avec la méthode « ${methodDef.label} ».${
-          method === 'onehot' ? ' De nouvelles colonnes binaires ont été créées.' : ''
-        }`,
+        msg: t('prepare.encoded', { count: cols.length, method: t(`prepare.encodingMethods.${method}.label`) })
+          + (method === 'onehot' ? t('prepare.onehotNote') : ''),
       })
       setSelected(new Set())
     } catch (e) {
@@ -274,20 +263,19 @@ function EncodingPanel() {
   }
 
   if (catCols.length === 0) {
-    return <div className="fg-muted text-sm">Aucune variable catégorielle disponible pour l'encodage.</div>
+    return <div className="fg-muted text-sm">{t('prepare.noCategorical')}</div>
   }
 
   return (
     <div className="space-y-5">
       <p className="text-[13px] fg-muted">
-        Transforme les variables catégorielles en représentations numériques exploitables
-        par les algorithmes de modélisation.
+        {t('prepare.encodingIntro')}
       </p>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {/* Sélecteur de colonnes */}
         <div className="md:col-span-2">
-          <Label>Colonnes à encoder</Label>
+          <Label>{t('prepare.columnsToEncode')}</Label>
           <div className="border border-app rounded-token max-h-64 overflow-y-auto bg-surface">
             {catCols.map((c) => {
               const isOn = selected.has(c)
@@ -314,7 +302,7 @@ function EncodingPanel() {
                     </span>
                     <span className="truncate">{c}</span>
                   </span>
-                  {already && <Pill tone="success">déjà {already}</Pill>}
+                  {already && <Pill tone="success">{t('prepare.already', { method: already })}</Pill>}
                 </button>
               )
             })}
@@ -323,11 +311,11 @@ function EncodingPanel() {
 
         {/* Méthode */}
         <div>
-          <Label>Méthode</Label>
+          <Label>{t('prepare.method')}</Label>
           <Select value={method} onChange={(e) => setMethod(e.target.value)}>
-            {ENCODING_METHODS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+            {ENCODING_METHOD_IDS.map((id) => <option key={id} value={id}>{t(`prepare.encodingMethods.${id}.label`)}</option>)}
           </Select>
-          <p className="text-[12px] fg-muted mt-3">{methodDef.desc}</p>
+          <p className="text-[12px] fg-muted mt-3">{t(`prepare.encodingMethods.${method}.desc`)}</p>
         </div>
       </div>
 
@@ -336,13 +324,13 @@ function EncodingPanel() {
         <div className="border border-app rounded-token-md bg-inset p-5">
           <div className="flex items-center justify-between mb-3 gap-3">
             <div>
-              <div className="eyebrow fg-subtle mb-1">Définir l'ordre</div>
+              <div className="eyebrow fg-subtle mb-1">{t('prepare.defineOrderTitle')}</div>
               <p className="text-[12px] fg-muted">
-                Réorganisez les modalités dans l'ordre croissant (la première = 0, la dernière = n-1).
+                {t('prepare.defineOrderBody')}
               </p>
             </div>
             <Button size="sm" variant="ghost" onClick={ensureOrdinalMappings}>
-              Charger les modalités
+              {t('prepare.loadModalities')}
             </Button>
           </div>
 
@@ -352,7 +340,7 @@ function EncodingPanel() {
                 <div className="font-mono text-[11px] fg-subtle mb-2">{col}</div>
                 {!ordinalMappings[col] ? (
                   <div className="text-[12px] fg-subtle italic">
-                    Cliquez sur « Charger les modalités » pour éditer l'ordre.
+                    {t('prepare.clickToEditOrder')}
                   </div>
                 ) : (
                   <ul className="space-y-1">
@@ -364,7 +352,7 @@ function EncodingPanel() {
                           className="fg-subtle hover:fg-default disabled:opacity-20"
                           disabled={i === 0}
                           onClick={() => moveValue(col, i, -1)}
-                          title="Monter"
+                          title={t('prepare.moveUp')}
                         >
                           <ArrowUp size={14} />
                         </button>
@@ -372,7 +360,7 @@ function EncodingPanel() {
                           className="fg-subtle hover:fg-default disabled:opacity-20"
                           disabled={i === ordinalMappings[col].length - 1}
                           onClick={() => moveValue(col, i, +1)}
-                          title="Descendre"
+                          title={t('prepare.moveDown')}
                         >
                           <ArrowDown size={14} />
                         </button>
@@ -388,11 +376,11 @@ function EncodingPanel() {
 
       <div className="flex items-center gap-3 flex-wrap">
         <Button variant="accent" onClick={run} loading={busy} disabled={selected.size === 0}>
-          Encoder ({selected.size})
+          {t('prepare.encode', { count: selected.size })}
         </Button>
         {method === 'onehot' && (
           <span className="text-[12px] fg-muted">
-            Crée une colonne par modalité, limité à 50 modalités par variable.
+            {t('prepare.onehotHint')}
           </span>
         )}
       </div>
@@ -406,6 +394,7 @@ function EncodingPanel() {
  * Journal des transformations
  * ================================================================== */
 function TransformLogPanel() {
+  const { t } = useTranslation('dataProcessing')
   const { transformLog } = useData()
   const scaling = transformLog?.scaling || {}
   const encoding = transformLog?.encoding || {}
@@ -415,18 +404,17 @@ function TransformLogPanel() {
 
   return (
     <Panel>
-      <PanelHeader aside={<span className="font-mono">{Object.keys(scaling).length + Object.keys(encoding).length} opérations</span>}>
-        Transformations enregistrées
+      <PanelHeader aside={<span className="font-mono">{t('prepare.logOperations', { count: Object.keys(scaling).length + Object.keys(encoding).length })}</span>}>
+        {t('prepare.logTitle')}
       </PanelHeader>
       <PanelBody>
         <p className="text-[12px] fg-muted mb-4">
-          Ces transformations seront conservées lors de la génération automatique
-          de la version « prête pour l'analyse ».
+          {t('prepare.logIntro')}
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {Object.keys(scaling).length > 0 && (
             <div>
-              <div className="eyebrow fg-subtle mb-2">Normalisation</div>
+              <div className="eyebrow fg-subtle mb-2">{t('prepare.logScaling')}</div>
               <ul className="space-y-1">
                 {Object.entries(scaling).map(([col, m]) => (
                   <li key={col} className="flex items-baseline justify-between text-[13px]">
@@ -439,7 +427,7 @@ function TransformLogPanel() {
           )}
           {Object.keys(encoding).length > 0 && (
             <div>
-              <div className="eyebrow fg-subtle mb-2">Encodage</div>
+              <div className="eyebrow fg-subtle mb-2">{t('prepare.logEncoding')}</div>
               <ul className="space-y-1">
                 {Object.entries(encoding).map(([col, m]) => (
                   <li key={col} className="flex items-baseline justify-between text-[13px]">

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Sparkles, Copy, Check, Wand2 } from 'lucide-react'
 import { Button, Skeleton } from '../ui.jsx'
 import api from '../../lib/api.js'
@@ -28,8 +29,9 @@ import AssistantText from '../AssistantText.jsx'
 export default function InterpretationCard({
   analysisType,
   context,
-  description = "Obtenez une lecture en français des résultats ci-dessus : tendances, points d'attention et pistes. Les chiffres restent votre référence : l'assistant les accompagne, il ne les remplace pas.",
+  description = null,
 }) {
+  const { t } = useTranslation('multivariate')
   const [status, setStatus] = useState('idle') // idle | loading | done | unavailable | error
   const [text, setText] = useState('')
   const [copied, setCopied] = useState(false)
@@ -90,15 +92,15 @@ export default function InterpretationCard({
           </span>
           <div>
             <div className="text-[14px] font-semibold text-fg leading-tight">
-              Interprétation de l'assistant
+              {t('interpretation.title')}
             </div>
-            <div className="eyebrow mt-0.5">Générée automatiquement</div>
+            <div className="eyebrow mt-0.5">{t('interpretation.eyebrow')}</div>
           </div>
         </div>
 
         {status === 'done' && text && (
           <Button variant="ghost" size="sm" icon={copied ? Check : Copy} onClick={copy}>
-            {copied ? 'Copié' : 'Copier'}
+            {copied ? t('interpretation.copied') : t('interpretation.copy')}
           </Button>
         )}
       </div>
@@ -106,9 +108,9 @@ export default function InterpretationCard({
       <div className="mt-4">
         {status === 'idle' && (
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <p className="text-[13px] text-muted flex-1 leading-relaxed">{description}</p>
+            <p className="text-[13px] text-muted flex-1 leading-relaxed">{description || t('interpretation.description')}</p>
             <Button variant="secondary" size="md" icon={Wand2} onClick={generate}>
-              Générer l'interprétation
+              {t('interpretation.generate')}
             </Button>
           </div>
         )}
@@ -130,11 +132,10 @@ export default function InterpretationCard({
         {status === 'unavailable' && (
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             <p className="text-[13px] text-muted flex-1 leading-relaxed">
-              Assistant IA bientôt disponible. La lecture automatique des résultats sera activée
-              une fois le service connecté.
+              {t('interpretation.unavailable')}
             </p>
             <Button variant="secondary" size="md" icon={Wand2} disabled>
-              Générer l'interprétation
+              {t('interpretation.generate')}
             </Button>
           </div>
         )}
@@ -142,10 +143,10 @@ export default function InterpretationCard({
         {status === 'error' && (
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             <p className="text-[13px] text-muted flex-1 leading-relaxed">
-              L'interprétation n'a pas pu être générée. Vérifiez votre connexion, puis réessayez.
+              {t('interpretation.error')}
             </p>
             <Button variant="secondary" size="md" icon={Wand2} onClick={generate}>
-              Réessayer
+              {t('interpretation.retry')}
             </Button>
           </div>
         )}

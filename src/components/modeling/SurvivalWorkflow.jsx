@@ -12,6 +12,7 @@
    ========================================================================== */
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Activity, ListChecks, Play, SlidersHorizontal, TrendingDown } from 'lucide-react'
 import {
   Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Scatter,
@@ -30,15 +31,16 @@ import StepNav from './StepNav.jsx'
 import ModelPicker from './ModelPicker.jsx'
 import { num } from './UnsupervisedResults.jsx'
 
-const STEPS = [
-  { id: 'setup', label: 'Durée et événement', icon: SlidersHorizontal, available: true },
-  { id: 'model', label: 'Choix de la méthode', icon: ListChecks, available: true },
-  { id: 'curves', label: 'Courbes de survie', icon: TrendingDown, available: true },
-  { id: 'cox', label: 'Modèle de Cox', icon: Activity, available: true },
+const STEP_CODES = [
+  { id: 'setup', icon: SlidersHorizontal, available: true },
+  { id: 'model', icon: ListChecks, available: true },
+  { id: 'curves', icon: TrendingDown, available: true },
+  { id: 'cox', icon: Activity, available: true },
 ]
 
 export default function SurvivalWorkflow({ models = [], variables = [] }) {
   const { sessionId } = useData()
+  const { t } = useTranslation('modeling')
 
   const [step, setStep] = useState('setup')
   const [duration, setDuration] = useState('')
@@ -103,7 +105,7 @@ export default function SurvivalWorkflow({ models = [], variables = [] }) {
       }))
       setStep('curves')
     } catch (e) {
-      setError(e.message || "L'estimation de la courbe a échoué.")
+      setError(e.message || t('spe.survival.errors.km'))
     } finally {
       setBusy(null)
     }
@@ -117,19 +119,20 @@ export default function SurvivalWorkflow({ models = [], variables = [] }) {
         duration, event, eventValue: eventValue || null, covariates,
       }))
     } catch (e) {
-      setError(e.message || "L'ajustement du modèle de Cox a échoué.")
+      setError(e.message || t('spe.survival.errors.cox'))
     } finally {
       setBusy(null)
     }
   }, [sessionId, duration, event, eventValue, covariates])
 
-  const steps = useMemo(() => STEPS.map((s) => ({
+  const steps = useMemo(() => STEP_CODES.map((s) => ({
     ...s,
+    label: t(`spe.survival.steps.${s.id}`),
     done: s.id === 'setup' ? ready
       : s.id === 'model' ? !!modelId
         : s.id === 'curves' ? !!km
           : !!cox,
-  })), [ready, modelId, km, cox])
+  })), [ready, modelId, km, cox, t])
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
@@ -139,8 +142,8 @@ export default function SurvivalWorkflow({ models = [], variables = [] }) {
         {error && <Alert tone="danger" onClose={() => setError(null)}>{error}</Alert>}
 
         {step === 'setup' && (
-          <Section eyebrow="Étape 1" title="Déclarer la durée et l'événement."
-            subtitle="C'est l'étape décisive. Une observation encore en cours de suivi est dite censurée : on sait seulement que sa durée dépasse celle observée. La traiter comme un événement fausserait tout, sans le moindre message d'erreur.">
+          <Section eyebrow={t('steps.eyebrow', { n: 1 })} title={t('spe.survival.step1.title')}
+            subtitle={t('spe.survival.step1.subtitle')}>
             <SetupCard
               variables={variables}
               numeric={numeric}
@@ -156,25 +159,25 @@ export default function SurvivalWorkflow({ models = [], variables = [] }) {
         )}
 
         {step === 'model' && (
-          <Section eyebrow="Étape 2" title="Choisir la méthode."
-            subtitle="Kaplan-Meier décrit et compare des courbes, le modèle de Cox mesure l'effet de plusieurs variables à la fois. Les deux se complètent, dans cet ordre.">
+          <Section eyebrow={t('steps.eyebrow', { n: 2 })} title={t('spe.survival.step2.title')}
+            subtitle={t('spe.survival.step2.subtitle')}>
             <ModelPicker models={models} selectedModelId={modelId} onSelect={setModelId} />
           </Section>
         )}
 
         {step === 'curves' && (
-          <Section eyebrow="Étape 3" title="Estimer et comparer les courbes."
-            subtitle="La courbe descend à chaque événement observé. Lisez-la toujours avec la table des sujets encore à risque : la fin d'une courbe repose souvent sur une poignée de personnes.">
+          <Section eyebrow={t('steps.eyebrow', { n: 3 })} title={t('spe.survival.step3.title')}
+            subtitle={t('spe.survival.step3.subtitle')}>
             {!ready ? (
-              <Empty icon={TrendingDown} title="Déclarez d'abord la durée et l'événement"
-                     description="Revenez à l'étape 1 : sans ces deux variables, aucune courbe ne peut être estimée." />
+              <Empty icon={TrendingDown} title={t('spe.survival.step3.emptyTitle')}
+                     description={t('spe.survival.step3.emptyDesc')} />
             ) : (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center gap-3">
                   <Button onClick={runKm} disabled={busy === 'km'}>
-                    <Play size={15} />{busy === 'km' ? 'Estimation…' : 'Estimer la courbe'}
+                    <Play size={15} />{busy === 'km' ? t('spe.survival.step3.estimating') : t('spe.survival.step3.estimate')}
                   </Button>
-                  {group && <span className="text-[12.5px] text-muted">Comparaison par « {group} ».</span>}
+                  {group && <span className="text-[12.5px] text-muted">{t('spe.survival.step3.comparisonBy', { group })}</span>}
                 </div>
                 {busy === 'km' && <Skeleton height={300} />}
                 {km && busy !== 'km' && <KmResults km={km} />}
@@ -184,11 +187,11 @@ export default function SurvivalWorkflow({ models = [], variables = [] }) {
         )}
 
         {step === 'cox' && (
-          <Section eyebrow="Étape 4" title="Mesurer l'effet de plusieurs variables."
-            subtitle="Le modèle de Cox donne un rapport de risque par variable, à conditions égales par ailleurs. Son hypothèse centrale, les risques proportionnels, est contrôlée juste après l'ajustement.">
+          <Section eyebrow={t('steps.eyebrow', { n: 4 })} title={t('spe.survival.step4.title')}
+            subtitle={t('spe.survival.step4.subtitle')}>
             {!ready ? (
-              <Empty icon={Activity} title="Déclarez d'abord la durée et l'événement"
-                     description="Revenez à l'étape 1." />
+              <Empty icon={Activity} title={t('spe.survival.step4.emptyTitle')}
+                     description={t('spe.survival.step4.emptyDesc')} />
             ) : (
               <div className="space-y-6">
                 <CovariatePicker
@@ -198,10 +201,10 @@ export default function SurvivalWorkflow({ models = [], variables = [] }) {
                 />
                 <div className="flex flex-wrap items-center gap-3">
                   <Button onClick={runCox} disabled={busy === 'cox' || covariates.length === 0}>
-                    <Play size={15} />{busy === 'cox' ? 'Ajustement…' : 'Ajuster le modèle'}
+                    <Play size={15} />{busy === 'cox' ? t('spe.survival.step4.fitting') : t('spe.survival.step4.fit')}
                   </Button>
                   {covariates.length === 0 && (
-                    <span className="text-[12.5px] text-muted">Choisissez au moins une variable explicative.</span>
+                    <span className="text-[12.5px] text-muted">{t('spe.survival.step4.pickOne')}</span>
                   )}
                 </div>
                 {busy === 'cox' && <Skeleton height={280} />}
@@ -221,34 +224,34 @@ export default function SurvivalWorkflow({ models = [], variables = [] }) {
 
 function SetupCard({ variables, numeric, duration, onDuration, event, onEvent,
                      eventInfo, eventValue, onEventValue, group, onGroup, ready, onNext }) {
+  const { t } = useTranslation('modeling')
   const qualitative = variables.filter((v) => !numeric.includes(v))
 
   return (
     <div className="space-y-5">
       <Panel>
-        <PanelHeader>Variables de l'analyse</PanelHeader>
+        <PanelHeader>{t('spe.survival.setup.panelTitle')}</PanelHeader>
         <PanelBody className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="surv-duration" hint="Temps écoulé depuis une origine commune">
-                Durée observée
+              <Label htmlFor="surv-duration" hint={t('spe.survival.setup.durationHint')}>
+                {t('spe.survival.setup.durationLabel')}
               </Label>
               <Select id="surv-duration" value={duration} onChange={(e) => onDuration(e.target.value)}>
-                <option value="">Choisir la durée…</option>
+                <option value="">{t('spe.survival.setup.durationPlaceholder')}</option>
                 {numeric.map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}
               </Select>
               <p className="mt-1 text-[11.5px] text-subtle">
-                Toutes les observations doivent partir de la même origine : inclusion dans l'étude,
-                mise en service, date de diagnostic.
+                {t('spe.survival.setup.durationNote')}
               </p>
             </div>
 
             <div>
-              <Label htmlFor="surv-event" hint="L'événement s'est-il produit ?">
-                Indicateur d'événement
+              <Label htmlFor="surv-event" hint={t('spe.survival.setup.eventHint')}>
+                {t('spe.survival.setup.eventLabel')}
               </Label>
               <Select id="surv-event" value={event} onChange={(e) => onEvent(e.target.value)}>
-                <option value="">Choisir l'indicateur…</option>
+                <option value="">{t('spe.survival.setup.eventPlaceholder')}</option>
                 {variables.map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}
               </Select>
             </div>
@@ -262,9 +265,9 @@ function SetupCard({ variables, numeric, duration, onDuration, event, onEvent,
 
           {eventInfo?.needs_choice && (
             <div className="max-w-sm">
-              <Label htmlFor="surv-event-value">Modalité signalant l'événement</Label>
+              <Label htmlFor="surv-event-value">{t('spe.survival.setup.eventValueLabel')}</Label>
               <Select id="surv-event-value" value={eventValue} onChange={(e) => onEventValue(e.target.value)}>
-                <option value="">Choisir la modalité…</option>
+                <option value="">{t('spe.survival.setup.eventValuePlaceholder')}</option>
                 {eventInfo.modalities.map((m) => (
                   <option key={m.label} value={m.label}>{m.label} ({m.count})</option>
                 ))}
@@ -273,11 +276,11 @@ function SetupCard({ variables, numeric, duration, onDuration, event, onEvent,
           )}
 
           <div className="max-w-sm">
-            <Label htmlFor="surv-group" hint="Facultatif : une courbe par modalité">
-              Variable de comparaison
+            <Label htmlFor="surv-group" hint={t('spe.survival.setup.groupHint')}>
+              {t('spe.survival.setup.groupLabel')}
             </Label>
             <Select id="surv-group" value={group} onChange={(e) => onGroup(e.target.value)}>
-              <option value="">Aucune (courbe unique)</option>
+              <option value="">{t('spe.survival.setup.groupNone')}</option>
               {qualitative.map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}
             </Select>
           </div>
@@ -285,10 +288,10 @@ function SetupCard({ variables, numeric, duration, onDuration, event, onEvent,
       </Panel>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button onClick={onNext} disabled={!ready}>Continuer</Button>
+        <Button onClick={onNext} disabled={!ready}>{t('spe.survival.setup.continue')}</Button>
         {!ready && (
           <span className="text-[12.5px] text-muted">
-            La durée et l'indicateur d'événement sont indispensables.
+            {t('spe.survival.setup.required')}
           </span>
         )}
       </div>
@@ -297,13 +300,14 @@ function SetupCard({ variables, numeric, duration, onDuration, event, onEvent,
 }
 
 function CovariatePicker({ variables, selected, onChange }) {
+  const { t } = useTranslation('modeling')
   const toggle = (name) => {
     onChange(selected.includes(name) ? selected.filter((n) => n !== name) : [...selected, name])
   }
   return (
     <Panel>
-      <PanelHeader aside={<span className="font-mono text-[11px] text-subtle">{selected.length} retenue(s)</span>}>
-        Variables explicatives
+      <PanelHeader aside={<span className="font-mono text-[11px] text-subtle">{t('spe.survival.cox.selectedCount', { count: selected.length })}</span>}>
+        {t('spe.survival.cox.covariatesTitle')}
       </PanelHeader>
       <PanelBody className="space-y-3">
         <div className="flex flex-wrap gap-2">
@@ -329,8 +333,7 @@ function CovariatePicker({ variables, selected, onChange }) {
           })}
         </div>
         <p className="text-[12px] text-muted leading-relaxed">
-          Comptez environ dix événements observés par coefficient estimé. Une variable qualitative
-          à quatre modalités consomme trois coefficients : la sobriété paie ici plus qu'ailleurs.
+          {t('spe.survival.cox.covariatesNote')}
         </p>
       </PanelBody>
     </Panel>
@@ -342,7 +345,8 @@ function CovariatePicker({ variables, selected, onChange }) {
 --------------------------------------------------------------------------- */
 
 function KmResults({ km }) {
-  const t = useRechartsTheme()
+  const { t } = useTranslation('modeling')
+  const theme = useRechartsTheme()
 
   /* Recharts trace des séries alignées sur un axe commun : on fusionne les
      courbes sur l'union des instants, en propageant la dernière valeur connue
@@ -372,37 +376,37 @@ function KmResults({ km }) {
       <Alert tone="neutral">{km.message_fr}</Alert>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Tile label="Observations" value={km.n_obs} digits={0} />
-        <Tile label="Événements observés" value={km.n_events} digits={0} />
-        <Tile label="Censure" value={km.censoring_share} digits={3} hint="% des observations" />
+        <Tile label={t('spe.survival.km.observations')} value={km.n_obs} digits={0} />
+        <Tile label={t('spe.survival.km.events')} value={km.n_events} digits={0} />
+        <Tile label={t('spe.survival.km.censoring')} value={km.censoring_share} digits={3} hint={t('spe.survival.km.censoringHint')} />
       </div>
 
       <Panel>
         <PanelHeader aside={<span className="font-mono text-[11px] text-subtle">
-          intervalle à {Math.round(km.confidence * 100)} %
+          {t('spe.survival.km.ciAt', { pct: Math.round(km.confidence * 100) })}
         </span>}>
-          Courbe de survie {km.group ? `par « ${km.group} »` : ''}
+          {km.group ? t('spe.survival.km.curveByGroup', { group: km.group }) : t('spe.survival.km.curve')}
         </PanelHeader>
         <PanelBody className="space-y-4">
           <div style={{ height: 360 }}>
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={merged} margin={{ top: 12, right: 16, bottom: 12, left: 4 }}>
-                <CartesianGrid stroke={t.grid.stroke} />
+                <CartesianGrid stroke={theme.grid.stroke} />
                 <XAxis type="number" dataKey="time" domain={['dataMin', 'dataMax']}
-                       tick={t.xAxis.tick} axisLine={t.xAxis.axisLine} tickLine={false}
+                       tick={theme.xAxis.tick} axisLine={theme.xAxis.axisLine} tickLine={false}
                        tickFormatter={(v) => num(v, 3)}
                        label={{ value: km.duration, position: 'insideBottom', offset: -6,
                                 fill: 'var(--fg-subtle)', fontSize: 11 }} />
-                <YAxis domain={[0, 1]} tick={t.yAxis.tick} axisLine={false} tickLine={false} width={56}
+                <YAxis domain={[0, 1]} tick={theme.yAxis.tick} axisLine={false} tickLine={false} width={56}
                        tickFormatter={(v) => `${Math.round(v * 100)} %`}
-                       label={{ value: 'Survie', angle: -90, position: 'insideLeft',
+                       label={{ value: t('spe.survival.km.axisSurvival'), angle: -90, position: 'insideLeft',
                                 fill: 'var(--fg-subtle)', fontSize: 11 }} />
                 <Tooltip content={<ChartTooltip
                   labelFormatter={(v) => `${km.duration} = ${num(v, 4)}`}
                   formatter={(v) => (Array.isArray(v) ? `[${num(v[0], 3)} ; ${num(v[1], 3)}]`
                     : `${(100 * v).toFixed(1)} %`)} />} />
                 {km.curves.map((c, i) => (
-                  <Area key={`b${i}`} type="stepAfter" dataKey={`band${i}`} name={`IC ${c.name}`}
+                  <Area key={`b${i}`} type="stepAfter" dataKey={`band${i}`} name={t('spe.survival.km.ciTrace', { name: c.name })}
                         stroke="none" fill={seriesColor(i)} fillOpacity={0.12} isAnimationActive={false} />
                 ))}
                 {km.curves.map((c, i) => (
@@ -410,7 +414,7 @@ function KmResults({ km }) {
                         stroke={seriesColor(i)} strokeWidth={2} dot={false} isAnimationActive />
                 ))}
                 {km.curves.map((c, i) => (
-                  <Scatter key={`c${i}`} name={`censures ${c.name}`}
+                  <Scatter key={`c${i}`} name={t('spe.survival.km.censoringTrace', { name: c.name })}
                            data={c.censoring_marks.map((m) => ({ time: m.time, [`s${i}`]: m.survival }))}
                            dataKey={`s${i}`} fill={seriesColor(i)} shape="cross" legendType="none" />
                 ))}
@@ -422,7 +426,7 @@ function KmResults({ km }) {
             {km.curves.map((c, i) => (
               <span key={c.name} className="inline-flex items-center gap-1.5 text-[12px] text-muted">
                 <span className="w-3 h-0.5 rounded" style={{ background: seriesColor(i) }} />
-                {c.name} ({c.n_obs} obs, {c.n_events} évén.)
+                {t('spe.survival.km.legendItem', { name: c.name, obs: c.n_obs, events: c.n_events })}
               </span>
             ))}
           </div>
@@ -432,7 +436,7 @@ function KmResults({ km }) {
       </Panel>
 
       <Panel>
-        <PanelHeader>Médianes et sujets encore à risque</PanelHeader>
+        <PanelHeader>{t('spe.survival.km.riskTableTitle')}</PanelHeader>
         <PanelBody className="space-y-5">
           {km.curves.map((c, i) => (
             <div key={c.name}>
@@ -455,7 +459,7 @@ function KmResults({ km }) {
                   </thead>
                   <tbody>
                     <tr className="border-b border-border">
-                      <td className="py-1.5 px-3 text-muted">Sujets à risque</td>
+                      <td className="py-1.5 px-3 text-muted">{t('spe.survival.km.subjectsAtRisk')}</td>
                       {c.risk_table.map((r, k) => (
                         <td key={k} className="py-1.5 px-3 text-right font-mono tabular-nums text-fg">
                           {r.n_risk}
@@ -463,7 +467,7 @@ function KmResults({ km }) {
                       ))}
                     </tr>
                     <tr>
-                      <td className="py-1.5 px-3 text-muted">Événements cumulés</td>
+                      <td className="py-1.5 px-3 text-muted">{t('spe.survival.km.cumulativeEvents')}</td>
                       {c.risk_table.map((r, k) => (
                         <td key={k} className="py-1.5 px-3 text-right font-mono tabular-nums text-muted">
                           {r.n_events_cum}
@@ -484,6 +488,7 @@ function KmResults({ km }) {
 }
 
 function LogrankPanel({ logrank }) {
+  const { t } = useTranslation('modeling')
   return (
     <Panel>
       <PanelHeader aside={
@@ -491,7 +496,7 @@ function LogrankPanel({ logrank }) {
           p = {logrank.p_value < 0.0001 ? logrank.p_value.toExponential(2) : num(logrank.p_value, 4)}
         </Badge>
       }>
-        Test du log-rank
+        {t('spe.survival.logrank.title')}
       </PanelHeader>
       <PanelBody className="space-y-4">
         <p className="text-[13px] text-fg leading-relaxed">{logrank.verdict_fr}</p>
@@ -501,16 +506,16 @@ function LogrankPanel({ logrank }) {
             <table className="w-full text-[12.5px] border-collapse">
               <thead>
                 <tr className="text-left text-subtle border-b border-border">
-                  <th className="py-1.5 px-3 font-medium">Comparaison</th>
-                  <th className="py-1.5 px-3 font-medium text-right">p brut</th>
-                  <th className="py-1.5 px-3 font-medium text-right">p corrigé</th>
-                  <th className="py-1.5 px-3 font-medium">Lecture</th>
+                  <th className="py-1.5 px-3 font-medium">{t('spe.survival.logrank.comparison')}</th>
+                  <th className="py-1.5 px-3 font-medium text-right">{t('spe.survival.logrank.pRaw')}</th>
+                  <th className="py-1.5 px-3 font-medium text-right">{t('spe.survival.logrank.pAdjusted')}</th>
+                  <th className="py-1.5 px-3 font-medium">{t('spe.survival.logrank.reading')}</th>
                 </tr>
               </thead>
               <tbody>
                 {logrank.pairwise.map((r, i) => (
                   <tr key={i} className="border-b border-border last:border-0">
-                    <td className="py-1.5 px-3 text-fg">{r.group_a} contre {r.group_b}</td>
+                    <td className="py-1.5 px-3 text-fg">{t('spe.survival.logrank.versus', { a: r.group_a, b: r.group_b })}</td>
                     <td className="py-1.5 px-3 text-right font-mono tabular-nums text-subtle">
                       {num(r.p_value, 4)}
                     </td>
@@ -519,7 +524,7 @@ function LogrankPanel({ logrank }) {
                       {num(r.p_value_adjusted, 4)}
                     </td>
                     <td className="py-1.5 px-3 text-muted">
-                      {r.significant ? 'différence établie' : 'rien d’établi'}
+                      {r.significant ? t('spe.survival.logrank.established') : t('spe.survival.logrank.nothing')}
                     </td>
                   </tr>
                 ))}
@@ -530,9 +535,7 @@ function LogrankPanel({ logrank }) {
 
         {logrank.pairwise.length > 0 && (
           <p className="text-[12px] text-muted leading-relaxed">
-            Les p corrigés appliquent la méthode de Holm-Bonferroni : multiplier les comparaisons
-            multiplie aussi les fausses découvertes, et la correction rétablit le niveau de risque
-            annoncé.
+            {t('spe.survival.logrank.holmNote')}
           </p>
         )}
 
@@ -549,7 +552,8 @@ function LogrankPanel({ logrank }) {
 --------------------------------------------------------------------------- */
 
 function CoxResults({ cox }) {
-  const t = useRechartsTheme()
+  const { t } = useTranslation('modeling')
+  const theme = useRechartsTheme()
   const ph = cox.proportional_hazards || {}
 
   return (
@@ -560,21 +564,21 @@ function CoxResults({ cox }) {
       <Panel>
         <PanelHeader aside={
           cox.concordance !== null && cox.concordance !== undefined
-            ? <Badge tone="neutral">concordance {num(cox.concordance, 3)}</Badge>
+            ? <Badge tone="neutral">{t('spe.survival.cox.concordanceBadge', { value: num(cox.concordance, 3) })}</Badge>
             : null
         }>
-          Rapports de risque
+          {t('spe.survival.cox.hazardRatiosTitle')}
         </PanelHeader>
         <PanelBody className="space-y-4">
           <div className="overflow-x-auto">
             <table className="w-full text-[13px] border-collapse">
               <thead>
                 <tr className="text-left text-subtle border-b border-border">
-                  <th className="py-2 px-3 font-medium">Variable</th>
-                  <th className="py-2 px-3 font-medium text-right">Coef.</th>
-                  <th className="py-2 px-3 font-medium text-right">Rapport de risque</th>
-                  <th className="py-2 px-3 font-medium text-right">IC</th>
-                  <th className="py-2 px-3 font-medium text-right">p</th>
+                  <th className="py-2 px-3 font-medium">{t('spe.survival.cox.thVariable')}</th>
+                  <th className="py-2 px-3 font-medium text-right">{t('spe.survival.cox.thCoef')}</th>
+                  <th className="py-2 px-3 font-medium text-right">{t('spe.survival.cox.thHazardRatio')}</th>
+                  <th className="py-2 px-3 font-medium text-right">{t('spe.survival.cox.thCi')}</th>
+                  <th className="py-2 px-3 font-medium text-right">{t('spe.survival.cox.thP')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -623,11 +627,11 @@ function CoxResults({ cox }) {
         <PanelHeader aside={
           ph.available
             ? <Badge tone={ph.status === 'ok' ? 'success' : 'warning'}>
-                {ph.status === 'ok' ? 'hypothèse tenue' : 'hypothèse en doute'}
+                {ph.status === 'ok' ? t('spe.survival.cox.phHeld') : t('spe.survival.cox.phDoubt')}
               </Badge>
             : null
         }>
-          Contrôle des risques proportionnels
+          {t('spe.survival.cox.phTitle')}
         </PanelHeader>
         <PanelBody className="space-y-4">
           <p className="text-[13px] text-fg leading-relaxed">{ph.message_fr}</p>
@@ -638,10 +642,10 @@ function CoxResults({ cox }) {
                 <table className="w-full text-[12.5px] border-collapse">
                   <thead>
                     <tr className="text-left text-subtle border-b border-border">
-                      <th className="py-1.5 px-3 font-medium">Variable</th>
-                      <th className="py-1.5 px-3 font-medium text-right">Corrélation au temps</th>
-                      <th className="py-1.5 px-3 font-medium text-right">p</th>
-                      <th className="py-1.5 px-3 font-medium">Lecture</th>
+                      <th className="py-1.5 px-3 font-medium">{t('spe.survival.cox.thVariable')}</th>
+                      <th className="py-1.5 px-3 font-medium text-right">{t('spe.survival.cox.thTimeCorr')}</th>
+                      <th className="py-1.5 px-3 font-medium text-right">{t('spe.survival.cox.thP')}</th>
+                      <th className="py-1.5 px-3 font-medium">{t('spe.survival.logrank.reading')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -656,9 +660,9 @@ function CoxResults({ cox }) {
                           {r.p_value < 0.0001 ? r.p_value.toExponential(2) : num(r.p_value, 4)}
                         </td>
                         <td className="py-1.5 px-3 text-muted">
-                          {r.ok ? 'effet stable dans le temps'
-                            : r.rho > 0 ? 'effet qui se renforce avec le temps'
-                              : 'effet qui s’estompe avec le temps'}
+                          {r.ok ? t('spe.survival.cox.effectStable')
+                            : r.rho > 0 ? t('spe.survival.cox.effectStrengthens')
+                              : t('spe.survival.cox.effectFades')}
                         </td>
                       </tr>
                     ))}
@@ -673,27 +677,25 @@ function CoxResults({ cox }) {
 
       {cox.baseline_survival?.length > 0 && (
         <Panel>
-          <PanelHeader>Survie de base</PanelHeader>
+          <PanelHeader>{t('spe.survival.cox.baselineTitle')}</PanelHeader>
           <PanelBody className="space-y-3">
             <div style={{ height: 240 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={cox.baseline_survival} margin={{ top: 8, right: 16, bottom: 8, left: 4 }}>
-                  <CartesianGrid stroke={t.grid.stroke} />
+                  <CartesianGrid stroke={theme.grid.stroke} />
                   <XAxis type="number" dataKey="time" domain={['dataMin', 'dataMax']}
-                         tick={t.xAxis.tick} axisLine={t.xAxis.axisLine} tickLine={false}
+                         tick={theme.xAxis.tick} axisLine={theme.xAxis.axisLine} tickLine={false}
                          tickFormatter={(v) => num(v, 3)} />
-                  <YAxis domain={[0, 1]} tick={t.yAxis.tick} axisLine={false} tickLine={false} width={52}
+                  <YAxis domain={[0, 1]} tick={theme.yAxis.tick} axisLine={false} tickLine={false} width={52}
                          tickFormatter={(v) => `${Math.round(v * 100)} %`} />
                   <Tooltip content={<ChartTooltip formatter={(v) => `${(100 * v).toFixed(1)} %`} />} />
-                  <Line type="stepAfter" dataKey="survival" name="Survie de base"
+                  <Line type="stepAfter" dataKey="survival" name={t('spe.survival.cox.baselineTrace')}
                         stroke="var(--accent)" strokeWidth={2} dot={false} isAnimationActive />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
             <p className="text-[12px] text-muted leading-relaxed">
-              Survie d'un individu de référence, dont toutes les variables valent zéro après le
-              codage interne. Elle ne décrit personne en particulier : elle sert de socle que les
-              rapports de risque viennent multiplier.
+              {t('spe.survival.cox.baselineNote')}
             </p>
           </PanelBody>
         </Panel>

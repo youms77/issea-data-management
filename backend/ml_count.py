@@ -53,7 +53,8 @@ from sklearn.preprocessing import OneHotEncoder
 from sklearn.model_selection import KFold
 
 from backend.constants import DEFAULTS
-from backend.ml_registry import MODEL_REGISTRY, PRECHECK_LABELS
+from backend.i18n import tr
+from backend.ml_registry import MODEL_REGISTRY, model_label, precheck_label
 from backend.session_store import get_value, set_value
 
 RANDOM_STATE = DEFAULTS.get("RANDOM_STATE", 42)
@@ -64,12 +65,11 @@ _KIND_BY_MODEL = {
     "reg_zip": "zip",
     "reg_zinb": "zinb",
 }
-_KIND_LABELS = {
-    "poisson": "Poisson",
-    "negbin": "binomiale négative",
-    "zip": "Poisson à inflation de zéros",
-    "zinb": "binomiale négative à inflation de zéros",
-}
+
+
+def _kind_label(kind: str) -> str:
+    """Nom de la famille de comptage, localisé à la lecture."""
+    return tr(f"mdl.cnt.kind.{kind}")
 
 
 # ======================================================================
@@ -154,12 +154,7 @@ def _safe_fit_discrete(model, start_params=None):
             best = res
     if best is not None:
         return best
-    raise HTTPException(
-        status_code=400,
-        detail="L'estimation n'a pas convergé sur ces données pour ce modèle. "
-               "Essayez avec moins de variables explicatives, davantage d'observations, "
-               "ou un modèle plus simple (Poisson, binomiale négative) avant les versions à inflation de zéros.",
-    )
+    raise HTTPException(status_code=400, detail=tr("mdl.cnt.err.no_convergence_model"))
 
 
 def _fit_count_model(kind: str, y: np.ndarray, Xc: pd.DataFrame):
@@ -175,11 +170,7 @@ def _fit_count_model(kind: str, y: np.ndarray, Xc: pd.DataFrame):
             try:
                 res = model.fit(method="bfgs", maxiter=500, disp=0)
             except Exception as exc:
-                raise HTTPException(
-                    status_code=400,
-                    detail="L'estimation n'a pas convergé sur ces données. "
-                           "Vérifiez la cible et les variables explicatives choisies.",
-                ) from exc
+                raise HTTPException(status_code=400, detail=tr("mdl.cnt.err.no_convergence")) from exc
         return res, None
 
     if kind == "negbin":
@@ -261,13 +252,13 @@ def _cv_count(kind: str, Xt: pd.DataFrame, y: np.ndarray, cv_folds: int):
 
 def _humanize_param_name(name: str) -> str:
     if name == "const":
-        return "(constante)"
+        return tr("mdl.intercept")
     if name == "alpha":
-        return "Dispersion (alpha)"
+        return tr("mdl.cnt.param.dispersion")
     if isinstance(name, str) and name.startswith("inflate_"):
         base = name[len("inflate_"):]
-        base = "(constante)" if base == "infl_const" else base
-        return f"Inflation : {base}"
+        base = tr("mdl.intercept") if base == "infl_const" else base
+        return tr("mdl.cnt.param.inflation", base=base)
     return str(name)
 
 
@@ -293,14 +284,13 @@ def _dispersion_test(y: np.ndarray, mu: np.ndarray) -> dict:
         coef, se, pval = float(aux.params[0]), float(aux.bse[0]), float(aux.pvalues[0])
     except Exception:
         return {"coefficient": None, "std_error": None, "p_value": None,
-                "conclusion": "indetermine", "message_fr": "Le test de surdispersion n'a pas pu être calculé sur ces données."}
+                "conclusion": "indetermine", "message_fr": tr("mdl.cnt.disp.not_computable")}
     if pval < 0.05 and coef > 0:
         conclusion = "surdispersion_detectee"
-        msg = ("Le test de Cameron-Trivedi détecte une surdispersion significative "
-               "(coefficient positif, p < 0,05) : la binomiale négative est préférable au Poisson.")
+        msg = tr("mdl.cnt.disp.detected")
     else:
         conclusion = "pas_de_surdispersion"
-        msg = "Le test de Cameron-Trivedi ne détecte pas de surdispersion significative : le Poisson est adapté."
+        msg = tr("mdl.cnt.disp.none")
     return {"coefficient": coef, "std_error": se, "p_value": pval, "conclusion": conclusion, "message_fr": msg}
 
 
@@ -343,13 +333,11 @@ def _build_count_summary(kind: str, res, exog_infl, y: np.ndarray, Xc: pd.DataFr
 
         overdispersion_test = _dispersion_test(y, mu_hat) if kind == "poisson" else None
 
-        infl_note = (" Les coefficients d'inflation s'interprètent comme des odds ratios : probabilité "
-                     "d'appartenir au groupe des « zéros structurels » (jamais d'événement)."
-                     if infl_rows else "")
+        infl_note = (" " + tr("mdl.cnt.summary.infl_note")) if infl_rows else ""
 
         return {
             "kind": kind,
-            "kind_label_fr": _KIND_LABELS[kind],
+            "kind_label_fr": _kind_label(kind),
             "coefficients": main_rows,
             "inflation_coefficients": infl_rows or None,
             "alpha": alpha_value,
@@ -360,12 +348,9 @@ def _build_count_summary(kind: str, res, exog_infl, y: np.ndarray, Xc: pd.DataFr
             "n_obs": int(n),
             "overdispersion_test": overdispersion_test,
             "message_fr": (
-                f"Modèle {_KIND_LABELS[kind]} estimé sur {n} observations. "
-                "Un IRR (ratio de taux) > 1 augmente le nombre attendu d'événements, < 1 le diminue."
-                + infl_note +
-                " La déviance est calculée par rapport au modèle saturé de Poisson (repère comparatif commun "
-                "aux quatre modèles de comptage) ; pour arbitrer entre eux, privilégiez l'AIC et le BIC, fondés "
-                "sur la vraisemblance exacte de chaque modèle (plus petit = meilleur)."
+                tr("mdl.cnt.summary.message", kind=_kind_label(kind), n=n)
+                + infl_note
+                + " " + tr("mdl.cnt.summary.deviance_note")
             ),
         }
     except Exception:
@@ -389,19 +374,17 @@ def count_prechecks(wanted: list[str], X_train: pd.DataFrame, y_train: pd.Series
             status = "error"
             problems = []
             if not is_nonneg:
-                problems.append("elle contient des valeurs négatives")
+                problems.append(tr("mdl.cnt.pc.target.negatives"))
             if not is_int_like:
-                problems.append("elle contient des valeurs non entières")
-            msg = ("La cible ne ressemble pas à un comptage (entiers non négatifs) : "
-                   + " et ".join(problems) + ". Utilisez la régression continue standard, ou le "
-                     "sous-module « Positive asymétrique » si la cible est strictement positive et continue.")
+                problems.append(tr("mdl.cnt.pc.target.non_integers"))
+            msg = tr("mdl.cnt.pc.target.error", problems=tr("mdl.cnt.pc.and").join(problems))
         else:
-            status, msg = "ok", "La cible est bien un comptage : des entiers non négatifs (nombre d'événements)."
+            status, msg = "ok", tr("mdl.cnt.pc.target.ok")
         if n_bad:
-            msg += f" ({n_bad} valeur(s) non numérique(s) écartée(s) pour ce contrôle.)"
+            msg += " " + tr("mdl.cnt.pc.target.dropped", n=n_bad)
         results.append({
             "id": "count_target",
-            "label_fr": PRECHECK_LABELS.get("count_target", "Cible de comptage"),
+            "label_fr": precheck_label("count_target"),
             "status": status, "message_fr": msg,
             "details": {"is_integer_like": is_int_like, "is_nonneg": is_nonneg},
         })
@@ -411,20 +394,16 @@ def count_prechecks(wanted: list[str], X_train: pd.DataFrame, y_train: pd.Series
         var_y = float(y.var(ddof=1))
         ratio = (var_y / mean_y) if mean_y > 0 else None
         if ratio is None:
-            status, msg = "warning", "Moyenne nulle ou négative : impossible de calculer le ratio variance/moyenne."
+            status, msg = "warning", tr("mdl.cnt.pc.overdisp.no_ratio")
         elif ratio <= 1.5:
             status = "ok"
-            msg = (f"Variance ≈ moyenne (ratio variance/moyenne = {ratio:.2f}) : équidispersion, le Poisson "
-                   "est adapté. Règle de décision : ratio proche de 1 → Poisson ; nettement supérieur à 1 → "
-                   "binomiale négative.")
+            msg = tr("mdl.cnt.pc.overdisp.ok", ratio=ratio)
         else:
             status = "warning"
-            msg = (f"Variance nettement supérieure à la moyenne (ratio = {ratio:.2f}) : surdispersion. "
-                   "Règle de décision : ratio proche de 1 → Poisson ; nettement supérieur à 1 → binomiale "
-                   "négative (recommandée ici).")
+            msg = tr("mdl.cnt.pc.overdisp.warning", ratio=ratio)
         results.append({
             "id": "overdispersion",
-            "label_fr": PRECHECK_LABELS.get("overdispersion", "Surdispersion"),
+            "label_fr": precheck_label("overdispersion"),
             "status": status, "message_fr": msg,
             "details": {"mean": mean_y, "variance": var_y, "ratio": round(ratio, 3) if ratio is not None else None},
         })
@@ -436,16 +415,15 @@ def count_prechecks(wanted: list[str], X_train: pd.DataFrame, y_train: pd.Series
         excess = observed_zero_share - (expected_zero_share or 0.0)
         if expected_zero_share is not None and excess > 0.10:
             status = "warning"
-            msg = (f"Part de zéros observée = {observed_zero_share * 100:.1f} % contre "
-                   f"{expected_zero_share * 100:.1f} % attendus sous Poisson : excès marqué de zéros. "
-                   "Envisagez un modèle à inflation de zéros (ZIP, ou binomiale négative à inflation de zéros).")
+            msg = tr("mdl.cnt.pc.zeros.warning",
+                     observed=observed_zero_share * 100, expected=expected_zero_share * 100)
         else:
             status = "ok"
-            msg = (f"Part de zéros observée = {observed_zero_share * 100:.1f} % contre "
-                   f"{(expected_zero_share or 0) * 100:.1f} % attendus sous Poisson : pas d'excès marqué.")
+            msg = tr("mdl.cnt.pc.zeros.ok",
+                     observed=observed_zero_share * 100, expected=(expected_zero_share or 0) * 100)
         results.append({
             "id": "zero_share",
-            "label_fr": PRECHECK_LABELS.get("zero_share", "Part de zéros"),
+            "label_fr": precheck_label("zero_share"),
             "status": status, "message_fr": msg,
             "details": {"observed_pct": round(observed_zero_share * 100, 1),
                         "expected_pct": round((expected_zero_share or 0) * 100, 1)},
@@ -472,17 +450,11 @@ def train_count_model(session_id: str, model_id: str, preset: str | None,
     X_train, y_num = X_train.loc[mask], y_num.loc[mask]
 
     if len(y_num) and (not np.allclose(y_num, np.round(y_num)) or (y_num < 0).any()):
-        raise HTTPException(
-            status_code=400,
-            detail="La régression de comptage exige une cible entière et non négative (nombre "
-                   "d'événements). Vérifiez la variable choisie, ou revenez à la régression continue "
-                   "standard / positive asymétrique.",
-        )
+        raise HTTPException(status_code=400, detail=tr("mdl.cnt.err.target_not_count"))
     y_train_num = y_num.round().astype(float)
 
     if len(y_train_num) < max(20, 2 * cv_folds):
-        raise HTTPException(status_code=400,
-                            detail="Trop peu d'observations d'entraînement valides pour une validation croisée fiable.")
+        raise HTTPException(status_code=400, detail=tr("mdl.cnt.err.too_few_obs_cv"))
 
     effective = ml_utils.resolve_params(model_id, preset, params)
     numeric, categorical = ml_utils._feature_types(X_train)
@@ -492,8 +464,7 @@ def train_count_model(session_id: str, model_id: str, preset: str | None,
     Xt_full = pd.DataFrame(np.asarray(pre.transform(X_train), dtype=float), columns=all_cols)
     keep = [c for c in Xt_full.columns if Xt_full[c].std() > 0]
     if not keep:
-        raise HTTPException(status_code=400,
-                            detail="Aucune variable explicative exploitable après prétraitement (toutes quasi constantes).")
+        raise HTTPException(status_code=400, detail=tr("mdl.cnt.err.no_features"))
     Xt = Xt_full[keep].reset_index(drop=True)
 
     # --- Validation croisée (K-Fold non stratifié, sur le train uniquement) ---
@@ -508,7 +479,7 @@ def train_count_model(session_id: str, model_id: str, preset: str | None,
     baseline_id = entry.get("baseline_id")
     if baseline_id and baseline_id != model_id:
         b_metrics, _ = _cv_count(_KIND_BY_MODEL[baseline_id], Xt, y_train_num.values, cv_folds)
-        baseline_payload = {"model_id": baseline_id, "label": MODEL_REGISTRY[baseline_id]["label"], "metrics": b_metrics}
+        baseline_payload = {"model_id": baseline_id, "label": model_label(baseline_id), "metrics": b_metrics}
 
     summary = _build_count_summary(kind, res, exog_infl, y_train_num.values, Xc)
 
@@ -516,8 +487,8 @@ def train_count_model(session_id: str, model_id: str, preset: str | None,
     run = {
         "run_id": run_id,
         "model_id": model_id,
-        "label": entry["label"],
-        "preset": preset or ("personnalisé" if params else "equilibre"),
+        "label": model_label(model_id),
+        "preset": preset or ("custom" if params else "equilibre"),
         "params": effective,
         "cv_folds": cv_folds,
         "validation_metrics": metrics,
@@ -573,21 +544,16 @@ def compute_diagnostics_count(session_id: str, run_id: str) -> dict:
         "run_id": run_id,
         "deviance_residuals_vs_fitted": {
             "points": rvf,
-            "message_fr": "Les résidus de déviance doivent former un nuage sans structure autour de zéro. "
-                          "Un motif en éventail ou une courbure suggère un modèle mal spécifié (essayez la "
-                          "binomiale négative, ou une version à inflation de zéros).",
+            "message_fr": tr("mdl.cnt.diag.resid_vs_fitted"),
         },
         "observed_vs_predicted": {
             "points": ovp,
             "identity": {"min": lo, "max": hi},
-            "message_fr": "Plus les points sont proches de la diagonale y = x, meilleures sont les prédictions.",
+            "message_fr": tr("mdl.cnt.diag.obs_vs_pred"),
         },
         "rootogram": {
             "bars": rootogram,
-            "message_fr": "Comparaison des effectifs observés et attendus (sous Poisson, moyenne des "
-                          "probabilités prédites) pour chaque valeur de comptage. Un grand écart au "
-                          "voisinage de 0 signale un excès de zéros non capté par le modèle : envisagez "
-                          "une version à inflation de zéros.",
+            "message_fr": tr("mdl.cnt.diag.rootogram"),
         },
     }
 
@@ -617,17 +583,13 @@ def evaluate_on_test_count(session_id: str, run_id: str) -> dict:
     from backend import ml_utils
     run = ml_utils.get_run(session_id, run_id)
     if run.get("is_frozen"):
-        raise HTTPException(
-            status_code=400,
-            detail="Ce modèle est déjà figé : il a été évalué sur le jeu de test. "
-                   "Pour continuer à expérimenter, entraînez un nouveau modèle (on n'optimise jamais sur le test).",
-        )
+        raise HTTPException(status_code=400, detail=tr("mdl.cnt.err.already_frozen"))
     _, _, X_test, y_test, _ = ml_utils._split_frames(session_id)
     y_test = pd.to_numeric(y_test, errors="coerce")
     mask = y_test.notna()
     X_test, y_test = X_test.loc[mask], y_test.loc[mask]
     if len(y_test) == 0:
-        raise HTTPException(status_code=400, detail="Le jeu de test ne contient aucune observation valide.")
+        raise HTTPException(status_code=400, detail=tr("mdl.cnt.err.no_valid_test"))
 
     Xt_new = _transform_new(run, X_test)
     mu = _predict_mu_new(run, Xt_new)
@@ -656,7 +618,7 @@ def predict_rows_count(run: dict, new_df: pd.DataFrame) -> pd.DataFrame:
     missing = [c for c in expected if c not in new_df.columns]
     if missing:
         raise HTTPException(status_code=400,
-                            detail="Colonnes manquantes dans les données à prédire : " + ", ".join(missing))
+                            detail=tr("mdl.cnt.err.missing_predict_cols", names=", ".join(missing)))
     X = new_df[expected].copy()
     for col in run["_features"]["numeric"]:
         X[col] = pd.to_numeric(X[col], errors="coerce")
@@ -673,10 +635,13 @@ def predict_rows_count(run: dict, new_df: pd.DataFrame) -> pd.DataFrame:
 
 def build_report_html_count(session_id: str, run_id: str, prechecks: list[dict] | None = None) -> str:
     from backend import ml_utils
+    from backend.ml_registry import _localize_entry
     run = ml_utils.get_run(session_id, run_id)
     setup = ml_utils.get_setup(session_id)
-    entry = MODEL_REGISTRY[run["model_id"]]
+    entry = _localize_entry(MODEL_REGISTRY[run["model_id"]])
     fmt = ml_utils._fmt
+    _th = lambda k: tr(f"mdl.rep.th.{k}")
+    _rc = lambda k, **kw: tr(f"mdl.repcnt.{k}", **kw)
 
     def metric_row(name, m):
         return f"<tr><td>{name}</td><td class='num'>{fmt(m['mean'])}</td><td class='num'>± {fmt(m['std'], 3)}</td></tr>"
@@ -687,9 +652,10 @@ def build_report_html_count(session_id: str, run_id: str, prechecks: list[dict] 
     if run.get("baseline"):
         b = run["baseline"]
         b_rows = "".join(metric_row(k.upper(), m) for k, m in b["metrics"].items())
+        b_label = model_label(b["model_id"]) if b.get("model_id") else b.get("label", "")
         baseline_html = (
-            f"<h3>Modèle de référence (baseline) : {b['label']}</h3>"
-            f"<table><tr><th>Métrique</th><th>Validation croisée</th><th>Écart-type</th></tr>{b_rows}</table>"
+            f"<h3>{tr('mdl.rep.baseline_h', label=b_label)}</h3>"
+            f"<table><tr><th>{_th('metric')}</th><th>{_th('cv')}</th><th>{_th('std')}</th></tr>{b_rows}</table>"
         )
 
     s = run.get("summary")
@@ -702,9 +668,9 @@ def build_report_html_count(session_id: str, run_id: str, prechecks: list[dict] 
             f"<td class='num'>[{fmt(r['irr_ci_low'])} ; {fmt(r['irr_ci_high'])}]</td></tr>"
             for r in s["coefficients"])
         coef_html = (
-            "<h2>Coefficients estimés</h2>"
-            "<table><tr><th>Variable</th><th>Coef.</th><th>Erreur-type</th><th>p-value</th>"
-            f"<th>IRR (ratio de taux)</th><th>IC 95 %</th></tr>{rows}</table>"
+            f"<h2>{tr('mdl.rep.h.coefficients')}</h2>"
+            f"<table><tr><th>{_th('variable')}</th><th>{_th('coefficient')}</th><th>{_th('std_error')}</th>"
+            f"<th>{_th('p_value')}</th><th>{_rc('th_irr')}</th><th>{_rc('th_ci')}</th></tr>{rows}</table>"
         )
         if s.get("inflation_coefficients"):
             irows = "".join(
@@ -713,58 +679,57 @@ def build_report_html_count(session_id: str, run_id: str, prechecks: list[dict] 
                 f"<td class='num'>{fmt(r['rate_ratio'])}</td></tr>"
                 for r in s["inflation_coefficients"])
             coef_html += (
-                "<h3>Partie « inflation » (probabilité de zéro structurel)</h3>"
-                f"<table><tr><th>Variable</th><th>Coef.</th><th>Erreur-type</th><th>p-value</th>"
-                f"<th>Odds ratio</th></tr>{irows}</table>"
+                f"<h3>{_rc('inflation_h')}</h3>"
+                f"<table><tr><th>{_th('variable')}</th><th>{_th('coefficient')}</th><th>{_th('std_error')}</th>"
+                f"<th>{_th('p_value')}</th><th>{_rc('th_odds')}</th></tr>{irows}</table>"
             )
         if s.get("alpha") is not None:
-            coef_html += f"<p class='note'>Paramètre de dispersion estimé (alpha) = {fmt(s['alpha'])}.</p>"
+            coef_html += f"<p class='note'>{_rc('alpha_note', value=fmt(s['alpha']))}</p>"
         coef_html += (
-            f"<p class='note'>Déviance = {fmt(s['deviance'])} (repère Poisson) · "
-            f"AIC = {fmt(s['aic'])} · BIC = {fmt(s['bic'])} · "
-            f"log-vraisemblance = {fmt(s['log_likelihood'])} · n = {s['n_obs']}. {s['message_fr']}</p>"
+            f"<p class='note'>{_rc('fit_line', deviance=fmt(s['deviance']), aic=fmt(s['aic']), bic=fmt(s['bic']), llf=fmt(s['log_likelihood']), n=s['n_obs'])} {s['message_fr']}</p>"
         )
         if s.get("overdispersion_test"):
             t = s["overdispersion_test"]
             coef_html += (
-                f"<p class='note'>Test de surdispersion de Cameron-Trivedi : coefficient = {fmt(t['coefficient'])}, "
-                f"p = {fmt(t['p_value'], 3)}. {t['message_fr']}</p>"
+                f"<p class='note'>{_rc('overdisp_line', coef=fmt(t['coefficient']), p=fmt(t['p_value'], 3))} {t['message_fr']}</p>"
             )
 
-    test_html = "<p class='note'>Ce modèle n'a pas été évalué sur le jeu de test.</p>"
+    test_html = f"<p class='note'>{tr('mdl.rep.no_test')}</p>"
     if run.get("is_frozen") and run.get("test_metrics"):
         t = run["test_metrics"]
         test_html = (
-            "<table><tr><th>Métrique</th><th>Jeu de test</th></tr>"
-            f"<tr><td>Déviance</td><td class='num'>{fmt(t['deviance'])}</td></tr>"
+            f"<table><tr><th>{_th('metric')}</th><th>{_th('test_set')}</th></tr>"
+            f"<tr><td>{_rc('deviance')}</td><td class='num'>{fmt(t['deviance'])}</td></tr>"
             f"<tr><td>MAE</td><td class='num'>{fmt(t['mae'])}</td></tr>"
             f"<tr><td>RMSE</td><td class='num'>{fmt(t['rmse'])}</td></tr></table>"
-            f"<p class='note'>Évaluation réalisée une seule fois, sur {t['n_test']} observations de test.</p>"
+            f"<p class='note'>{tr('mdl.rep.test_note', n=t['n_test'])}</p>"
         )
 
     hypo_html = "".join(f"<li>{h}</li>" for h in entry["hypotheses"])
     prechecks_html = ""
     if prechecks:
-        status_fr = {"ok": "OK", "warning": "Attention", "error": "Problème"}
+        status_map = {st: tr(f"mdl.status.{st}") for st in ("ok", "warning", "error")}
         rows = "".join(
-            f"<tr><td>{c['label_fr']}</td><td>{status_fr.get(c['status'], c['status'])}</td><td>{c['message_fr']}</td></tr>"
+            f"<tr><td>{c['label_fr']}</td><td>{status_map.get(c['status'], c['status'])}</td><td>{c['message_fr']}</td></tr>"
             for c in prechecks)
         prechecks_html = (
-            "<h2>Contrôles préalables</h2>"
-            f"<table><tr><th>Contrôle</th><th>Statut</th><th>Détail</th></tr>{rows}</table>"
+            f"<h2>{tr('mdl.rep.h.prechecks')}</h2>"
+            f"<table><tr><th>{_th('check')}</th><th>{_th('status')}</th><th>{_th('detail')}</th></tr>{rows}</table>"
         )
 
     params_html = "".join(f"<tr><td>{k}</td><td class='num'>{v}</td></tr>" for k, v in run["params"].items()) \
-        or "<tr><td colspan='2'>Aucun hyperparamètre (réglages par défaut).</td></tr>"
+        or f"<tr><td colspan='2'>{tr('mdl.rep.no_hyperparams')}</td></tr>"
 
-    generated = datetime.now(timezone.utc).strftime("%d/%m/%Y %H:%M UTC")
+    generated = datetime.now(timezone.utc).strftime(tr("mdl.rep.date_fmt"))
     n_train, n_test = len(setup["train_idx"]), len(setup["test_idx"])
+    label = model_label(run["model_id"])
+    preset_lbl = tr("mdl.reg.preset_custom") if run["preset"] == "custom" else run["preset"]
 
     return f"""<!DOCTYPE html>
-<html lang="fr">
+<html lang="{tr('mdl.rep.lang')}">
 <head>
 <meta charset="utf-8">
-<title>Rapport de résultats : {entry['label']}</title>
+<title>{tr('mdl.rep.title', label=label)}</title>
 <style>
   body {{ font-family: Georgia, 'Times New Roman', serif; color: #1c1b19; max-width: 860px; margin: 40px auto; padding: 0 24px; line-height: 1.55; }}
   h1 {{ font-size: 24px; border-bottom: 2px solid #1c1b19; padding-bottom: 8px; }}
@@ -780,36 +745,36 @@ def build_report_html_count(session_id: str, run_id: str, prechecks: list[dict] 
 </style>
 </head>
 <body>
-<h1>Rapport de résultats : {entry['label']}</h1>
-<p class="note">ISSEA Data Management · généré le {generated} · identifiant du modèle entraîné : {run_id}</p>
+<h1>{tr('mdl.rep.title', label=label)}</h1>
+<p class="note">{tr('mdl.rep.generated', date=generated, run_id=run_id)}</p>
 
-<h2>Configuration</h2>
+<h2>{tr('mdl.rep.h.configuration')}</h2>
 <table>
-  <tr><th>Variable cible</th><td>{setup['target']}</td></tr>
-  <tr><th>Variables explicatives</th><td>{', '.join(setup['features'])}</td></tr>
-  <tr><th>Séparation train / test</th><td>{n_train} observations d'entraînement · {n_test} observations de test</td></tr>
-  <tr><th>Validation</th><td>Validation croisée à {run['cv_folds']} blocs sur le jeu d'entraînement</td></tr>
-  <tr><th>Préréglage</th><td>{run['preset']}</td></tr>
+  <tr><th>{_th('target')}</th><td>{setup['target']}</td></tr>
+  <tr><th>{_th('features')}</th><td>{', '.join(setup['features'])}</td></tr>
+  <tr><th>{_th('split')}</th><td>{tr('mdl.rep.split_value', n_train=n_train, n_test=n_test)}</td></tr>
+  <tr><th>{_th('validation')}</th><td>{tr('mdl.rep.validation_value', folds=run['cv_folds'])}</td></tr>
+  <tr><th>{_th('preset')}</th><td>{preset_lbl}</td></tr>
 </table>
 
-<h2>Hypothèses et conditions du modèle</h2>
+<h2>{tr('mdl.rep.h.assumptions')}</h2>
 <ul>{hypo_html}</ul>
 <p class="note">{entry['notes']}</p>
 
 {prechecks_html}
 
-<h2>Hyperparamètres effectifs</h2>
-<table><tr><th>Paramètre</th><th>Valeur</th></tr>{params_html}</table>
+<h2>{tr('mdl.rep.h.hyperparams')}</h2>
+<table><tr><th>{_th('param')}</th><th>{_th('value')}</th></tr>{params_html}</table>
 
-<h2>Performance en validation (jeu d'entraînement, validation croisée)</h2>
-<table><tr><th>Métrique</th><th>Moyenne</th><th>Écart-type</th></tr>{val_rows}</table>
+<h2>{tr('mdl.rep.h.validation')}</h2>
+<table><tr><th>{_th('metric')}</th><th>{_th('mean')}</th><th>{_th('std')}</th></tr>{val_rows}</table>
 {baseline_html}
 
 {coef_html}
 
-<h2>Évaluation finale sur le jeu de test</h2>
+<h2>{tr('mdl.rep.h.test')}</h2>
 {test_html}
 
-<p class="note">Rapport généré automatiquement à partir des seuls résultats calculés par l'application ; aucun chiffre n'est estimé ou inventé.</p>
+<p class="note">{tr('mdl.rep.footer')}</p>
 </body>
 </html>"""

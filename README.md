@@ -1,293 +1,288 @@
-# ISSEA · Data Management — React Edition
+# ISSEA Data Management
 
-Réécriture React + FastAPI de la plateforme d'analyse statistique de l'ISSEA (Institut Sous-Régional de Statistique et d'Économie Appliquée) — anciennement une application Dash.
+**A no-code statistics platform. Import a dataset, and get from raw file to interpreted model without writing a line of code.**
 
-## Présentation
+Built for students, researchers and analysts who know their statistics but should not have to
+fight a programming language to apply it. Ten cleaning steps, univariate and bivariate
+description, three factor-analysis methods, 44 models across regression, classification,
+clustering and specialised families, plus an AI assistant that reads the results back in plain
+language. Everything runs in the browser, in French or in English.
 
-ISSEA Data Management est une plateforme d'analyse statistique **no-code**, dans l'esprit de SPSS : importer un jeu de données et obtenir n'importe quel résultat — nettoyage, visualisation, tests, modèles — en quelques clics, sans écrire une ligne de code.
+<!-- Live demo: add the Hugging Face Space URL here once deployed. -->
 
-Elle s'adresse en priorité aux **étudiants et chercheurs en data science** de l'ISSEA, ainsi qu'aux enseignants et professionnels souhaitant produire des analyses fiables sans jongler entre plusieurs outils.
+```bash
+git clone https://github.com/youms77/issea-data-management.git
+```
 
-Le projet ne se limite pas à exécuter des calculs statistiques : chaque résultat important est destiné à être accompagné d'une **interprétation en langage naturel**, générée par un assistant IA intégré. L'objectif est de transformer des données en compréhension, pas seulement en tableaux et graphiques — de l'import du fichier jusqu'à l'interprétation finale, sans quitter l'application.
+---
 
-> Documentation complète de la vision produit : [`001_Product_Vision.md`](./001_Product_Vision.md) · principes d'expérience utilisateur : [`002_UX_Principles.md`](./002_UX_Principles.md)
+## Table of contents
 
-- **Frontend** : React 18 + Vite + Tailwind CSS + Framer Motion + Recharts
-- **Backend** : FastAPI qui wrappe les utilitaires Python existants (`data_utils.py`, `stats_utils.py`, `plot_utils.py`) — aucune logique statistique n'a été réécrite lors du passage depuis Dash.
-- **Analyse factorielle** (ACP / AFC / ACM) : bibliothèque [`prince`](https://pypi.org/project/prince/) ; indice KMO et test de Bartlett via [`factor_analyzer`](https://pypi.org/project/factor-analyzer/) ; regroupement de modalités via `scikit-learn` (k-means, déjà présent).
+- [What it does](#what-it-does)
+- [Try it without your own data](#try-it-without-your-own-data)
+- [Quick start](#quick-start)
+- [Methodological guardrails](#methodological-guardrails)
+- [The AI assistant](#the-ai-assistant)
+- [Architecture](#architecture)
+- [API surface](#api-surface)
+- [Internationalization](#internationalization)
+- [Tech stack](#tech-stack)
+- [Project status](#project-status)
+- [License](#license)
 
-## Démarrage rapide
+---
 
-### Backend (port 8000)
+## What it does
+
+| Module | What you get |
+|---|---|
+| **Processing** | Ten steps, one continuous flow: import (CSV/XLSX, separator and encoding auto-detected), overview and duplicates, column management, forced type conversion, categorical exploration and recoding, discretization (five methods including Jenks natural breaks), missing values (heatmap, imputation, informed deletion), outliers (IQR, Z-score, Isolation Forest), preparation (scaling and encoding), export. |
+| **Univariate** | Per-variable description with the right treatment for each type: quantitative (central tendency, dispersion, shape, normality tests), qualitative (frequency tables, distributions), textual (token statistics, word clouds). Histograms, boxplots, and a variable comparator. |
+| **Bivariate** | Every pair type handled explicitly: quantitative × quantitative (correlation, regression, normality), quantitative × qualitative (ANOVA, variance equality), qualitative × qualitative (chi-square, association measures). Correlation matrices, weighted word clouds, and Excel export. |
+| **Multivariate** | PCA, correspondence analysis (CA) and multiple correspondence analysis (MCA), each with an adequacy check before the analysis runs: KMO and Bartlett for PCA, chi-square independence for CA, modality diagnostics for MCA. Scree plots, correlation circles, cos² quality, Cronbach's alpha per axis, and k-means grouping of modalities. |
+| **Modelling** | Four modules driven by a single registry rather than forty screens. **Regression**: continuous (11 models), ANOVA/ANCOVA, count, skewed positive, censored (Tobit, Heckman). **Classification**: binary, multinomial, ordinal. **Unsupervised**: clustering and anomaly detection. **Specialised**: survival analysis and association rules. Eight freely navigable steps per model, from setup to prediction and export. |
+| **Guide** | A walkthrough of the whole journey for a first-time user. |
+
+## Try it without your own data
+
+The import screen offers a built-in demo dataset, one click, no file needed. It is also what
+the public demonstration runs on.
+
+**IMDb, 5,000 movies.** 5,043 films released between 1916 and 2016: 16 numeric columns,
+4 categorical, 8 textual. It asks a question the data actually has to settle, namely what
+separates a well-rated film from a profitable one, and it ships close to raw so the cleaning
+steps have real work to do: 2,700 missing cells, 45 duplicate rows, heavy-tailed distributions,
+and a subtle trap where some budgets are recorded in local currency rather than dollars.
+
+Full dataset card: [`backend/demo/imdb_5000_movies.md`](backend/demo/imdb_5000_movies.md).
+
+Adding another demo dataset means dropping a CSV into `backend/demo/` and adding one entry to
+`DEMO_DATASETS` in [`backend/demo_datasets.py`](backend/demo_datasets.py). No frontend change.
+
+## Quick start
+
+Two processes: a FastAPI backend on port 8000, a Vite dev server on port 5173. Vite proxies
+`/api` to the backend, so from the browser everything is same-origin and CORS never comes up.
+
+### Backend
 
 ```bash
 cd backend
 python -m venv venv
-source venv/bin/activate          # Windows : venv\Scripts\activate
+source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 cd ..
 uvicorn backend.main:app --reload --port 8000
 ```
 
-Health check : http://localhost:8000/api/health
-Docs auto (Swagger) : http://localhost:8000/docs
+Health check at `http://localhost:8000/api/health`, interactive API docs at
+`http://localhost:8000/docs`.
 
-### Frontend (port 5173)
+### Frontend
 
 ```bash
 npm install
-cp .env.example .env              # personnalisable si le backend tourne ailleurs
 npm run dev
 ```
 
-Puis http://localhost:5173
+Then open `http://localhost:5173`.
 
-### Build de production
+### Production build
 
 ```bash
-npm run build                     # génère dist/
-npm run preview                   # prévisualise sur :4173
+npm run build
+npm run preview
 ```
+
+### Configuration
+
+| File | Variable | Purpose |
+|---|---|---|
+| `.env` | `VITE_API_URL` | Only needed if the backend is not reachable through the Vite proxy. Leave unset for same-origin. |
+| `backend/.env` | `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL`, `LLM_TIMEOUT_SECONDS` | AI assistant. See [The AI assistant](#the-ai-assistant). |
+
+Copy `.env.example` and `backend/.env.example` and fill them in. Neither `.env` is tracked.
+
+The Vite proxy target can be overridden with `API_TARGET`, which makes it possible to run a
+second stack in parallel against a different backend.
+
+## Methodological guardrails
+
+The platform is opinionated where being unopinionated would let a user produce a confident
+wrong answer. These rules are not configurable.
+
+**The test set is set aside at step 1 and stays invisible.** It is only touched when the user
+explicitly clicks *evaluate on the test set*, an irreversible action that freezes the model.
+Every validation metric shown before that comes from cross-validation on the training set
+alone.
+
+**Scaling and encoding happen inside a scikit-learn pipeline**, never before the train/test
+split. Data leakage is prevented structurally rather than by discipline.
+
+**A baseline is trained automatically on every run**, so a model's performance is always read
+against something.
+
+**Accuracy is never shown alone.** Binary classification reports AUC, AUC-PR, F1, balanced
+accuracy, accuracy, Brier score and log loss, in that order. The decision threshold can be
+tuned, but only on validation, and it locks the moment the model is frozen: you do not tune a
+threshold after seeing the test set.
+
+**Deletion is quoted before it is done.** The missing-values step answers "what would this
+cost?" before it answers "do it", because a deletion does not undo.
+
+**Out-of-scope is stated, not approximated.** An ANOVA design the engine cannot handle
+correctly returns an explicit explanation of why, instead of a plausible-looking table.
+
+**Effect measures come with their caveats attached.** Permutation importance, partial
+dependence and SHAP values say which variables help the model predict. They do not say the
+direction or the strength of a real-world effect, and association is not causation. Both
+warnings appear in the interface and in the exported report.
+
+**No AI interpretation on the modelling page.** The assistant explains descriptive results. It
+does not narrate a model's coefficients.
+
+## The AI assistant
+
+An interpretation card on the univariate, bivariate and multivariate pages turns a table of
+statistics into a paragraph of plain language, in the interface language.
+
+It is provider-agnostic: any OpenAI-compatible endpoint works. Groq is the recommended default
+(free tier, fast), Hugging Face Inference is a drop-in alternative, and a self-hosted server
+works too. The API key lives in `backend/.env` and never reaches the frontend.
+
+```bash
+# backend/.env
+LLM_PROVIDER=groq          # groq | huggingface | openai_compatible
+LLM_API_KEY=...
+LLM_MODEL=openai/gpt-oss-120b
+```
+
+`LLM_BASE_URL` is only required for `openai_compatible`. Model identifiers change; check the
+provider's current list rather than trusting a hard-coded default. Without configuration the
+card degrades gracefully: it says the assistant is unavailable rather than inventing text.
+
+Interpretations stream token by token via `POST /api/ai/interpret/stream`.
 
 ## Architecture
 
 ```
 issea-data-app/
 ├── backend/
-│   ├── main.py                    # FastAPI app + CORS
-│   ├── session_store.py           # Stockage en mémoire (TTL 4h) — remplace flask-caching
-│   ├── serialization.py           # numpy/pandas → JSON safe
-│   ├── __init__.py
-│   ├── constants.py
-│   ├── preprocessing.py
-│   ├── requirements.txt
-│   ├── ml_registry.py             # 🔶 Modélisation — catalogue des modèles (id, hypothèses, hyperparamètres, préréglages)
-│   ├── ml_utils.py                # 🔶 Modélisation — split verrouillé, pipeline sklearn, entraînement, diagnostics, prédiction, rapport
-│   ├── ml_anova.py                # 🔶 Modélisation — moteur ANOVA/ANCOVA (M1bis) : statsmodels + pingouin, écran & endpoints dédiés
-│   ├── ml_effects.py              # 🔶 Modélisation — étape 7 : importance par permutation, PDP, valeurs de Shapley (SHAP)
-│   ├── routes/
-│   │   ├── data_processing.py     # endpoints REST — Traitement
-│   │   ├── univariate.py
-│   │   ├── bivariate.py
-│   │   ├── multivariate.py        # ACP · AFC · ACM + adéquation + export
-│   │   ├── ai.py                  # interprétation LLM (univariée/bivariée/multivariée)
-│   │   └── modeling.py            # 🔶 à brancher dans main.py — préfixe /api/modeling (voir section dédiée)
-│   └── utils/                     # data_utils / stats_utils / plot_utils (réutilisés tels quels)
-│       └── stats_utils.py         # + fonctions ACP/AFC/ACM, adéquation, Cronbach, regroupement de modalités
+│   ├── main.py                 FastAPI app, CORS, language middleware
+│   ├── session_store.py        In-memory session store (4 h TTL)
+│   ├── serialization.py        numpy/pandas to JSON-safe structures
+│   ├── i18n.py                 Request-scoped language via ContextVar
+│   ├── locales/                Bilingual message catalogues, one per domain
+│   ├── demo_datasets.py        Demo dataset registry
+│   ├── demo/                   The demo CSV and its dataset card
+│   ├── preprocessing.py        Deduplication, outliers, scaling, encoding, type conversion
+│   ├── ml_registry.py          The model catalogue: 44 entries with assumptions and presets
+│   ├── ml_utils.py             Locked split, pipeline, training, diagnostics, HTML report
+│   ├── ml_classification.py    Binary, multinomial and ordinal logic
+│   ├── ml_anova.py             ANOVA/ANCOVA engine (statsmodels + pingouin)
+│   ├── ml_count.py             Poisson, negative binomial, zero-inflated
+│   ├── ml_skewed.py            Gamma, inverse Gaussian, log-normal
+│   ├── ml_survival.py          Kaplan-Meier, Cox
+│   ├── ml_association.py       Association rule mining
+│   ├── ml_unsupervised.py      Clustering and anomaly detection
+│   ├── ml_effects.py           Permutation importance, PDP, SHAP
+│   ├── ml_compare.py           Model comparison
+│   ├── ml_jobs.py              Async training jobs with progress and cancellation
+│   ├── ai/llm_client.py        Provider-agnostic LLM client
+│   ├── routes/                 One router per module
+│   └── utils/                  data_utils, stats_utils, wordcloud_utils, cache_utils
 │
-├── src/
-│   ├── main.jsx · App.jsx · index.css
-│   ├── context/
-│   │   ├── ThemeContext.jsx       # clair / sombre, variables CSS, persistance localStorage
-│   │   └── DataContext.jsx        # session_id + summary + columns partagés entre sections
-│   ├── lib/api.js                 # wrapper fetch pour tous les endpoints (dont la section `modeling`)
-│   ├── components/
-│   │   ├── Navbar, Hero, Modules, Stats, Features, CTA, Footer   # site vitrine (accueil)
-│   │   ├── AppLayout.jsx, AppTopbar.jsx, Sidebar.jsx, PageShell.jsx  # coquille de l'app (sidebar repliable + navbar de sections)
-│   │   ├── nav.js                 # mapping pages ↔ sections (2 niveaux de navigation)
-│   │   ├── ui.jsx                 # primitives : Button, Card, Badge, Skeleton, Tooltip, Tabs, Modal, Toast…
-│   │   ├── data-processing/       # 11 composants (Traitement, restylé)
-│   │   ├── univariate/            # Sidebar, AnalysisSummary, charts, Comparator, VariableCard, VariablePicker…
-│   │   ├── bivariate/             # Sidebar, AnalysisCard, charts, CorrelationMatrixSection, PairPicker…
-│   │   ├── multivariate/          # ✅ page assemblée (voir section dédiée)
-│   │   │   └── charts/
-│   │   │       ├── ScreePlot.jsx          # ✅ tracé d'effondrement (ACP/AFC/ACM)
-│   │   │       ├── Cos2Quality.jsx        # ✅ qualité de représentation (barres cos²)
-│   │   │       └── CorrelationCircle.jsx  # ✅ cercle de corrélation (ACP)
-│   │   ├── modeling/               # 🔶 Régression fonctionnelle (voir section dédiée)
-│   │   │   ├── StepNav.jsx · SetupStep.jsx · ModelPicker.jsx (+ HypothesesCard)
-│   │   │   ├── PrechecksPanel.jsx · TrainPanel.jsx · DiagnosticsPanel.jsx
-│   │   │   └── PredictPanel.jsx · ExportPanel.jsx
-│   │   └── shared/
-│   │       └── InterpretationCard.jsx     # ⏳ généralisation prévue de univariate/Interpretation.jsx
-│   └── pages/
-│       ├── Home.jsx               # ✅ restylé
-│       ├── DataProcessing.jsx     # ✅ restylé
-│       ├── Univariate.jsx         # 🔶 fonctionnel — restylage visuel en cours
-│       ├── Bivariate.jsx          # 🔶 fonctionnel — restylage visuel en cours (patron de page de référence)
-│       ├── Multivariate.jsx       # 🔶 fonctionnel — 3 méthodes branchées, quelques graphiques restent à livrer
-│       └── Modeling.jsx           # 🔶 module Régression fonctionnel de bout en bout ; 3 autres modules à venir
+└── src/
+    ├── App.jsx  main.jsx  index.css
+    ├── context/                Theme, data session, language
+    ├── i18n/                   fr/ and en/ JSON namespaces
+    ├── lib/                    api.js, chartTheme, plotly, format, seriesColors
+    ├── components/
+    │   ├── ui.jsx              Button, Card, Badge, Tabs, Modal, Toast, and friends
+    │   ├── charts/             Plotly and Recharts wrappers by module
+    │   ├── data-processing/    The ten steps, plus the demo-dataset entry point
+    │   ├── univariate/  bivariate/  multivariate/  modeling/
+    │   └── shared/
+    └── pages/                  Home, DataProcessing, Univariate, Bivariate,
+                                Multivariate, Modeling, Guide, About
 ```
 
-## Workflow de la page Traitement (10 étapes)
+**Session model.** Uploading a dataset creates a server-side session (4-hour TTL) holding the
+raw frame, the working frame and a transform log. The browser keeps only the session id in
+`localStorage` and rehydrates on load. Nothing is written to disk until the user exports.
 
-1. **Import** — CSV ou XLSX, jusqu'à 100 Mo. Détection automatique de séparateurs et encodages.
-2. **Aperçu & Doublons** — métriques clés, répartition des types, missing par colonne, inspection et suppression des doublons.
-3. **Colonnes** — renommer / supprimer.
-4. **Types** *(nouveau)* — conversion forcée : `to_numeric` · `to_datetime` (avec format) · `to_category` · `to_string` · `to_boolean` (avec valeurs truthy personnalisables).
-5. **Catégorielles** — distribution top 20, table d'effectifs, recodage de modalités.
-6. **Discrétisation** — cinq méthodes : largeur égale · fréquence égale · quantiles · Natural Breaks (Jenks) · manuel.
-7. **Manquants** — heatmap + imputation globale/colonne : mean · median · mode · constante · KNN.
-8. **Outliers** *(nouveau)* — détection : IQR · Z-score · Isolation Forest. Traitement : winsorization · NaN · suppression.
-9. **Préparation** *(nouveau)* — normalisation (Z-score · Min-Max · Robust) et encodage (Label · One-Hot · Ordinal avec éditeur d'ordre). **Facultatif** : si rien n'est fait, les modules aval (ACP, modélisation) généreront automatiquement une version « prête pour l'analyse » et le signaleront à l'utilisateur.
-10. **Export** — CSV ou XLSX, puis enchaînement vers le module suivant.
+**The registry pattern.** `GET /api/modeling/registry` returns every model with its
+assumptions, hyperparameters and speed/accuracy presets. The modelling page builds itself from
+that response, so adding a model is a backend-only change.
 
-### Pipeline « analysis-ready »
+**The analysis-ready pipeline.** `GET /api/data/analysis-ready/{sid}` produces a fully usable
+frame on demand: variables the user already transformed are preserved as-is and traced in the
+transform log, the rest are auto-completed (Z-score, label encoding). The response labels what
+was user-applied and what was auto-applied, and downstream modules surface that distinction.
+PCA deliberately does not use it, because PCA needs the user's own scaling choice.
 
-Un endpoint dédié `GET /api/data/analysis-ready/{sid}` produit à la demande une version
-totalement exploitable par la modélisation :
+## API surface
 
-- **Variables déjà transformées par l'utilisateur** : préservées telles quelles, tracées dans `transform_log`.
-- **Autres variables** : auto-complétées (Z-score par défaut + Label Encoding par défaut).
-- Les métadonnées retournées listent clairement ce qui est « user-applied » vs « auto-applied ».
-  Les modules aval doivent afficher un bandeau d'information quand des transformations automatiques ont été appliquées.
-- **Non utilisé par l'ACP** : l'ACP a besoin des colonnes choisies par l'utilisateur avec SON PROPRE
-  paramètre de mise à l'échelle (réduite ou non) — ce pipeline reste réservé à la Modélisation.
+All routers are mounted in `backend/main.py`; `http://localhost:8000/docs` is authoritative.
 
-## Module Analyse multivariée — ACP · AFC · ACM
-
-Backend complet (`backend/routes/multivariate.py`, préfixe `/api/multivariate`) :
-
-| Méthode | Adéquation | Analyse complète | Export |
-|---|---|---|---|
-| **ACP** | `POST /pca/adequacy` — KMO (global + par variable) + test de Bartlett | `POST /pca/run` — variance par axe, loadings, coordonnées individus, contributions, cos² | `POST /pca/export` |
-| **AFC** | `POST /ca/adequacy` — test du χ² d'indépendance | `POST /ca/run` — inertie par axe, coordonnées/contributions/cos² lignes et colonnes | `POST /ca/export` |
-| **ACM** | `POST /mca/adequacy` — modalités par variable, alertes | `POST /mca/run` — valeurs propres (brutes + Benzécri), coordonnées, **alpha de Cronbach par axe** | `POST /mca/export` |
-
-Options facultatives et rétrocompatibles sur `/pca/run` et `/mca/run` :
-
-- **`color_by`** *(ACP)* : nom d'une variable catégorielle existante ; chaque individu renvoyé porte alors un champ `group`, pour colorer le nuage de points et tracer une ellipse par groupe (usage **descriptif**, pas du clustering).
-- **`n_clusters`** *(AFC via `/ca/run`, ACM via `/mca/run`)* : regroupe par **k-means** les **modalités** (pas les individus) selon leurs coordonnées factorielles, pour faire émerger des profils. Chaque modalité renvoyée porte alors un champ `cluster`.
-
-### Où s'arrête le périmètre de ce module (vs Modélisation)
-
-- ✅ **Dans ce module** : regrouper les **modalités** qui se ressemblent après une AFC/ACM (profils), colorer les individus selon une variable catégorielle **déjà existante**.
-- ⛔ **Hors périmètre, réservé à Modélisation** : segmenter/regrouper les **individus** (k-means, DBSCAN… sur les individus), et tout usage prédictif des résultats factoriels.
-
-### Frontend — état d'avancement
-
-- ✅ Page `Multivariate.jsx` assemblée et fonctionnelle : sélecteur de méthode (ACP/AFC/ACM), sélection des variables, adéquation, résultats, export.
-- ✅ Livrés : `ScreePlot.jsx`, `Cos2Quality.jsx`, `CorrelationCircle.jsx` (composants Recharts/SVG autonomes, `src/components/multivariate/charts/`).
-- ⏳ Restent à livrer : nuage d'individus coloré + ellipses (ACP/ACM), tableau de contingence + profils ligne/colonne (AFC), biplot et nuage de modalités avec regroupement k-means (AFC/ACM), variables supplémentaires (ACP, différé).
-- Plan détaillé et contrat d'API à jour : voir [`018_Multivariate_Master_Plan.md`](./018_Multivariate_Master_Plan.md) (fait foi sur `016`/`017`, dont certaines hypothèses de départ ont été corrigées après audit du code réel).
-
-## Module Modélisation — régression, classification, non supervisé
-
-30+ modèles, pilotés par **un seul registre** plutôt que par 30 pages : `backend/ml_registry.py` liste chaque modèle (id, hypothèses en français, hyperparamètres, préréglages Rapide/Équilibré/Précis), et le frontend (`src/pages/Modeling.jsx`) se construit entièrement à partir de `GET /api/modeling/registry`.
-
-**Navigation à deux niveaux :** une barre d'onglets horizontale pour les 4 modules (Régression · Classification · Non supervisé · Modèles spécialisés), puis dans chaque module une barre verticale de **8 étapes** cliquables librement (jamais de wizard bloquant) : Données & variables → Choix du modèle → Vérifications préalables → Paramètres & entraînement → Diagnostics → Amélioration → Effets & interprétation → Prédiction & export.
-
-**Garde-fous méthodologiques (non négociables) :**
-- Le jeu de **test est mis de côté dès l'étape 1** et reste invisible tant que l'utilisateur ne clique pas explicitement sur « Évaluer sur le jeu de test » — action irréversible qui « fige » le modèle.
-- Une **baseline simple** (régression linéaire) est entraînée automatiquement à chaque run, pour comparaison.
-- Standardisation/encodage effectués **dans un pipeline scikit-learn**, jamais avant la séparation train/test (anti-fuite de données).
-- Toutes les métriques de validation viennent d'une **validation croisée sur le train uniquement**.
-- **Aucune carte d'interprétation IA sur cette page** (règle produit).
-
-### État d'avancement
-
-| Module | Sous-modules | État |
-|---|---|---|
-| **Régression** | Continue (linéaire, Ridge, Lasso, Elastic Net, polynomiale, arbre, Random Forest, Gradient Boosting, XGBoost, SVR, MLP) | ✅ **Fonctionnel de bout en bout** — les 8 étapes, prédiction et export de rapport inclus |
-| **Régression** | ANOVA / ANCOVA (plan à n facteurs, indépendant · répété · mixte 1×1) | ✅ **Backend fonctionnel** (M1bis, 027) — design, entraînement, diagnostics, post-hoc ; frontend à câbler |
-| **Régression** | Comptage · Positive asymétrique · Censurée/tronquée (Tobit, Heckman) | ⏳ Comptage & positive asymétrique : backend livré (M4) ; frontend à câbler |
-| **Classification** | Binaire (logistique, LDA, naïve Bayes, KNN, arbre, Random Forest, Gradient Boosting, XGBoost, SVM) · Multinomiale (logit multinomial) · Ordinale (logit ordonné) | ✅ **Backend fonctionnel de bout en bout** — entraînement, diagnostics, prédiction et rapport ; frontend à câbler |
-#### Effets & interprétation avancés (M6)
-
-Ajoutée par le prompt `026`, la logique vit dans `backend/ml_effects.py` (endpoint `POST /api/modeling/effects`, aucun ajout à `ml_utils.py` hormis le branchement au rapport). Trois analyses, toutes affichées sur l'**étape 7** :
-
-- **Importance par permutation** : on mélange une variable et on mesure de combien la performance se dégrade. Calcul sur un **pli de validation dédié** (refait à part) pour les modèles sklearn ; sur le jeu d'entraînement complet, avec avertissement affiché, pour les modèles économétriques (Poisson, Gamma…). **Jamais** sur le jeu de test. Les indicatrices d'une même variable catégorielle sont permutées ensemble, si bien que le résultat est regroupé par variable d'origine.
-- **Dépendance partielle (PDP)** : montre comment la prédiction moyenne du modèle évolue quand on fait varier une variable (ou deux, en carte de chaleur), les autres étant maintenues telles quelles. C'est une lecture du **modèle**, pas des données.
-- **Valeurs de Shapley (SHAP)** : contribution de chaque variable à chaque prédiction (importance globale + nuage « beeswarm »). `TreeExplainer` pour les modèles à base d'arbres, `LinearExplainer` pour les modèles linéaires/logistiques ; pour les autres modèles, l'application le signale poliment plutôt que d'imposer un calcul lent et approximatif. Contributions regroupées par variable d'origine (somme sur les indicatrices).
-
-Deux garde-fous sont rappelés en permanence dans l'interface et repris dans le rapport : ces mesures disent **quelles variables aident à prédire**, pas le **sens** ni la **force** d'un effet, et **association n'est pas causalité**. Les résultats sont mis en cache par modèle et intégrés au rapport HTML **uniquement s'ils ont été calculés** (aucun calcul déclenché à l'export).
-| **Non supervisé** | Clustering · Détection d'anomalies | ⏳ À venir |
-| **Spécialisés** | Survie · Règles d'association | ⏳ À venir |
-
-- **Backend** : `backend/ml_registry.py` (catalogue), `backend/ml_utils.py` (split verrouillé, pipeline, entraînement, diagnostics, prédiction, rapport HTML), `backend/ml_classification.py` (toute la logique de classification M2/M3), `backend/routes/modeling.py` (routeur `/api/modeling`, **à brancher dans `main.py`**).
-- **Frontend** : `src/pages/Modeling.jsx` + composants génériques réutilisables dans `src/components/modeling/` (`StepNav`, `SetupStep`, `ModelPicker`, `PrechecksPanel`, `TrainPanel`, `DiagnosticsPanel`, `PredictPanel`, `ExportPanel`).
-- Plan détaillé et contrat d'API : voir [`019_Modeling_Master_Plan.md`](./019_Modeling_Master_Plan.md), qui référence les prompts d'exécution `020` à `026`.
-
-#### Classification (M2 binaire + M3 multinomial/ordinal)
-
-Ajoutée par les prompts `022` et `023`, toute la logique vit dans `backend/ml_classification.py` (aiguillé automatiquement depuis `ml_utils.py` dès que le modèle est de type classification). Points clés :
-
-- **Sous-modules** : *Binaire* (2 modalités), *Multinomiale* (3+ non ordonnées), *Ordinale* (3+ ordonnées). Le sous-module et, pour l'ordinale, l'**ordre des modalités** se fixent à l'étape 1 (`POST /api/modeling/setup`, champs `submodule` et `class_order`).
-- **Validation croisée stratifiée** ; l'accuracy n'est **jamais** montrée seule. Métriques binaires ordonnées AUC · AUC-PR · F1 · balanced accuracy · accuracy · Brier · log-loss ; multiclasses F1 macro · balanced accuracy · log-loss · accuracy.
-- **Résumés économétriques** : logistique → odds ratios + IC 95 % + pseudo-R² de McFadden ; logit multinomial → RRR par équation (vs la **catégorie de référence**, toujours rappelée), LR, AIC/BIC ; logit ordonné → odds ratios cumulés + seuils.
-- **Effets marginaux** (`POST /marginal-effects`, `at = average|mean`) pour le multinomial et l'ordonné, avec contrôle de cohérence (somme ≈ 0 par variable).
-- **Tests de robustesse** : IIA de Hausman pour le multinomial (`POST /iia-test`, à lancer modalité par modalité) ; **test de Brant** des cotes proportionnelles pour l'ordonné (`POST /brant-test`).
-- **Seuil de décision** binaire réglable (`POST /set-threshold`) — uniquement sur la validation ; verrouillé dès que le modèle est figé (« on ne règle jamais le seuil après avoir vu le test »).
-- **Hiérarchie anti-déséquilibre** intégrée aux contrôles préalables : 1) régler le seuil, 2) passer la pondération des classes à « équilibré », 3) rééchantillonnage (SMOTE) en dernier recours, non fourni ici.
-- **Dépendances** : `statsmodels` (Logit, MNLogit, OrderedModel) et `xgboost` en plus de `scikit-learn`. Chaque modèle affiche dans le registre ses **hypothèses, conditions d'application et limites** en français.
-
-#### ANOVA / ANCOVA (M1bis — plan à n facteurs)
-
-Ajouté par le prompt `027`, ce sous-module de **Régression** couvre le cas
-général de l'analyse de variance (le test à un facteur reste sur la page
-Bivariée, inchangé). Toute la logique vit dans `backend/ml_anova.py` ; les
-endpoints sont dans `backend/routes/modeling_anova.py` (préfixe
-`/api/modeling/anova`, routeur autonome qui ne modifie pas `routes/modeling.py`).
-
-- **L'étudiant compose son plan** (jusqu'à 5 facteurs) et le moteur choisit
-  automatiquement la bonne méthode :
-  - *facteurs indépendants (+ covariable[s])* → `statsmodels` OLS + `anova_lm`
-    (**type II** si le plan est équilibré, **type III** sinon, signalé) ;
-  - *facteurs à mesure répétée* → `pingouin.rm_anova` avec epsilon de
-    **Greenhouse-Geisser** et p corrigée, plus test de **sphéricité** (Mauchly) ;
-  - *plan mixte 1 indépendant × 1 répété* → `pingouin.mixed_anova`.
-- **ANCOVA** : le test d'**homogénéité des pentes** (interaction facteur ×
-  covariable) est rapporté **avant** le tableau principal, avec un verdict
-  honnête (pentes communes → ANCOVA appropriée ; pentes différentes → signalé
-  comme limite d'interprétation, jamais caché).
-- **Périmètre honnête** : toute composition hors périmètre (ex. 2 indépendants
-  + 1 répété, ou répété + covariable) renvoie `available: false` + un message
-  précis expliquant *pourquoi*, dans l'esprit des entrées Tobit/Heckman —
-  jamais de calcul bancal, jamais de plantage.
-- **Endpoints** : `POST /api/modeling/anova/design` (compose et valide le plan,
-  effectifs par cellule, avertissement sous 5 obs/cellule) · `/train` (tableau
-  ANOVA : source, ddl, F, p, η² partiel/généralisé, + moyennes par cellule avec
-  IC et données du graphique d'interaction) · `/diagnostics` (Levene, Shapiro
-  global et par cellule, sphéricité, résidus vs ajustés, QQ-plot) · `/posthoc`
-  (Holm-Bonferroni par défaut, Tukey en option sur le cas indépendant équilibré).
-- **Dépendance ajoutée** : `pingouin>=0.5` (import paresseux — le cas
-  indépendant/ANCOVA fonctionne même sans lui).
-
-## Modules (roadmap)
-
-1. ✅ **Accueil**
-2. ✅ **Traitement des données** (10 étapes)
-3. 🔶 **Analyse univariée** — fonctionnelle, restylage visuel en cours
-4. 🔶 **Analyse bivariée** — fonctionnelle (page de référence du design system), restylage visuel en cours
-5. 🔶 **Analyse multivariée** (ACP · AFC · ACM) — **backend complet et testé** ; frontend assemblé, 3 graphiques livrés, quelques composants restants (voir section dédiée ci-dessus)
-6. 🔶 **Modélisation** (régression, classification, non supervisé) — **modules Régression et Classification fonctionnels côté backend** ; frontend Classification à câbler ; modules Non supervisé et Spécialisés à construire (voir section dédiée ci-dessus)
-
-## Assistant IA — carte d'interprétation
-
-Une carte d'interprétation automatique, générée en langage naturel, est prévue **uniquement** sur les pages d'analyse descriptive (univariée, bivariée, multivariée) — jamais sur Prétraitement ni sur Modélisation.
-
-- **Frontend** : réceptacle visuel (bouton explicite, états inactif/chargement/résultat/indisponible) intégré page par page pendant la refonte. Le composant `univariate/Interpretation.jsx` existant sera généralisé en `shared/InterpretationCard.jsx` (paramètre `analysisType`) pour être réutilisé par Bivariée et Multivariée.
-- **Backend** : endpoint FastAPI + appel à un LLM (fournisseur provider-agnostique — Groq recommandé, Hugging Face/Llama en alternatives, clé API côté backend uniquement), ajouté **après** la refonte frontend, via [`015_Claude_Code_AI_Integration_Prompt.md`](./015_Claude_Code_AI_Integration_Prompt.md).
-- Tant que le backend n'est pas branché, la carte affiche « Assistant IA bientôt disponible » — aucun texte d'interprétation n'est inventé côté frontend.
-
-## Direction visuelle
-
-Refonte en cours vers un style **SaaS soigné et modéré** (richesse ~6/10) :
-
-- **Mode clair** inspiré de **Vercel** : neutres chauds, navbar bleu foncé `#17315C`, sidebar bleu `#234B86`.
-- **Mode sombre** inspiré de **Linear** : neutres sombres à touche chaude.
-- **Accent unique** : bleu `#2563EB` (clair) / `#3B82F6` (sombre) — utilisé avec parcimonie.
-- Profondeur modérée, ombres moyennes, glassmorphism subtil (barre supérieure, overlays).
-- **Icônes** : Lucide.
-- Thème clair/sombre piloté par variables CSS, persistant, clair par défaut.
-
-## Typographie
-
-- **Geist** (repli **Inter**) — interface et corps de texte.
-- **JetBrains Mono** — tous les chiffres statistiques et données tabulaires (`font-variant-numeric: tabular-nums`).
-- **Aucun serif** — l'ancienne direction éditoriale (Instrument Serif, fond papier chaud, accents vermillon/lime) est définitivement abandonnée.
-
-## Documentation du projet
-
-| Fichier | Contenu |
+| Prefix | Covers |
 |---|---|
-| `001_Product_Vision.md` | Vision produit, public cible, objectifs |
-| `002_UX_Principles.md` | 15 principes UX de référence |
-| `013_Claude_Code_Rules.md` | Règles permanentes pour Claude Code (`CLAUDE.md`) |
-| `014_Claude_Code_Master_Prompt.md` | Plan de refonte visuelle par phases |
-| `015_Claude_Code_AI_Integration_Prompt.md` | Ajout du backend de l'assistant IA (après la refonte) |
-| `016_Claude_Code_Multivariate_Backend_Prompt.md` | Cahier des charges backend ACP/AFC/ACM (implémenté) |
-| `017_Claude_Code_Multivariate_Frontend_Prompt.md` | Cahier des charges frontend initial — hypothèses partiellement corrigées, voir `018` |
-| `018_Multivariate_Master_Plan.md` | **Document de pilotage à jour** : contrat d'API réel, corrections, périmètre clustering, état d'avancement |
-| `019_Modeling_Master_Plan.md` | **Document de pilotage à jour** du module Modélisation : vision, registre de modèles, 8 étapes, garde-fous, état d'avancement |
-| `020` à `027_Claude_Code_Modeling_*.md` | Cahiers des charges d'exécution par phase (Socle, Régression, Classification binaire, Multinomial/ordinal, Comptage, Comparaison, Effets/SHAP, ANOVA/ANCOVA) |
+| `/api/data` | Upload, demo datasets, summary, columns, types, duplicates, recoding, discretization, missing values, outliers, scaling, encoding, analysis-ready, export |
+| `/api/univariate` | Variables, analysis, charts, export |
+| `/api/bivariate` | Variables, analysis, charts, correlation matrix, word cloud, export |
+| `/api/multivariate` | `pca`, `ca`, `mca`, each with `adequacy`, `run` and `export` |
+| `/api/modeling` | Registry, setup, prechecks, training (sync and async), diagnostics, test evaluation, threshold, marginal effects, IIA and Brant tests, effects, comparison, tuning, ANOVA, unsupervised, survival, association, prediction, export |
+| `/api/ai` | `interpret` and `interpret/stream` |
+
+## Internationalization
+
+French and English throughout, switchable at runtime with no reload.
+
+The frontend uses `i18next` with one JSON namespace per module under `src/i18n/{fr,en}/`. The
+backend carries its own catalogues in `backend/locales/`, one module per functional domain,
+each a flat `{"key": {"fr": ..., "en": ...}}` map.
+
+Language travels as an `Accept-Language` header injected once in `src/lib/api.js`, and is read
+back by a pure ASGI middleware into a `ContextVar`. That detail matters: Starlette's
+`BaseHTTPMiddleware` runs the inner app in a separate anyio task, so a `ContextVar` set there
+does not reach the route handler. A pure ASGI middleware runs in the same task, and the value
+propagates correctly, including into the threadpool that serves synchronous handlers.
+
+Numbers are formatted against the active locale rather than hard-coded to `fr-FR`.
+
+## Tech stack
+
+**Frontend.** React 18, Vite, Tailwind CSS, Framer Motion, React Router, i18next. Plotly and
+Recharts for charts, TanStack Table for grids, Lucide for icons.
+
+**Backend.** FastAPI, pandas, NumPy, SciPy, scikit-learn, statsmodels, pingouin, XGBoost,
+CatBoost, SHAP, prince (PCA/CA/MCA), factor-analyzer (KMO, Bartlett), mapclassify (Jenks),
+wordcloud, openpyxl.
+
+**Design.** Light mode drawing on Vercel's warm neutrals, dark mode on Linear's. A single blue
+accent used sparingly. Geist for the interface, JetBrains Mono for every statistic, with
+tabular figures so columns of numbers line up.
+
+## Project status
+
+All six modules are functional end to end, backend and frontend. What remains is polish rather
+than construction:
+
+- A few multivariate charts are still to be delivered: the individual cloud with confidence
+  ellipses, the contingency table with row and column profiles, and the biplot.
+- Supplementary variables in PCA are deferred.
+- Number formatting is locale-aware in the main paths; a final sweep across every screen is
+  pending.
+
+## Author
+
+Joël Youmbi Billong, fourth-year statistical engineering student at ISSEA (Institut
+Sous-régional de Statistique et d'Économie Appliquée), Yaoundé.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+The bundled demo dataset is redistributed from a public Kaggle dataset for teaching and
+demonstration purposes; see its [dataset card](backend/demo/imdb_5000_movies.md) for
+provenance.

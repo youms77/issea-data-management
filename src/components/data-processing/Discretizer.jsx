@@ -1,42 +1,21 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useData } from '../../context/DataContext.jsx'
 import { Alert, Button, Empty, Input, Label, Panel, PanelBody, PanelHeader, Select } from '../ui.jsx'
 import api from '../../lib/api.js'
+import { fmtInt } from '../../lib/format.js'
 
-const METHODS = [
-  {
-    id: 'equal_width',
-    label: 'Largeur égale',
-    description: "Divise l'intervalle [min, max] en k classes de même largeur. Simple, sensible aux valeurs extrêmes.",
-    params: ['n_bins'],
-  },
-  {
-    id: 'equal_freq',
-    label: 'Fréquence égale',
-    description: 'Construit k classes contenant chacune le même nombre d\'observations. Robuste, ignore les unités.',
-    params: ['n_bins'],
-  },
-  {
-    id: 'quantile',
-    label: 'Quantiles personnalisés',
-    description: 'Définissez des quantiles arbitraires (ex. 0.25, 0.5, 0.75), utile pour les seuils métier.',
-    params: ['quantiles'],
-  },
-  {
-    id: 'semi_auto',
-    label: 'Natural Breaks (Jenks)',
-    description: 'Optimise la similarité intra-classe (Fisher-Jenks). Idéal pour les données hétérogènes.',
-    params: ['n_bins'],
-  },
-  {
-    id: 'manual',
-    label: 'Seuils manuels',
-    description: 'Spécifiez vos propres points de coupure (ex. 18, 35, 65). Le min et le max sont ajoutés automatiquement.',
-    params: ['breaks'],
-  },
-]
+const METHOD_IDS = ['equal_width', 'equal_freq', 'quantile', 'semi_auto', 'manual']
+const METHOD_PARAMS = {
+  equal_width: ['n_bins'],
+  equal_freq: ['n_bins'],
+  quantile: ['quantiles'],
+  semi_auto: ['n_bins'],
+  manual: ['breaks'],
+}
 
 export default function Discretizer() {
+  const { t } = useTranslation('dataProcessing')
   const { loaded, variableTypes, sessionId, refresh } = useData()
   const numCols = variableTypes?.numeric || []
 
@@ -51,7 +30,7 @@ export default function Discretizer() {
   const [error, setError] = useState(null)
   const [committed, setCommitted] = useState(null)
 
-  const methodDef = useMemo(() => METHODS.find((m) => m.id === method), [method])
+  const methodParams = useMemo(() => METHOD_PARAMS[method] || [], [method])
 
   const run = async (commit = false) => {
     if (!column || !method) return
@@ -78,9 +57,9 @@ export default function Discretizer() {
     }
   }
 
-  if (!loaded) return <Empty title="Aucun dataset" description="Importez d'abord un fichier." />
+  if (!loaded) return <Empty title={t('discretize.empty')} description={t('discretize.emptyBody')} />
   if (numCols.length === 0) {
-    return <Empty title="Aucune variable numérique" description="La discrétisation nécessite des variables numériques." />
+    return <Empty title={t('discretize.noneTitle')} description={t('discretize.noneBody')} />
   }
 
   return (
@@ -90,53 +69,53 @@ export default function Discretizer() {
         <PanelBody>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <Label>Variable numérique</Label>
+              <Label>{t('discretize.numericVariable')}</Label>
               <Select value={column} onChange={(e) => { setColumn(e.target.value); setPreview(null); setCommitted(null) }}>
-                <option value="">Choisir une variable…</option>
+                <option value="">{t('discretize.chooseVariable')}</option>
                 {numCols.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
               </Select>
             </div>
             <div>
-              <Label>Méthode</Label>
+              <Label>{t('discretize.method')}</Label>
               <Select
                 value={method}
                 onChange={(e) => { setMethod(e.target.value); setPreview(null); setCommitted(null) }}
                 disabled={!column}
               >
-                <option value="">Choisir une méthode…</option>
-                {METHODS.map((m) => (
-                  <option key={m.id} value={m.id}>{m.label}</option>
+                <option value="">{t('discretize.chooseMethod')}</option>
+                {METHOD_IDS.map((id) => (
+                  <option key={id} value={id}>{t(`discretize.methods.${id}.label`)}</option>
                 ))}
               </Select>
             </div>
           </div>
 
-          {methodDef && (
+          {method && (
             <div className="mt-4 pt-4 border-t border-app">
-              <div className="eyebrow fg-subtle mb-1">Description</div>
-              <p className="text-[13px] fg-muted max-w-2xl">{methodDef.description}</p>
+              <div className="eyebrow fg-subtle mb-1">{t('discretize.description')}</div>
+              <p className="text-[13px] fg-muted max-w-2xl">{t(`discretize.methods.${method}.description`)}</p>
             </div>
           )}
         </PanelBody>
       </Panel>
 
       {/* Paramètres */}
-      {methodDef && (
+      {method && (
         <Panel>
-          <PanelHeader>Paramètres</PanelHeader>
+          <PanelHeader>{t('discretize.paramsTitle')}</PanelHeader>
           <PanelBody>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
-              {methodDef.params.includes('n_bins') && (
+              {methodParams.includes('n_bins') && (
                 <div>
-                  <Label>Nombre de classes</Label>
+                  <Label>{t('discretize.nBins')}</Label>
                   <Input type="number" min="2" max="20" value={nBins} onChange={(e) => setNBins(e.target.value)} />
                 </div>
               )}
-              {methodDef.params.includes('quantiles') && (
+              {methodParams.includes('quantiles') && (
                 <div>
-                  <Label>Quantiles (séparés par virgule)</Label>
+                  <Label>{t('discretize.quantiles')}</Label>
                   <Input
                     value={quantiles}
                     onChange={(e) => setQuantiles(e.target.value)}
@@ -144,18 +123,18 @@ export default function Discretizer() {
                   />
                 </div>
               )}
-              {methodDef.params.includes('breaks') && (
+              {methodParams.includes('breaks') && (
                 <div className="md:col-span-2">
-                  <Label>Seuils de coupure</Label>
+                  <Label>{t('discretize.breaks')}</Label>
                   <Input
                     value={breaks}
                     onChange={(e) => setBreaks(e.target.value)}
-                    placeholder="ex. 18, 35, 65"
+                    placeholder={t('discretize.breaksPlaceholder')}
                   />
                 </div>
               )}
               <Button onClick={() => run(false)} loading={busy}>
-                Prévisualiser
+                {t('discretize.preview')}
               </Button>
             </div>
           </PanelBody>
@@ -173,16 +152,16 @@ export default function Discretizer() {
               onClick={() => run(true)}
               loading={busy}
             >
-              Créer la colonne {column}_gr
+              {t('discretize.createColumn', { column })}
             </Button>
             <span className="text-[12px] fg-muted">
-              Une nouvelle colonne sera ajoutée au dataset, la colonne d'origine est conservée.
+              {t('discretize.newColumnNote')}
             </span>
           </div>
 
           {committed && (
             <Alert tone="success">
-              Colonne <span className="font-mono">{committed}</span> créée avec succès.
+              {t('discretize.columnCreated', { name: committed })}
             </Alert>
           )}
         </>
@@ -192,6 +171,7 @@ export default function Discretizer() {
 }
 
 function PreviewResults({ preview, column }) {
+  const { t } = useTranslation('dataProcessing')
   const { bins_info, distribution } = preview
   const max = Math.max(1, ...distribution.map((d) => d.count))
 
@@ -199,8 +179,8 @@ function PreviewResults({ preview, column }) {
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
       <div className="lg:col-span-3">
         <Panel>
-          <PanelHeader aside={<span className="font-mono">{distribution.length} classes</span>}>
-            Distribution prévue pour <span className="font-mono fg-default">{column}</span>
+          <PanelHeader aside={<span className="font-mono">{t('discretize.classesCount', { count: distribution.length })}</span>}>
+            {t('discretize.distributionFor', { column: '' })}<span className="font-mono fg-default">{column}</span>
           </PanelHeader>
           <PanelBody>
             <div className="space-y-2.5">
@@ -211,7 +191,7 @@ function PreviewResults({ preview, column }) {
                       <span className="font-mono text-[10px] fg-subtle">{String(i + 1).padStart(2, '0')}</span>
                       <span className="font-mono text-[12px] truncate">{d.label}</span>
                     </div>
-                    <span className="font-mono text-[11px] fg-muted">{d.count.toLocaleString('fr-FR')}</span>
+                    <span className="font-mono text-[11px] fg-muted">{fmtInt(d.count)}</span>
                   </div>
                   <div className="h-2 bg-inset rounded-full overflow-hidden">
                     <div
@@ -228,15 +208,15 @@ function PreviewResults({ preview, column }) {
 
       <div className="lg:col-span-2">
         <Panel>
-          <PanelHeader>Points de coupure</PanelHeader>
+          <PanelHeader>{t('discretize.breakpointsTitle')}</PanelHeader>
           <PanelBody>
             <dl className="space-y-2 text-[13px]">
-              <InfoRow label="Méthode" value={bins_info.method} mono />
+              <InfoRow label={t('discretize.method')} value={bins_info.method} mono />
               {bins_info.n_bins != null && <InfoRow label="n_bins" value={bins_info.n_bins} mono />}
               {bins_info.n_classes != null && <InfoRow label="n_classes" value={bins_info.n_classes} mono />}
               {bins_info.bins && (
                 <div>
-                  <dt className="eyebrow fg-subtle mb-1 mt-3">Bornes</dt>
+                  <dt className="eyebrow fg-subtle mb-1 mt-3">{t('discretize.boundsLabel')}</dt>
                   <dd className="font-mono text-[12px] fg-default leading-relaxed break-all">
                     [{bins_info.bins.map((b) => Number(b).toFixed(2)).join(', ')}]
                   </dd>

@@ -1,0 +1,1052 @@
+{
+  "page": {
+    "moduleEyebrow": "Module 05 · Modeling",
+    "taglineEyebrow": "Predict, measure, compare",
+    "heroTitlePrefix": "Move from description to ",
+    "heroTitleAccent": "prediction",
+    "heroTitleSuffix": ".",
+    "heroSubtitle": "A guided, honest workflow: the test set stays aside until the very end, every model is compared to a baseline, and its conditions of application are spelled out. Regression, classification, unsupervised analyses and specialised models (survival, association rules) are all available.",
+    "registryError": "Could not load the model registry",
+    "family": "Family"
+  },
+  "modules": {
+    "regression": "Regression",
+    "classification": "Classification",
+    "unsupervised": "Unsupervised",
+    "specialized": "Specialised models"
+  },
+  "moduleUnavailable": {
+    "title": "Module unavailable",
+    "description": "This module is not recognised. Regression, Classification, Unsupervised and Specialised models are available."
+  },
+  "noDataset": {
+    "title": "No dataset in session",
+    "description": "Load a file through the Preprocessing module, then come back here to model it."
+  },
+  "stepNav": {
+    "label": "Modeling steps",
+    "mobileLabel": "Step",
+    "upcoming": "coming soon"
+  },
+  "steps": {
+    "eyebrow": "Step {{n}}",
+    "names": {
+      "setup": "Data preparation",
+      "model": "Model choice",
+      "prechecks": "Preliminary checks",
+      "train": "Training",
+      "diagnostics": "Diagnostics & test",
+      "compare": "Model comparison",
+      "effects": "Effects & interpretation",
+      "predict": "Prediction & export"
+    },
+    "setup": {
+      "title": "Prepare the data.",
+      "subtitle": "Choose the variable to predict and the explanatory variables. A test set is set aside and will only be used at the very end."
+    },
+    "model": {
+      "title": "Choose a model.",
+      "subtitle": "Each model has its conditions of application and its limits, spelled out as soon as you select it."
+    },
+    "prechecks": {
+      "title": "Preliminary checks.",
+      "subtitle": "A few checks on the training set, worth keeping in mind before interpreting the results."
+    },
+    "train": {
+      "title": "Tune and train.",
+      "subtitle": "A preset is enough to start; performance is measured by cross-validation and compared to a baseline."
+    },
+    "diagnostics": {
+      "title": "Diagnostics and final evaluation.",
+      "subtitle": "Inspect the quality of the model, then, once only, measure it on the test set."
+    },
+    "compare": {
+      "title": "Compare and improve.",
+      "subtitle": "Put your models side by side on the same validation metrics, then tune the hyperparameters of the most promising one. The test set still stays out of it."
+    },
+    "effects": {
+      "title": "Effects & interpretation.",
+      "subtitle": "For the multinomial and ordered logit, marginal effects (econometric models), permutation importance, partial dependence (PDP) and Shapley values (SHAP). These measures tell you which variables help the model predict."
+    },
+    "predict": {
+      "title": "Predict and export.",
+      "subtitle": "Apply the model to new data, then take away a results report."
+    }
+  },
+  "setupStep": {
+    "loadError": "Could not load the variables",
+    "needClassOrder": "Set the category order before preparing the data.",
+    "prepareFailed": "Data preparation failed",
+    "noSession": "No dataset in session. Load a file through the Preprocessing module, then come back here.",
+    "targetHint": {
+      "count": "A count variable: non-negative integers (a number of events).",
+      "skewedPositive": "A strictly positive, skewed numeric variable (amounts, durations, incomes).",
+      "regression": "The numeric variable the model will learn to predict.",
+      "binary": "A categorical variable with exactly 2 categories.",
+      "multinomial": "A categorical variable with 3 or more categories, with no natural order.",
+      "ordinal": "A categorical variable with 3 or more categories, with a natural order.",
+      "classification": "The categorical variable the model will learn to predict."
+    },
+    "variablesAside": "{{count}} variables",
+    "panelTitle": "Model variables",
+    "loading": "Loading…",
+    "targetLabel": "Target variable (to predict)",
+    "targetPlaceholder": "Choose the target…",
+    "noTarget": {
+      "regression": "No quantitative variable detected in the data.",
+      "binary": "No variable with exactly 2 categories detected.",
+      "other": "No qualitative variable with 3 or more categories detected."
+    },
+    "trainHint": "Share of observations used for training; the rest is set aside for the final evaluation.",
+    "trainLabel": "Training share:",
+    "classOrderHint": "This order is used for every ordered-logit result: odds ratios, cutpoints, Brant test.",
+    "classOrderLabel": "Category order (from lowest to highest)",
+    "featuresLabel": "Explanatory variables",
+    "selectAll": "Select all",
+    "deselectAll": "Deselect all",
+    "pickTargetFirst": "Choose a target first.",
+    "featuresCount": "{{count}} explanatory variable(s) selected.",
+    "prepare": "Prepare the data",
+    "moveUp": "Move “{{label}}” up",
+    "moveDown": "Move “{{label}}” down",
+    "quant": "quant",
+    "qual": "qual",
+    "testAside": {
+      "title": "The test set is set aside",
+      "body": "From preparation onward, a portion of the observations is held back and no longer takes part in training or tuning. It will be used only once, at the very end, for the final evaluation of the chosen model."
+    },
+    "summary": {
+      "reused": "split kept",
+      "created": "split created",
+      "title": "Data prepared",
+      "train": "Training",
+      "test": "Test (held back)",
+      "target": "Target",
+      "features": "Explanatory",
+      "obs": "obs.",
+      "variables": "variables",
+      "orderKept": "Order kept:",
+      "targetDist": "Target distribution (training)",
+      "count": "Count",
+      "classCounts": "Class counts (training)"
+    },
+    "imbalance": {
+      "title": "Marked imbalance (ratio {{ratio}})",
+      "lead": "The majority class is {{ratio}}× more frequent than the minority one.",
+      "show": "Show recommendations",
+      "hide": "Hide recommendations",
+      "bodyPrefix": "Address these in order (from least to most invasive):",
+      "step1": "1) the decision threshold",
+      "step1rest": ", after training (“Diagnostics” step);",
+      "step2": "2) class weighting",
+      "step2rest": " set to “balanced” (“Training” step);",
+      "step3": "3) resampling",
+      "step3rest": " (e.g. SMOTE), as a last resort, not offered here."
+    }
+  },
+  "modelPicker": {
+    "comingSoon": "Coming soon",
+    "hypothesesTitle": "Model assumptions & conditions",
+    "technicalDetails": "Technical details",
+    "engineBadge": "engine: {{engine}}",
+    "idBadge": "id: {{id}}",
+    "referenceDefault": "Default (most frequent category)",
+    "referenceNote": "Every coefficient (RRR) in each equation is interpreted relative to this category."
+  },
+  "prechecksPanel": {
+    "pickModelTitle": "Choose a model first",
+    "pickModelDesc": "Preliminary checks depend on the model: select one at the “Model choice” step.",
+    "failed": "The checks failed",
+    "run": "Run the checks",
+    "model": "Model: {{label}}",
+    "informative": "These checks are informative: a warning does not stop you from training, it flags a point to keep in mind when interpreting the results.",
+    "intro": "The checks cover the training set only: sample size, missing values, target distribution, multicollinearity, near-constant variables.",
+    "status": {
+      "ok": "OK",
+      "warning": "Warning",
+      "error": "Problem"
+    },
+    "detail": {
+      "mean": "Mean",
+      "variance": "Variance",
+      "ratio": "Variance / mean ratio",
+      "observed": "Observed",
+      "expectedPoisson": "Expected (Poisson)",
+      "zeroShare": "Share of zeros (%)",
+      "count": "Count",
+      "variable": "Variable",
+      "vif": "VIF",
+      "missingPct": "% missing",
+      "dominantPct": "% dominant category"
+    }
+  },
+  "hpChoices": {
+    "aucun": "none",
+    "équilibré": "balanced"
+  },
+  "metricLabel": {
+    "rmse": "RMSE",
+    "mae": "MAE",
+    "r2": "R²",
+    "deviance": "Deviance",
+    "pinball": "Pinball loss",
+    "auc": "AUC",
+    "auc_pr": "AUC-PR",
+    "f1": "F1",
+    "balanced_accuracy": "Balanced accuracy",
+    "accuracy": "Accuracy",
+    "brier": "Brier",
+    "log_loss": "Log-loss",
+    "f1_macro": "Macro F1"
+  },
+  "metricShort": {
+    "rmse": "RMSE",
+    "mae": "MAE",
+    "r2": "R²",
+    "auc": "AUC",
+    "auc_pr": "AUC-PR",
+    "f1": "F1",
+    "f1_macro": "Macro F1",
+    "balanced_accuracy": "Bal. acc.",
+    "accuracy": "Accuracy",
+    "brier": "Brier",
+    "log_loss": "Log-loss",
+    "deviance": "Deviance",
+    "pinball": "Pinball"
+  },
+  "na": "n/a",
+  "higherBetter": "higher = better",
+  "lowerBetter": "lower = better",
+  "thresholdSource": {
+    "default": "default (0.5)",
+    "validation": "chosen on validation"
+  },
+  "commonTable": {
+    "variable": "Variable",
+    "coefficient": "Coefficient",
+    "coef": "Coef.",
+    "stdError": "Std error",
+    "pValue": "p-value",
+    "oddsRatio": "Odds ratio",
+    "ci95": "95% CI"
+  },
+  "train": {
+    "presets": {
+      "rapide": "Fast",
+      "equilibre": "Balanced",
+      "precis": "Precise",
+      "tuned": "tuned",
+      "custom": "custom",
+      "rapideHelp": "Light settings for a first look in a few seconds.",
+      "equilibreHelp": "The right accuracy / compute-time trade-off for most cases.",
+      "precisHelp": "More thorough settings: better potential, longer computation."
+    },
+    "pickModelTitle": "Choose a model first",
+    "pickModelDesc": "Select a model at the “Model choice” step, then come back here to train it.",
+    "failed": "Training failed",
+    "cancelled": "Training cancelled before completion.",
+    "statusFailed": "Training failed.",
+    "trackFailed": "Tracking the training failed.",
+    "paramsTitle": "Training parameters",
+    "presetHint": "Three predefined levels of settings; refine afterwards in the advanced settings if needed.",
+    "presetLabel": "Preset",
+    "advanced": "Advanced settings",
+    "trainButton": "Train the model",
+    "cancelling": "Cancelling…",
+    "cancel": "Cancel",
+    "estimating": "Estimating the duration before starting training…",
+    "elapsed": "{{n}} s elapsed",
+    "estimateSuffix": " · estimate ≈ {{n}} s",
+    "cancelAnytime": " · you can cancel at any time.",
+    "runningSync": "Training and cross-validation in progress, a few seconds depending on the model…",
+    "frozen": "Frozen model",
+    "frozenShort": "frozen",
+    "presetBadge": "preset: {{preset}}",
+    "resultsTitle": "Results: {{label}}",
+    "metricsHeader": "Metric (cross-validation)",
+    "baselineHeader": "Baseline · {{label}}",
+    "baselineNote": "The baseline is trained automatically on the same data and the same splits, to put the chosen model's performance in context.",
+    "classes": "{{count}} class(es): {{list}}",
+    "positiveClass": "Positive class: {{class}}",
+    "threshold": "Threshold: {{value}} ({{source}})",
+    "ols": {
+      "title": "Estimated coefficients (ordinary least squares)",
+      "footer": "Adjusted R² = {{r2adj}} · F = {{f}} (p = {{p}}) · n = {{n}}"
+    },
+    "logit": {
+      "coefTitle": "Coefficients, odds ratios (95% CI)",
+      "footer": "McFadden's pseudo-R² = {{r2}} · LR test: p = {{p}} · n = {{n}}"
+    },
+    "mnlogit": {
+      "reference": "Reference category: {{ref}}",
+      "rrr": "RRR",
+      "footer": "Equation “{{cat}}” vs “{{ref}}” · Log-likelihood = {{ll}} · LR χ²: p = {{p}} · pseudo-R² = {{r2}} · AIC = {{aic}} · BIC = {{bic}} · n = {{n}}"
+    },
+    "ologit": {
+      "order": "Category order: {{order}}",
+      "coefTitle": "Coefficients and odds ratios (95% CI)",
+      "cutpointsTitle": "Estimated cutpoints",
+      "footer": "Pseudo-R² = {{r2}} · AIC = {{aic}} · BIC = {{bic}} · n = {{n}}"
+    },
+    "gologit": {
+      "footer": "Threshold “{{label}}” · Log-likelihood = {{ll}} · pseudo-R² = {{r2}} · AIC = {{aic}} · BIC = {{bic}} · n = {{n}}"
+    },
+    "count": {
+      "model": "Model: {{label}}",
+      "ratioTitle": "Coefficients and rate ratios (IRR, 95% CI)",
+      "inflationTitle": "“Inflation” part (probability of a structural zero, as an odds ratio)",
+      "dispersion": "Dispersion α = {{alpha}} · ",
+      "footer": "Deviance = {{deviance}} · AIC = {{aic}} · BIC = {{bic}} · n = {{n}}"
+    },
+    "expCoef": {
+      "title": "Coefficients and {{label}} (95% CI)",
+      "deviance": "Deviance = {{v}} · ",
+      "r2adj": "Adjusted R² (on log) = {{v}} · ",
+      "aic": "AIC = {{v}} · ",
+      "smearing": "Duan's factor = {{v}} · ",
+      "nObs": "n = {{n}}"
+    },
+    "quantile": {
+      "estimated": "Estimated quantiles: {{list}}",
+      "pseudoR2": "Pseudo-R² (τ = {{tau}}) = {{r2}} · n = {{n}}",
+      "plotNote": "The plot of coefficients against the quantile is available in the “Diagnostics” step."
+    },
+    "tweedie": {
+      "power": "“power” parameter = {{value}}"
+    },
+    "coefTable": {
+      "title": "Estimated coefficients"
+    },
+    "history": {
+      "aside": "{{count}} training run(s)",
+      "title": "History of trained models",
+      "deviance": "Dev.",
+      "mae": "MAE"
+    }
+  },
+  "confusion": {
+    "tp": "True positive",
+    "tn": "True negative",
+    "fp": "False positive",
+    "fn": "False negative",
+    "actualVsPredicted": "Actual \\ Predicted"
+  },
+  "diag": {
+    "failed": "Diagnostics failed",
+    "emptyTitle": "Train a model first",
+    "emptyDesc": "Diagnostics cover the validation predictions of a trained model. Go through the “Parameters & training” step.",
+    "residTitle": "Residuals vs fitted values",
+    "residDevianceTitle": "Deviance residuals vs fitted values",
+    "residHistTitle": "Histogram of residuals",
+    "qqTitle": "QQ plot (normality of residuals)",
+    "obsVsPredTitle": "Observed vs predicted",
+    "rootogramTitle": "Rootogram (observed vs expected)",
+    "axis": {
+      "fitted": "Fitted",
+      "residual": "Residual",
+      "theoreticalQ": "Theoretical quantiles",
+      "observedQ": "Observed quantiles",
+      "theoretical": "Theoretical",
+      "observed": "Observed",
+      "predicted": "Predicted",
+      "count": "Count",
+      "expectedPoisson": "Expected (Poisson)",
+      "fpr": "False positive rate",
+      "tpr": "True positive rate",
+      "fprShort": "FPR",
+      "tprShort": "TPR",
+      "recall": "Recall",
+      "precision": "Precision",
+      "predictedProba": "Predicted probability",
+      "observedRate": "Observed frequency",
+      "predictedShort": "Predicted",
+      "observedShort": "Observed"
+    },
+    "quantileCoef": {
+      "title": "Coefficients as a function of the quantile"
+    },
+    "confusionValidation": "Confusion matrix (validation)",
+    "roc": {
+      "title": "ROC curve",
+      "metrics": "AUC = {{auc}} · Youden threshold = {{youden}}"
+    },
+    "pr": {
+      "title": "Precision-recall curve",
+      "metrics": "AUC-PR = {{v}}"
+    },
+    "calibration": {
+      "title": "Probability calibration",
+      "metrics": "Brier score = {{v}}"
+    },
+    "probaDist": {
+      "title": "Probability distribution by class"
+    },
+    "threshold": {
+      "locked": "locked",
+      "title": "Decision threshold",
+      "hint": "Youden's threshold maximises sensitivity + specificity − 1.",
+      "label": "Threshold: ",
+      "youden": "Youden: {{v}}",
+      "precision": "Precision",
+      "recall": "Recall",
+      "f1": "F1",
+      "apply": "Apply this threshold",
+      "frozenNote": "This model is frozen (already evaluated on the test set): its threshold can no longer be changed.",
+      "currentNote": "Threshold currently in use: {{value}} ({{source}}).",
+      "applyFailed": "Setting the threshold failed"
+    },
+    "multiclass": {
+      "predVsActualTitle": "Predicted vs actual counts",
+      "actual": "Actual",
+      "predicted": "Predicted",
+      "rocOvrTitle": "One-vs-rest ROC curves",
+      "curveBadge": "{{class}} · AUC {{auc}} · Youden {{youden}}",
+      "metricsTitle": "Metrics (validation)",
+      "imbalance": "Marked imbalance between classes (ratio = {{ratio}}).",
+      "fprLabel": "FPR {{v}}"
+    },
+    "iia": {
+      "failed": "The IIA test failed",
+      "title": "Robustness: Hausman IIA test",
+      "intro": "The model is re-estimated without one category and the shared coefficients are compared. Test each category in turn (the reference “{{reference}}” cannot be removed).",
+      "test": "Test",
+      "droppedCat": "Removed category",
+      "statistic": "Statistic",
+      "df": "df",
+      "pValue": "p-value",
+      "reading": "Reading",
+      "rejected": "IIA rejected",
+      "notRejected": "IIA not rejected"
+    },
+    "brant": {
+      "failed": "The Brant test failed",
+      "title": "Robustness: Brant test (proportional odds)",
+      "intro": "Checks that each variable has the same effect across all thresholds of the ordinal scale (parallel-slopes assumption).",
+      "run": "Run the Brant test",
+      "globalBadge": "Global: statistic {{stat}} (df {{df}}) · p = {{p}} ·{{verdict}}",
+      "notParallel": " non-parallel slopes",
+      "parallel": " parallel slopes",
+      "variable": "Variable",
+      "statistic": "Statistic",
+      "df": "df",
+      "pValue": "p-value",
+      "reading": "Reading",
+      "parallelOk": "parallel slopes",
+      "gap": "gap detected"
+    },
+    "test": {
+      "failed": "Evaluation on the test set failed",
+      "frozen": "Frozen model",
+      "title": "Final evaluation on the test set",
+      "leadPrefix": "The test set was set aside at step 1 and has never been used. Evaluating it is a ",
+      "leadEmphasis": "one-time",
+      "leadSuffix": " action: it freezes this model, because re-tuning its settings after seeing the test would amount to optimising on data meant to be new.",
+      "evaluate": "Evaluate on the test set",
+      "metricTest": "{{metric}} test",
+      "confusionTest": "Confusion matrix (test set)",
+      "thresholdApplied": "Decision threshold applied: {{v}}.",
+      "doneNote": "Evaluation carried out on {{n}} test observations. This model's settings are frozen: train a new model to keep experimenting.",
+      "confirmTitle": "Evaluate on the test set?",
+      "cancel": "Cancel",
+      "confirm": "Evaluate and freeze this model",
+      "confirmBodyPrefix": "This action is ",
+      "confirmBodyEmphasis": "final for this model",
+      "confirmBodySuffix": ": its test metrics will be computed once and its settings can no longer be changed. You can always train other models."
+    }
+  },
+  "improve": {
+    "rules": [
+      "Change one thing at a time: it is the only way to know where a gain comes from.",
+      "Comparison is done on validation. The test set is used only once, at the very end.",
+      "A simple, well-tuned model often beats a complex, badly-tuned one."
+    ],
+    "emptyTitle": "No model to compare",
+    "emptyDesc": "Train at least one model at the “Training” step. Every training run is added here, with its reference model, and you can then put them side by side.",
+    "compareFailed": "The comparison failed.",
+    "deleteFailed": "The deletion failed.",
+    "selectedCount": "{{count}} selected",
+    "compareSelection": "Compare the selection",
+    "trainedModels": "Trained models",
+    "colModel": "Model",
+    "colTuning": "Tuning",
+    "colFolds": "Folds",
+    "badgeReference": "reference",
+    "badgeTuned": "tuned",
+    "badgeFrozen": "frozen",
+    "selectAria": "Select {{label}}",
+    "deleteAria": "Delete {{label}}",
+    "tableFooterDefault": "The values are cross-validation means, followed by the standard deviation across folds.",
+    "deleteTitle": "Delete this model?",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "deleteBody": "“{{label}}” will be removed from this session's list of trained models.",
+    "deleteBodyFrozen": " This model has already been evaluated on the test set: deleting it also erases that result.",
+    "deleteBodyEnd": " This action is final, but you can retrain the same model at any time.",
+    "evaluateBest": "Evaluate the best on the test set",
+    "comparisonTitle": "Comparison of the selection",
+    "refSuffix": " (ref.)",
+    "bestValue": "Best value: {{value}} ({{label}}{{ref}})",
+    "bestValueRef": ", the reference",
+    "tuning": {
+      "title": "Tune the hyperparameters",
+      "noneTunable": "No model in this family has a hyperparameter to tune by cross-validation. Econometric models estimate their coefficients by maximum likelihood: there is nothing to optimise, only to compare.",
+      "searchFailed": "The search failed.",
+      "infoAria": "Why random search?",
+      "infoRandomPrefix": "",
+      "infoRandomBold": "Random search",
+      "infoRandomSuffix": " draws combinations at random from the settings space. It is recommended: for the same compute budget, it explores far more different values for each parameter than an exhaustive grid, which wastes its trials on parameters with no influence.",
+      "infoGridPrefix": "",
+      "infoGridBold": "Exhaustive search",
+      "infoGridSuffix": " tests every combination of a grid. It is only reasonable with one or two parameters to vary.",
+      "modelLabel": "Model to tune",
+      "searchLabel": "Search type",
+      "searchHint": "Random is recommended",
+      "searchRandom": "Random (recommended)",
+      "searchGrid": "Exhaustive (grid)",
+      "iterLabel": "Number of trials",
+      "foldsLabel": "Validation folds",
+      "estimatedDuration": " Estimated duration: about {{duration}}.",
+      "running": "Search in progress…",
+      "launch": "Start the search",
+      "runningNote": "Every combination is validated on the training set. The test set stays intact.",
+      "keptSettings": "Settings kept",
+      "show": "Show",
+      "hide": "Hide",
+      "trialsToggle": " the detail of the {{count}} trials",
+      "trialNum": "#",
+      "trialParams": "Settings tried",
+      "trialStd": "Std deviation"
+    },
+    "duration": {
+      "instant": "a few moments",
+      "seconds": "{{n}} seconds",
+      "oneMinute": "one minute",
+      "minutes": "{{n}} minutes"
+    }
+  },
+  "effects": {
+    "emptyTitle": "Train a model first",
+    "emptyDesc": "Variable importance, partial dependence and Shapley values are computed on a trained model.",
+    "guardrail": "These measures indicate which variables help the model predict. They give neither the direction nor the strength of an effect, and do not establish a cause-and-effect link.",
+    "reportBadge": "included in the report (step 8)",
+    "at": {
+      "average": "AME (average effects)",
+      "mean": "MEM (at the mean)"
+    },
+    "importance": {
+      "failed": "Computing the importance failed",
+      "title": "Variable importance (permutation)"
+    },
+    "pdp": {
+      "failed": "Computing the partial dependence failed",
+      "title": "Partial dependence",
+      "variable": "Variable",
+      "variable2": "2nd variable (optional)",
+      "none": "None",
+      "explainedClass": "Explained category",
+      "compute": "Compute",
+      "axes": "{{x}} on the x-axis · {{y}} on the y-axis"
+    },
+    "shap": {
+      "failed": "The SHAP computation failed",
+      "title": "Shapley values (SHAP)",
+      "explainedClass": "Explained category",
+      "recompute": "Recompute",
+      "compute": "Compute (may take a while)",
+      "globalTitle": "Global importance (mean of |SHAP|)",
+      "meanAbsShap": "mean of |SHAP|",
+      "beeswarmTitle": "Detail per observation (simplified beeswarm)",
+      "shapAxis": "SHAP value (contribution to the prediction)",
+      "shapTooltip": "SHAP · {{variable}} = {{value}}",
+      "computedOn": "Computed on {{n}} observations from the training set",
+      "explainedClassSuffix": " · explained category: {{class}}",
+      "colorScaleLabel": "Value of the variable for the observation:",
+      "colorLow": "low",
+      "colorHigh": "high",
+      "beeswarmHint": "A point to the right of zero indicates that the variable pushes the prediction up for that observation."
+    },
+    "marginal": {
+      "failed": "Computing the marginal effects failed",
+      "reference": "reference: {{ref}}",
+      "fullTableTitle": "Full table of marginal effects",
+      "colVariable": "Variable",
+      "colCategory": "Category",
+      "colEffectPp": "Effect (pp)",
+      "colStdError": "Std error",
+      "colPValue": "p-value"
+    }
+  },
+  "predict": {
+    "emptyTitle": "Train a model first",
+    "emptyDesc": "Prediction uses a trained model to estimate the target on new observations.",
+    "modeManual": "Manual entry",
+    "modeFile": "File",
+    "failed": "The prediction failed",
+    "fileFailed": "The file prediction failed",
+    "pickFile": "Choose a .csv or .xlsx file",
+    "downloadFailed": "The download failed",
+    "panelTitle": "Predict on new data",
+    "placeholderValue": "value",
+    "predict": "Predict",
+    "fileHint": "The file must contain the same columns as the explanatory variables.",
+    "fileLabel": "Data file (.csv or .xlsx)",
+    "chooseFile": "Click to choose a file…",
+    "predictFile": "Predict on the file",
+    "downloadCsv": "Download (CSV)",
+    "resultsTitle": "Predictions: {{count}} row(s)",
+    "colPrediction": "Prediction",
+    "truncated": "First {{shown}} rows shown out of {{total}}. Download the CSV to get everything."
+  },
+  "export": {
+    "emptyTitle": "Train a model first",
+    "emptyDesc": "The report includes the configuration, checks, metrics and coefficients of a trained model.",
+    "failed": "Exporting the report failed",
+    "panelTitle": "Export the results report",
+    "intro": "The report gathers into a standalone HTML file (printable to PDF from your browser): the model configuration, its assumptions, the preliminary checks, the hyperparameters, the validation metrics, the comparison to the baseline and, if it has been frozen, the results on the test set.",
+    "includePrechecks": "Include the preliminary checks",
+    "exportButton": "Export the report"
+  },
+  "anova": {
+    "steps": {
+      "design": "Design configuration",
+      "results": "ANOVA table & interaction",
+      "diagnostics": "Diagnostics",
+      "posthoc": "Post-hoc comparisons",
+      "export": "Export"
+    },
+    "noDataset": {
+      "title": "No dataset in session",
+      "description": "Go through the Preprocessing module to load a file, then come back here."
+    },
+    "step1": {
+      "eyebrow": "Step 1",
+      "title": "Configure the design.",
+      "subtitle": "Choose the target, compose your factors (independent or repeated-measures) and, if needed, one or more covariates."
+    },
+    "placeholder": {
+      "results": "ANOVA table & interaction chart (coming soon)",
+      "diagnostics": "Diagnostics (Levene, Shapiro, sphericity): coming soon",
+      "posthoc": "Post-hoc comparisons (coming soon)",
+      "export": "Report export (coming soon)",
+      "configFirstTitle": "Configure the design first",
+      "configFirstDescription": "Go back to the “Design configuration” step and validate a supported composition.",
+      "upcomingDescription": "This step is coming in a future batch. The design is already validated on the server: nothing to redo when it becomes available."
+    },
+    "validateFailed": "Design validation failed.",
+    "builder": {
+      "panelHeader": "Target & factors",
+      "variablesCount": "{{count}} variables",
+      "targetLabel": "Target variable (numeric)",
+      "targetHint": "The numeric variable whose means are compared across the factors.",
+      "targetPlaceholder": "Choose the target…",
+      "targetNone": "No quantitative variable detected in the data.",
+      "factorsLabel": "Factors",
+      "factorsHint": "A categorical variable to compare. “Repeated-measures” = the same individuals are observed in each category.",
+      "factorsCount": "{{n}} / 5",
+      "factorVariableAria": "Factor variable",
+      "factorChoose": "Choose a variable…",
+      "factorModalities": "{{name}} ({{count}} categories)",
+      "typeIndependent": "Independent",
+      "typeRepeated": "Repeated-measures",
+      "factorRemoveAria": "Remove this factor",
+      "factorDuplicate": "This variable is already used by another factor.",
+      "addFactor": "Add a factor",
+      "maxReached": "Maximum reached: beyond 5 factors, the full factorial design becomes impractical (the number of cells grows too fast to stay interpretable).",
+      "subjectLabel": "Individual identifier (subject column)",
+      "subjectHint": "The column that identifies each individual, to link their observations across categories.",
+      "subjectChoose": "Choose the subject column…",
+      "subjectRequired": "Required as soon as a factor is “repeated-measures”.",
+      "covariatesLabel": "Covariate(s) (optional)",
+      "covariatesHint": "One or more numeric variables whose effect is adjusted for (ANCOVA). Not available with a repeated-measures factor.",
+      "covariatesRepeatedDisabled": "Covariates are disabled: at least one factor is “repeated-measures”, and repeated-measures ANCOVA is not supported (it requires modelling the within-subject covariance, which is out of scope for this module).",
+      "covariatesNone": "No numeric variable available (apart from the target and the factors).",
+      "covariateBadge": "quant",
+      "validate": "Validate the design",
+      "validateHint": "Choose the target and at least one factor.",
+      "previewUnsupportedCovRepeatedLabel": "Unsupported composition",
+      "previewUnsupportedCovRepeatedDetail": "A repeated-measures factor is combined with a covariate: this combination (repeated-measures ANCOVA) is not supported. Remove the covariate or set all factors back to independent.",
+      "previewRepeatedLabel": "Repeated measures",
+      "previewRepeatedDetail": "Computed via pingouin (rm_anova){{extra}}.",
+      "previewRepeatedExtraSphericity": ", with a sphericity test (Mauchly) and Greenhouse-Geisser correction",
+      "previewIndependentLabel": "Independent factors",
+      "previewIndependentLabelAncova": "ANCOVA (independent factors + covariate)",
+      "previewIndependentDetail": "Computed via statsmodels (OLS + anova_lm), type II or III depending on the design balance.",
+      "previewIndependentDetailAncova": "Computed via statsmodels (OLS + anova_lm). The homogeneity-of-slopes test will be shown before the main table.",
+      "previewMixedLabel": "Mixed design (1 independent × 1 repeated)",
+      "previewMixedDetail": "Computed via pingouin (mixed_anova).",
+      "previewUnsupportedMixLabel": "Unsupported composition",
+      "previewUnsupportedMixDetail": "{{indep}} independent factor(s) and {{rep}} repeated-measures factor(s) combined: only the “exactly 1 independent × 1 repeated” case is supported for mixed designs.",
+      "summaryUnsupportedTitle": "Unsupported composition",
+      "summaryBalanced": "balanced design",
+      "summaryUnbalanced": "unbalanced design",
+      "summaryValidated": "Design validated: {{label}}",
+      "summaryCellCounts": "Cell sizes",
+      "summaryHeaderN": "n",
+      "summaryHeaderMean": "Mean",
+      "summarySmallCellsNote": "Cell sizes in orange: fewer than 5 observations in the cell."
+    }
+  },
+  "unsup": {
+    "steps": {
+      "variables": "Variables to analyse",
+      "model": "Choice of method",
+      "prechecks": "Preliminary checks",
+      "run": "Settings & computation",
+      "results": "Results & export"
+    },
+    "noDataset": {
+      "title": "No dataset in session",
+      "description": "Load a file through the Preprocessing module, then come back here."
+    },
+    "errors": {
+      "prechecks": "The checks failed.",
+      "compute": "The computation failed.",
+      "curves": "Computing the curves failed.",
+      "curve": "Computing the curve failed."
+    },
+    "step": {
+      "variablesTitle": "Choose the variables.",
+      "variablesSubtitle": "They, and they alone, define how alike two observations are. A variable added for no reason blurs the groups as much as a forgotten one makes them missing.",
+      "modelTitle": "Choose the method.",
+      "modelSubtitle": "Each method sees the groups in its own way, and errs in its own way. Its conditions of use are recalled as soon as you select it.",
+      "prechecksTitle": "Preliminary checks.",
+      "prechecksSubtitle": "A few checks on the selected variables, before running the computation.",
+      "runTitle": "Set and run.",
+      "runSubtitleAnomaly": "The share of anomalies is not discovered by the algorithm: you declare it, and it sets the flagging threshold.",
+      "runSubtitleClustering": "The number of groups is not discovered by the algorithm: you set it. The curves below help you choose it on solid grounds.",
+      "resultsTitle": "Read the results.",
+      "resultsSubtitleAnomaly": "A flagged observation is not necessarily an error: it is an atypical observation, to be examined before drawing any conclusion.",
+      "resultsSubtitleClustering": "Groups are only worth what sets them apart: read the profiles before naming them."
+    },
+    "results": {
+      "emptyTitle": "No result yet",
+      "emptyDescription": "Choose your variables and your method, then run the computation at the “Settings & computation” step."
+    },
+    "picker": {
+      "available": "Available variables",
+      "retained": "{{count}} selected",
+      "allNumeric": "All numeric ones",
+      "clear": "Clear",
+      "filterPlaceholder": "Filter the variables…",
+      "filterAria": "Filter the variables",
+      "groupNumeric": "Numeric",
+      "groupNumericHint": "measured on a scale: enter the distance directly",
+      "groupCategorical": "Qualitative",
+      "groupCategoricalHint": "turned into dummies: each category becomes a column",
+      "continue": "Continue",
+      "minTwo": "Select at least two variables: with only one, a simple split into classes is enough.",
+      "standardizeNote": "Numeric variables are standardised automatically before the distances are computed, otherwise the one spanning the widest range would decide the groups on its own. Avoid including two variables that measure the same thing: their information would count twice."
+    },
+    "prechecksList": {
+      "chooseFirstTitle": "Choose your variables first",
+      "chooseFirstDescription": "Select at least two variables at the “Variables to analyse” step, then come back here.",
+      "summary": "{{obs}} obs · {{cols}} columns",
+      "header": "Checks on the selected variables",
+      "rerun": "Run the checks again"
+    },
+    "run": {
+      "chooseMethodTitle": "Choose a method first",
+      "chooseMethodDescription": "Select a method at the “Choice of method” step.",
+      "chooseVarsTitle": "Choose your variables first",
+      "chooseVarsDescription": "Select at least two variables at step 1.",
+      "settings": "Settings",
+      "running": "Computing…",
+      "detectAnomalies": "Detect anomalies",
+      "formGroups": "Form the groups",
+      "retainedVars": "{{count}} variable(s) selected: {{list}}"
+    },
+    "kHelper": {
+      "header": "How many groups?",
+      "computing": "Computing…",
+      "recompute": "Recompute",
+      "compute": "Compute the curves",
+      "intro": "Two criteria to decide: the elbow of the inertia spots where adding a group stops paying off, the silhouette measures whether the groups are actually separated. The computation tries k from 2 to 10, which takes a few seconds.",
+      "chartInertia": "Inertia (elbow)",
+      "chartSilhouette": "Silhouette",
+      "retain": "Keep:",
+      "retainGroups": "{{k}} groups"
+    },
+    "epsHelper": {
+      "header": "Which neighbourhood radius?",
+      "computing": "Computing…",
+      "recompute": "Recompute",
+      "compute": "Compute the curve",
+      "intro": "The k-distance curve sorts the observations by the distance to their {{k}}th neighbour. Where it takes off, you leave the dense areas: that is the order of magnitude of the radius to keep.",
+      "axisSortedObs": "sorted observations",
+      "radiusLabel": "radius {{eps}}",
+      "traceDistance": "Distance to neighbour",
+      "retainRadius": "Keep a radius of {{eps}}"
+    },
+    "header": {
+      "kindAnomaly": "anomaly detection",
+      "kindClustering": "clustering",
+      "varsList": "{{count}} variable(s): {{list}}",
+      "exportAnomaly": "Export the data with the flag",
+      "exportClustering": "Export the data with the group"
+    },
+    "clustering": {
+      "groupsObtained": "Groups obtained",
+      "observations": "{{n}} observations",
+      "shareOfTotal": "{{share}} % of the sample",
+      "sizeBalanceNote": "One group gathers only {{smallest}} % of the observations. A tiny group is often a bundle of extreme values rather than a profile: check it in the profiles before naming it, and consider whether anomaly detection would not be a better fit.",
+      "qualityTitle": "Quality of the partition",
+      "silhouetteHint": "from -1 to 1 · higher = better",
+      "daviesBouldin": "Davies-Bouldin",
+      "daviesBouldinHint": "lower = better",
+      "calinski": "Calinski-Harabasz",
+      "calinskiHint": "higher = better",
+      "perClusterGroup": "Group",
+      "perClusterCount": "Count",
+      "perClusterSilhouette": "Silhouette",
+      "perClusterReading": "Reading",
+      "profilesTitle": "Group profiles",
+      "tabNumeric": "Numeric",
+      "tabCategorical": "Qualitative",
+      "profileVariable": "Variable",
+      "profileOverall": "Overall",
+      "group": "Group {{n}}",
+      "profileModality": "Category",
+      "stdDev": "{{z}} std. dev.",
+      "dendrogramTitle": "Dendrogram",
+      "dendrogramBadge": "clearest gap: {{n}} groups",
+      "dendrogramAria": "Dendrogram of the last merges",
+      "dendrogramCaption": "Tree truncated to the last merges; the labels in brackets show the number of observations gathered under each branch.",
+      "projectionTitle": "Scatter projection (PCA)",
+      "projectionPoints": "{{shown}} / {{total}} points",
+      "axisPct": "Axis {{n}} ({{pct}} %)",
+      "tooltipGroup": "Group",
+      "tooltipObservation": "Observation",
+      "noise": "Noise"
+    },
+    "silhouetteWord": {
+      "notComputed": "not computed",
+      "clearlySeparated": "clearly separated group",
+      "plausibleOverlap": "plausible group, with overlap",
+      "veryMixed": "group heavily mixed with the others",
+      "closerToOther": "observations closer to another group"
+    },
+    "anomaly": {
+      "flaggedObs": "Flagged observations",
+      "flagged": "Flagged",
+      "flaggedHint": "observations",
+      "share": "Share of the sample",
+      "threshold": "Score threshold",
+      "thresholdHint": "beyond = flagged",
+      "scoreDistribution": "Distribution of the scores",
+      "scoreDistNote": "A clear dip just before the threshold marks a sharp separation between the bulk of the population and the atypical cases. A threshold planted in the middle of a continuous heap, on the contrary, signals an arbitrary cut, imposed by the share you declared.",
+      "thresholdShort": "threshold",
+      "mostAtypical": "Most atypical observations",
+      "rows": "{{n}} rows",
+      "colRow": "Row",
+      "colScore": "Score",
+      "colStatus": "Status",
+      "statusFlagged": "flagged",
+      "statusBelow": "below threshold",
+      "tooltipScore": "Score",
+      "tooltipObservations": "Observations",
+      "projNormal": "Normal",
+      "projAnomaly": "Anomaly"
+    }
+  },
+  "spe": {
+    "noDataset": {
+      "title": "No dataset in session",
+      "description": "Go through the Preprocessing module to load a file, then come back here."
+    },
+    "survival": {
+      "steps": {
+        "setup": "Duration and event",
+        "model": "Method choice",
+        "curves": "Survival curves",
+        "cox": "Cox model"
+      },
+      "errors": {
+        "km": "Estimating the curve failed.",
+        "cox": "Fitting the Cox model failed."
+      },
+      "step1": {
+        "title": "Declare the duration and the event.",
+        "subtitle": "This is the decisive step. An observation still under follow-up is said to be censored: all we know is that its duration exceeds the one observed. Treating it as an event would distort everything, without a single error message."
+      },
+      "step2": {
+        "title": "Choose the method.",
+        "subtitle": "Kaplan-Meier describes and compares curves, the Cox model measures the effect of several variables at once. The two complement each other, in that order."
+      },
+      "step3": {
+        "title": "Estimate and compare the curves.",
+        "subtitle": "The curve steps down at each observed event. Always read it alongside the risk table: the end of a curve often rests on a handful of people.",
+        "emptyTitle": "First declare the duration and the event",
+        "emptyDesc": "Go back to step 1: without these two variables, no curve can be estimated.",
+        "estimating": "Estimating…",
+        "estimate": "Estimate the curve",
+        "comparisonBy": "Comparison by “{{group}}”."
+      },
+      "step4": {
+        "title": "Measure the effect of several variables.",
+        "subtitle": "The Cox model gives one hazard ratio per variable, all else being equal. Its central assumption, proportional hazards, is checked right after fitting.",
+        "emptyTitle": "First declare the duration and the event",
+        "emptyDesc": "Go back to step 1.",
+        "fitting": "Fitting…",
+        "fit": "Fit the model",
+        "pickOne": "Choose at least one explanatory variable."
+      },
+      "setup": {
+        "panelTitle": "Analysis variables",
+        "durationHint": "Time elapsed since a common origin",
+        "durationLabel": "Observed duration",
+        "durationPlaceholder": "Choose the duration…",
+        "durationNote": "All observations must start from the same origin: entry into the study, commissioning, date of diagnosis.",
+        "eventHint": "Did the event occur?",
+        "eventLabel": "Event indicator",
+        "eventPlaceholder": "Choose the indicator…",
+        "eventValueLabel": "Category signalling the event",
+        "eventValuePlaceholder": "Choose the category…",
+        "groupHint": "Optional: one curve per category",
+        "groupLabel": "Comparison variable",
+        "groupNone": "None (single curve)",
+        "continue": "Continue",
+        "required": "The duration and the event indicator are essential."
+      },
+      "km": {
+        "observations": "Observations",
+        "events": "Observed events",
+        "censoring": "Censoring",
+        "censoringHint": "% of observations",
+        "ciAt": "{{pct}}% interval",
+        "curve": "Survival curve",
+        "curveByGroup": "Survival curve by “{{group}}”",
+        "axisSurvival": "Survival",
+        "ciTrace": "CI {{name}}",
+        "censoringTrace": "censoring {{name}}",
+        "legendItem": "{{name}} ({{obs}} obs, {{events}} events)",
+        "riskTableTitle": "Medians and subjects still at risk",
+        "subjectsAtRisk": "Subjects at risk",
+        "cumulativeEvents": "Cumulative events"
+      },
+      "logrank": {
+        "title": "Log-rank test",
+        "comparison": "Comparison",
+        "pRaw": "raw p",
+        "pAdjusted": "adjusted p",
+        "reading": "Reading",
+        "versus": "{{a}} vs {{b}}",
+        "established": "difference established",
+        "nothing": "nothing established",
+        "holmNote": "The adjusted p-values apply the Holm-Bonferroni method: multiplying comparisons also multiplies false discoveries, and the correction restores the stated risk level."
+      },
+      "cox": {
+        "selectedCount": "{{count}} kept",
+        "covariatesTitle": "Explanatory variables",
+        "covariatesNote": "Count roughly ten observed events per estimated coefficient. A qualitative variable with four categories consumes three coefficients: restraint pays off here more than elsewhere.",
+        "concordanceBadge": "concordance {{value}}",
+        "hazardRatiosTitle": "Hazard ratios",
+        "thVariable": "Variable",
+        "thCoef": "Coef.",
+        "thHazardRatio": "Hazard ratio",
+        "thCi": "CI",
+        "thP": "p",
+        "phHeld": "assumption holds",
+        "phDoubt": "assumption in doubt",
+        "phTitle": "Proportional-hazards check",
+        "thTimeCorr": "Correlation with time",
+        "effectStable": "effect stable over time",
+        "effectStrengthens": "effect that strengthens over time",
+        "effectFades": "effect that fades over time",
+        "baselineTitle": "Baseline survival",
+        "baselineTrace": "Baseline survival",
+        "baselineNote": "Survival of a reference individual, whose variables are all zero after internal coding. It describes nobody in particular: it serves as a baseline that the hazard ratios multiply."
+      }
+    },
+    "association": {
+      "steps": {
+        "data": "Data shape",
+        "preview": "Transactions preview",
+        "rules": "Rules found"
+      },
+      "errors": {
+        "preview": "The preview failed.",
+        "mine": "The rule search failed."
+      },
+      "step1": {
+        "title": "Describe the shape of the data.",
+        "subtitle": "A transaction is a set of items present together. Two layouts exist, and you need to say which one you have."
+      },
+      "step2": {
+        "title": "Look at the transactions before searching.",
+        "subtitle": "This screen exists for a reason: running a search on data where each value forms a unique item consumes a lot of time to find nothing.",
+        "emptyTitle": "No preview yet",
+        "emptyDesc": "Go back to step 1 and run the transactions preview."
+      },
+      "step3": {
+        "title": "Read the rules.",
+        "subtitle": "Sorted by lift, not by confidence: it is the lift that says whether a co-occurrence exceeds what chance would produce.",
+        "emptyTitle": "No rule yet",
+        "emptyDesc": "Run the search from the transactions preview."
+      },
+      "itemJoin": " and ",
+      "layout": {
+        "wideTitle": "One row per observation",
+        "wideDesc": "Each selected column contributes its categories as items: “degree = higher”, “area = rural”. This is the shape of a classic survey file.",
+        "longTitle": "One row per item",
+        "longDesc": "Two columns: the transaction id and the item it contains. This is the shape of a till receipt or an event log.",
+        "columnsTitle": "Columns to use",
+        "tidHint": "What groups the items together",
+        "tidLabel": "Transaction id",
+        "colPlaceholder": "Choose the column…",
+        "itemHint": "The item present in the transaction",
+        "itemLabel": "Item",
+        "wideNote": "Avoid continuous variables and identifiers: each value forms a unique item, which appears only once and so cannot take part in any pattern. Discretise them first in Preprocessing.",
+        "reading": "Reading…",
+        "viewTransactions": "View the transactions",
+        "pickTwoCols": "Choose the two columns.",
+        "keepTwoCols": "Keep at least two columns: a rule links at least two items."
+      },
+      "preview": {
+        "transactions": "Transactions",
+        "distinctItems": "Distinct items",
+        "itemsPerTransaction": "Items per transaction",
+        "onAverage": "on average",
+        "topCount": "{{n}} most frequent",
+        "topItemsTitle": "Most frequent items",
+        "support": "Support",
+        "colorNote": "In solid colour, the items that clear the current minimum support ({{pct}}%). The others will disappear from the search."
+      },
+      "thresholds": {
+        "helpAria": "How to choose the thresholds?",
+        "helpSupport": "Support is the share of transactions where the itemset appears. It drives the cost of the computation: too low, and the number of itemsets explodes.",
+        "helpConfidence": "Confidence is the probability of finding the conclusion when the condition is present. It misleads on its own: an item present everywhere gives a high confidence without teaching anything.",
+        "helpLift": "Lift corrects this bias by comparing with independence. It is the measure to look at first.",
+        "title": "Search thresholds",
+        "minSupport": "Minimum support",
+        "suggested": "Suggested: {{pct}}%",
+        "minConfidence": "Minimum confidence",
+        "minLift": "Minimum lift",
+        "liftHint": "1 = independence",
+        "maxSize": "Items per itemset",
+        "maxSizeHint": "The cost grows very fast beyond 3",
+        "searching": "Searching…",
+        "search": "Search for rules",
+        "scope": "The search covers {{n}} transaction(s)."
+      },
+      "rules": {
+        "noneTitle": "No rule clears the thresholds",
+        "noneDesc": "Lower the minimum confidence before touching the support: it is what filters the hardest.",
+        "badgeTransactions": "{{n}} transactions",
+        "badgeItemsets": "{{n}} frequent itemsets",
+        "badgeRules": "{{n}} rules",
+        "export": "Export the rules",
+        "sortBy": "Sort by",
+        "sortLift": "lift",
+        "sortConfidence": "confidence",
+        "sortSupport": "support",
+        "title": "Rules found",
+        "thIf": "If…",
+        "thThen": "then…",
+        "bestRuleTitle": "Reading of the best rule",
+        "liftDistTitle": "Lift distribution",
+        "rulesWord": "Rules",
+        "liftDistNote": "A lift that clusters just above 1 signals co-occurrences barely distinguishable from chance. The rules worth commenting on are those in the right tail."
+      }
+    }
+  }
+}

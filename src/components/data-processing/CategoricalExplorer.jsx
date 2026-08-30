@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useData } from '../../context/DataContext.jsx'
 import { Alert, Button, Empty, Input, Label, Panel, PanelBody, PanelHeader, Select } from '../ui.jsx'
 import api from '../../lib/api.js'
+import { fmtInt } from '../../lib/format.js'
 
 export default function CategoricalExplorer() {
+  const { t } = useTranslation('dataProcessing')
   const { loaded, variableTypes, sessionId, refresh } = useData()
 
   const catCols = useMemo(() => {
@@ -49,7 +52,7 @@ export default function CategoricalExplorer() {
       const r = await api.recode(sessionId, column, oldVal, newVal)
       setAnalysis(r.analysis)
       await refresh()
-      setRecodeFb({ tone: 'success', msg: `« ${oldVal} » → « ${newVal} »` })
+      setRecodeFb({ tone: 'success', msg: t('categorical.recoded', { oldValue: oldVal, newValue: newVal }) })
       setOldVal('')
       setNewVal('')
     } catch (e) {
@@ -59,10 +62,10 @@ export default function CategoricalExplorer() {
     }
   }
 
-  if (!loaded) return <Empty title="Aucun dataset" description="Importez d'abord un fichier." />
+  if (!loaded) return <Empty title={t('categorical.empty')} description={t('categorical.emptyBody')} />
 
   if (catCols.length === 0) {
-    return <Empty title="Aucune variable catégorielle" description="Votre dataset ne contient que des variables numériques." />
+    return <Empty title={t('categorical.noneTitle')} description={t('categorical.noneBody')} />
   }
 
   return (
@@ -72,16 +75,16 @@ export default function CategoricalExplorer() {
         <PanelBody>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
             <div className="md:col-span-2">
-              <Label>Variable catégorielle</Label>
+              <Label>{t('categorical.variableLabel')}</Label>
               <Select value={column} onChange={(e) => setColumn(e.target.value)}>
-                <option value="">Choisir une variable…</option>
+                <option value="">{t('categorical.chooseVariable')}</option>
                 {catCols.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
               </Select>
             </div>
             <div className="font-mono text-[11px] fg-subtle">
-              {catCols.length} variable(s) catégorielle(s) disponible(s)
+              {t('categorical.availableCount', { count: catCols.length })}
             </div>
           </div>
         </PanelBody>
@@ -91,7 +94,7 @@ export default function CategoricalExplorer() {
 
       {busy && (
         <Panel><PanelBody>
-          <div className="fg-muted text-sm">Analyse en cours…</div>
+          <div className="fg-muted text-sm">{t('categorical.analyzing')}</div>
         </PanelBody></Panel>
       )}
 
@@ -105,25 +108,25 @@ export default function CategoricalExplorer() {
 
           {/* Recodage */}
           <Panel>
-            <PanelHeader>Recoder une modalité</PanelHeader>
+            <PanelHeader>{t('categorical.recodeTitle')}</PanelHeader>
             <PanelBody>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <Label>Valeur existante</Label>
+                  <Label>{t('categorical.existingValue')}</Label>
                   <Select value={oldVal} onChange={(e) => setOldVal(e.target.value)}>
-                    <option value="">Choisir…</option>
+                    <option value="">{t('columns.choose')}</option>
                     {Object.keys(analysis.value_counts || {}).map((v) => (
                       <option key={v} value={v}>{v}</option>
                     ))}
                   </Select>
                 </div>
                 <div>
-                  <Label>Nouvelle valeur</Label>
-                  <Input value={newVal} onChange={(e) => setNewVal(e.target.value)} placeholder="ex. Autre" />
+                  <Label>{t('categorical.newValue')}</Label>
+                  <Input value={newVal} onChange={(e) => setNewVal(e.target.value)} placeholder={t('categorical.newValuePlaceholder')} />
                 </div>
                 <div className="flex items-end">
                   <Button onClick={doRecode} loading={recodeBusy} disabled={!oldVal || !newVal}>
-                    Recoder
+                    {t('categorical.recode')}
                   </Button>
                 </div>
               </div>
@@ -137,10 +140,11 @@ export default function CategoricalExplorer() {
 }
 
 function AnalysisHeader({ column, analysis }) {
+  const { t } = useTranslation('dataProcessing')
   const items = [
-    { v: analysis.unique_count, l: 'Modalités uniques' },
-    { v: analysis.total_count?.toLocaleString('fr-FR'), l: 'Observations' },
-    { v: analysis.missing_count?.toLocaleString('fr-FR'), l: 'Manquantes' },
+    { v: analysis.unique_count, l: t('categorical.uniqueModalities') },
+    { v: fmtInt(analysis.total_count), l: t('categorical.observations') },
+    { v: fmtInt(analysis.missing_count), l: t('categorical.missingObs') },
   ]
   return (
     <div className="grid grid-cols-3 gap-4">
@@ -156,6 +160,7 @@ function AnalysisHeader({ column, analysis }) {
 }
 
 function DistributionChart({ analysis }) {
+  const { t } = useTranslation('dataProcessing')
   const entries = useMemo(() => {
     const counts = analysis.value_counts || {}
     const total = Object.values(counts).reduce((a, b) => a + b, 0)
@@ -169,7 +174,7 @@ function DistributionChart({ analysis }) {
 
   return (
     <Panel>
-      <PanelHeader aside={<span className="font-mono">Top 20</span>}>Distribution</PanelHeader>
+      <PanelHeader aside={<span className="font-mono">{t('categorical.top20')}</span>}>{t('categorical.distributionTitle')}</PanelHeader>
       <PanelBody>
         <div className="space-y-2.5">
           {entries.map((e, i) => (
@@ -182,7 +187,7 @@ function DistributionChart({ analysis }) {
                   <span className="text-[13px] truncate">{e.key}</span>
                 </div>
                 <span className="font-mono text-[11px] fg-muted shrink-0">
-                  {e.count.toLocaleString('fr-FR')} · {e.pct.toFixed(1)}%
+                  {fmtInt(e.count)} · {e.pct.toFixed(1)}%
                 </span>
               </div>
               <div className="h-1.5 bg-inset overflow-hidden rounded-full">
@@ -200,6 +205,7 @@ function DistributionChart({ analysis }) {
 }
 
 function ValueCountsTable({ analysis }) {
+  const { t } = useTranslation('dataProcessing')
   const entries = useMemo(() => {
     return Object.entries(analysis.value_counts || {})
       .map(([k, v]) => ({
@@ -213,13 +219,13 @@ function ValueCountsTable({ analysis }) {
   return (
     <Panel>
       <PanelHeader aside={<span className="font-mono">{entries.length}</span>}>
-        Table des effectifs
+        {t('categorical.countsTableTitle')}
       </PanelHeader>
       <div className="max-h-[420px] overflow-y-auto">
         <table className="w-full text-[12px]">
           <thead className="sticky top-0 bg-surface border-b border-app">
             <tr>
-              <th className="px-4 py-2.5 text-left font-mono text-[10px] tracking-wider fg-subtle">Modalité</th>
+              <th className="px-4 py-2.5 text-left font-mono text-[10px] tracking-wider fg-subtle">{t('categorical.modality')}</th>
               <th className="px-4 py-2.5 text-right font-mono text-[10px] tracking-wider fg-subtle">n</th>
               <th className="px-4 py-2.5 text-right font-mono text-[10px] tracking-wider fg-subtle">%</th>
             </tr>
@@ -228,7 +234,7 @@ function ValueCountsTable({ analysis }) {
             {entries.map((e) => (
               <tr key={e.key} className="border-b border-app hover:bg-inset">
                 <td className="px-4 py-2 truncate">{e.key}</td>
-                <td className="px-4 py-2 text-right font-mono">{e.count.toLocaleString('fr-FR')}</td>
+                <td className="px-4 py-2 text-right font-mono">{fmtInt(e.count)}</td>
                 <td className="px-4 py-2 text-right font-mono fg-muted">{Number(e.pct).toFixed(2)}</td>
               </tr>
             ))}

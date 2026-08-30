@@ -38,7 +38,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, AsyncIterator, Optional
 
 import httpx
@@ -79,6 +79,32 @@ _DEFAULT_MODELS = {
     "huggingface": "meta-llama/Llama-3.3-70B-Instruct",
 }
 
+# Modèles de repli, essayés dans l'ordre quand celui qui est configuré a
+# disparu du catalogue.
+#
+# Raison d'être : un fournisseur retire un modèle sans prévenir (Groq a retiré
+# llama-3.3-70b-versatile le 16 août 2026, et l'assistant est resté muet jusqu'à
+# ce qu'on édite le .env à la main). Sur une instance publique que personne ne
+# surveille, cette panne durerait des semaines. Avec cette liste, l'application
+# bascule seule sur le modèle suivant et le visiteur ne voit rien.
+#
+# Familles délibérément différentes : deux modèles du même fournisseur sont
+# souvent retirés dans la même vague.
+_FALLBACK_MODELS = {
+    "groq": (
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b",
+        "llama-3.1-8b-instant",
+        "qwen/qwen3-32b",
+    ),
+    "huggingface": (
+        "meta-llama/Llama-3.3-70B-Instruct",
+        "Qwen/Qwen2.5-7B-Instruct",
+        "mistralai/Mistral-7B-Instruct-v0.3",
+    ),
+}
+
+
 # Modèles à raisonnement : ils produisent une chaîne de pensée avant la réponse.
 # Chez Groq, deux paramètres facultatifs permettent de la brider
 # (`reasoning_effort`) et de ne pas la recevoir (`reasoning_format`).
@@ -103,6 +129,8 @@ class LLMConfig:
     model: str
     base_url: str
     timeout: float = 30.0
+    # Candidats à essayer dans l'ordre, `model` en tête. Voir _FALLBACK_MODELS.
+    models: tuple[str, ...] = ()
 
 
 def load_config() -> LLMConfig:
@@ -136,12 +164,20 @@ def load_config() -> LLMConfig:
     except ValueError:
         timeout = 30.0
 
+    # Ordre des candidats : le modèle demandé d'abord, puis ceux que
+    # l'exploitant a listés dans LLM_MODEL_FALLBACKS, puis les replis intégrés.
+    # `dict.fromkeys` déduplique en gardant l'ordre : un modèle cité deux fois
+    # ne serait pas réessayé deux fois.
+    extra = [m.strip() for m in (os.environ.get("LLM_MODEL_FALLBACKS") or "").split(",")]
+    candidates = [model, *[m for m in extra if m], *_FALLBACK_MODELS.get(provider, ())]
+
     return LLMConfig(
         provider=provider,
         api_key=api_key,
         model=model,
         base_url=base_url.rstrip("/"),
         timeout=timeout,
+        models=tuple(dict.fromkeys(candidates)),
     )
 
 
@@ -196,6 +232,38 @@ def _payload(config: LLMConfig, system_prompt: str, user_message: str, *, stream
     return body
 
 
+# Formulations employées par les fournisseurs quand un modèle n'existe plus.
+# Elles arrivent tantôt en 404, tantôt en 400 : c'est le message qui tranche,
+# pas le code. Comparaison en minuscules, sur le corps brut de la réponse.
+_MODEL_GONE_MARKERS = (
+    "model_not_found",
+    "model not found",
+    "does not exist",
+    "no longer",
+    "decommission",
+    "deprecat",
+    "has been retired",
+    "is not supported",
+)
+
+
+def _is_model_unavailable(status_code: int, raw_body: Optional[bytes]) -> bool:
+    """Vrai si l'erreur signale un modèle absent du catalogue, et non une
+    panne générale.
+
+    Distinction essentielle : sur un 401 (clé refusée) ou un 429 (quota),
+    réessayer avec un autre modèle ne ferait qu'ajouter des appels inutiles et
+    retarder le message d'erreur juste. Seul le cas « ce modèle-là n'existe
+    plus » mérite une bascule.
+    """
+    if status_code not in (400, 403, 404):
+        return False
+    if status_code == 404:
+        return True
+    body = (raw_body or b"").decode("utf-8", "replace").lower()
+    return any(marker in body for marker in _MODEL_GONE_MARKERS)
+
+
 def _explain_http_error(status_code: int, raw_body: Optional[bytes], model: str = "") -> str:
     detail = None
     if raw_body:
@@ -242,19 +310,38 @@ async def get_interpretation(
     config = load_config()
     url = f"{config.base_url}/chat/completions"
     headers = {"Authorization": f"Bearer {config.api_key}", "Content-Type": "application/json"}
-    body = _payload(config, system_prompt, user_message, stream=False,
-                     temperature=temperature, max_tokens=max_tokens)
 
-    try:
-        async with httpx.AsyncClient(timeout=config.timeout) as client:
-            resp = await client.post(url, headers=headers, json=body)
-    except httpx.TimeoutException as exc:
-        raise LLMRequestError("Le service d'IA n'a pas répondu à temps (délai dépassé).") from exc
-    except httpx.RequestError as exc:
-        raise LLMRequestError(f"Impossible de joindre le service d'IA ({exc.__class__.__name__}).") from exc
+    # Chaque candidat a son propre corps de requête : les paramètres de
+    # raisonnement dépendent du nom du modèle (voir _is_reasoning_model), les
+    # envoyer à un modèle qui les ignore provoquerait un 400.
+    resp = None
+    last_error = ""
+    for candidate in config.models:
+        attempt = replace(config, model=candidate)
+        body = _payload(attempt, system_prompt, user_message, stream=False,
+                        temperature=temperature, max_tokens=max_tokens)
+        try:
+            async with httpx.AsyncClient(timeout=config.timeout) as client:
+                resp = await client.post(url, headers=headers, json=body)
+        except httpx.TimeoutException as exc:
+            raise LLMRequestError("Le service d'IA n'a pas répondu à temps (délai dépassé).") from exc
+        except httpx.RequestError as exc:
+            raise LLMRequestError(f"Impossible de joindre le service d'IA ({exc.__class__.__name__}).") from exc
 
-    if resp.status_code >= 400:
-        raise LLMRequestError(_explain_http_error(resp.status_code, resp.content, config.model))
+        if resp.status_code < 400:
+            break
+        last_error = _explain_http_error(resp.status_code, resp.content, candidate)
+        if not _is_model_unavailable(resp.status_code, resp.content):
+            raise LLMRequestError(last_error)
+        # Modèle disparu du catalogue : on passe au suivant sans rien dire à
+        # l'utilisateur, c'est tout l'intérêt de la liste.
+        resp = None
+
+    if resp is None:
+        raise LLMRequestError(
+            "Aucun des modèles configurés n'est disponible chez ce fournisseur. "
+            f"Dernière erreur : {last_error}"
+        )
 
     try:
         data = resp.json()
@@ -301,74 +388,91 @@ async def stream_interpretation(
     config = load_config()
     url = f"{config.base_url}/chat/completions"
     headers = {"Authorization": f"Bearer {config.api_key}", "Content-Type": "application/json"}
-    body = _payload(config, system_prompt, user_message, stream=True,
-                     temperature=temperature, max_tokens=max_tokens)
 
-    try:
-        async with httpx.AsyncClient(timeout=config.timeout) as client:
-            async with client.stream("POST", url, headers=headers, json=body) as resp:
-                if resp.status_code >= 400:
-                    raw = await resp.aread()
-                    raise LLMRequestError(_explain_http_error(resp.status_code, raw, config.model))
-
-                # Filtre de raisonnement en streaming : impossible d'attendre la
-                # fin du texte pour trancher comme le fait _strip_reasoning. On
-                # retient donc les tout premiers caractères le temps de savoir
-                # s'ils ouvrent un bloc <think> ; un texte normal n'est retardé
-                # que de quelques caractères, le temps d'un fragment.
-                mode = "unknown"  # unknown | think | text
-                pending = ""
-
-                async for line in resp.aiter_lines():
-                    if not line or not line.startswith("data:"):
-                        continue
-                    chunk = line[len("data:"):].strip()
-                    if chunk == "[DONE]":
-                        break
-                    try:
-                        obj: dict[str, Any] = json.loads(chunk)
-                        delta = obj["choices"][0]["delta"].get("content")
-                    except (json.JSONDecodeError, KeyError, IndexError, TypeError):
-                        continue
-                    if not delta:
+    # Même chaîne de repli que get_interpretation. Le basculement est sûr ici
+    # parce que le code de statut est vérifié AVANT le premier `yield` : rien
+    # n'a encore été envoyé au navigateur quand on change de modèle.
+    last_error = ""
+    for candidate in config.models:
+        attempt = replace(config, model=candidate)
+        body = _payload(attempt, system_prompt, user_message, stream=True,
+                        temperature=temperature, max_tokens=max_tokens)
+        try:
+            async with httpx.AsyncClient(timeout=config.timeout) as client:
+                async with client.stream("POST", url, headers=headers, json=body) as resp:
+                    if resp.status_code >= 400:
+                        raw = await resp.aread()
+                        last_error = _explain_http_error(resp.status_code, raw, candidate)
+                        # Clé refusée, quota, panne : réessayer avec un autre
+                        # modèle n'y changerait rien et retarderait le message.
+                        if not _is_model_unavailable(resp.status_code, raw):
+                            raise LLMRequestError(last_error)
                         continue
 
-                    if mode == "text":
-                        yield delta
-                        continue
+                    # Filtre de raisonnement en streaming : impossible d'attendre la
+                    # fin du texte pour trancher comme le fait _strip_reasoning. On
+                    # retient donc les tout premiers caractères le temps de savoir
+                    # s'ils ouvrent un bloc <think> ; un texte normal n'est retardé
+                    # que de quelques caractères, le temps d'un fragment.
+                    mode = "unknown"  # unknown | think | text
+                    pending = ""
 
-                    pending += delta
-
-                    if mode == "unknown":
-                        head = pending.lstrip()
-                        if not head:
+                    async for line in resp.aiter_lines():
+                        if not line or not line.startswith("data:"):
                             continue
-                        if head.startswith(_THINK_OPEN):
-                            mode = "think"
-                            pending = head[len(_THINK_OPEN):]
-                        elif len(head) < len(_THINK_OPEN) and _THINK_OPEN.startswith(head):
-                            continue  # balise potentiellement à cheval sur deux fragments
-                        else:
+                        chunk = line[len("data:"):].strip()
+                        if chunk == "[DONE]":
+                            break
+                        try:
+                            obj: dict[str, Any] = json.loads(chunk)
+                            delta = obj["choices"][0]["delta"].get("content")
+                        except (json.JSONDecodeError, KeyError, IndexError, TypeError):
+                            continue
+                        if not delta:
+                            continue
+
+                        if mode == "text":
+                            yield delta
+                            continue
+
+                        pending += delta
+
+                        if mode == "unknown":
+                            head = pending.lstrip()
+                            if not head:
+                                continue
+                            if head.startswith(_THINK_OPEN):
+                                mode = "think"
+                                pending = head[len(_THINK_OPEN):]
+                            elif len(head) < len(_THINK_OPEN) and _THINK_OPEN.startswith(head):
+                                continue  # balise potentiellement à cheval sur deux fragments
+                            else:
+                                mode = "text"
+                                out, pending = pending, ""
+                                yield out
+                                continue
+
+                        if mode == "think":
+                            end = pending.find(_THINK_CLOSE)
+                            if end == -1:
+                                continue  # raisonnement encore en cours, rien à afficher
                             mode = "text"
-                            out, pending = pending, ""
-                            yield out
-                            continue
+                            out = pending[end + len(_THINK_CLOSE):].lstrip()
+                            pending = ""
+                            if out:
+                                yield out
 
-                    if mode == "think":
-                        end = pending.find(_THINK_CLOSE)
-                        if end == -1:
-                            continue  # raisonnement encore en cours, rien à afficher
-                        mode = "text"
-                        out = pending[end + len(_THINK_CLOSE):].lstrip()
-                        pending = ""
-                        if out:
-                            yield out
+                    # Flux terminé sans avoir pu trancher : le texte est simplement
+                    # plus court que la balise. Il serait perdu sans cette sortie.
+                    if mode == "unknown" and pending.strip():
+                        yield pending
+        except httpx.TimeoutException as exc:
+            raise LLMRequestError("Le service d'IA n'a pas répondu à temps (délai dépassé).") from exc
+        except httpx.RequestError as exc:
+            raise LLMRequestError(f"Impossible de joindre le service d'IA ({exc.__class__.__name__}).") from exc
+        return
 
-                # Flux terminé sans avoir pu trancher : le texte est simplement
-                # plus court que la balise. Il serait perdu sans cette sortie.
-                if mode == "unknown" and pending.strip():
-                    yield pending
-    except httpx.TimeoutException as exc:
-        raise LLMRequestError("Le service d'IA n'a pas répondu à temps (délai dépassé).") from exc
-    except httpx.RequestError as exc:
-        raise LLMRequestError(f"Impossible de joindre le service d'IA ({exc.__class__.__name__}).") from exc
+    raise LLMRequestError(
+        "Aucun des modèles configurés n'est disponible chez ce fournisseur. "
+        f"Dernière erreur : {last_error}"
+    )

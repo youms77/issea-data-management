@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { motion } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import { Section, Alert, Empty } from '../components/ui.jsx'
 import { DataProvider, useData } from '../context/DataContext.jsx'
 import Sidebar from '../components/univariate/Sidebar.jsx'
@@ -20,6 +21,7 @@ export default function UnivariatePage() {
 }
 
 function Inner() {
+  const { t } = useTranslation('univariate')
   const { loaded, sessionId } = useData()
   const [analysis, setAnalysis] = useState(null) // { results, summary }
   const [analyzing, setAnalyzing] = useState(false)
@@ -40,12 +42,12 @@ function Inner() {
           document.getElementById('analysis')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
         }, 100)
       } catch (e) {
-        setError(e.message || "Erreur lors de l'analyse")
+        setError(e.message || t('page.analysisError'))
       } finally {
         setAnalyzing(false)
       }
     },
-    [sessionId]
+    [sessionId, t]
   )
 
   return (
@@ -60,9 +62,9 @@ function Inner() {
             <Section
               id="select"
               num="01" total={4}
-              eyebrow="Étape 01"
-              title="Sélectionnez vos variables."
-              subtitle="Une cible filtrable avec aperçu du type, de l'unicité et des manquants. Cochez ce que vous voulez inspecter."
+              eyebrow={t('page.steps.select.eyebrow')}
+              title={t('page.steps.select.title')}
+              subtitle={t('page.steps.select.subtitle')}
             >
               {error && (
                 <div className="mb-4">
@@ -75,9 +77,9 @@ function Inner() {
             <Section
               id="analysis"
               num="02" total={4}
-              eyebrow="Étape 02"
-              title="Analyse variable par variable."
-              subtitle="Pour chaque variable, un graphique et une lecture statistique complète. Changez le type de graphique à la volée."
+              eyebrow={t('page.steps.analysis.eyebrow')}
+              title={t('page.steps.analysis.title')}
+              subtitle={t('page.steps.analysis.subtitle')}
               disabled={!hasAnalysis}
             >
               {hasAnalysis ? (
@@ -100,9 +102,9 @@ function Inner() {
             <Section
               id="compare"
               num="03" total={4}
-              eyebrow="Étape 03"
-              title="Vue comparative."
-              subtitle="Toutes les variables côte à côte, un repère rapide avant de passer au bivarié."
+              eyebrow={t('page.steps.compare.eyebrow')}
+              title={t('page.steps.compare.title')}
+              subtitle={t('page.steps.compare.subtitle')}
               disabled={!hasAnalysis}
             >
               {hasAnalysis ? (
@@ -115,9 +117,9 @@ function Inner() {
             <Section
               id="export"
               num="04" total={4}
-              eyebrow="Étape 04"
-              title="Export."
-              subtitle="Emportez votre analyse, ou enchaînez sur l'analyse bivariée."
+              eyebrow={t('page.steps.export.eyebrow')}
+              title={t('page.steps.export.title')}
+              subtitle={t('page.steps.export.subtitle')}
               disabled={!hasAnalysis}
             >
               {hasAnalysis ? (
@@ -138,6 +140,7 @@ function Inner() {
    globalement).
 --------------------------------------------------------------------------- */
 function PageHeader() {
+  const { t } = useTranslation('univariate')
   return (
     <div className="relative border-b border-border overflow-hidden">
       <div className="absolute inset-0 bg-grid opacity-30 pointer-events-none" aria-hidden="true" />
@@ -149,8 +152,8 @@ function PageHeader() {
           className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4"
         >
           <span className="h-px w-8" style={{ background: 'var(--accent)' }} />
-          <span className="eyebrow text-accent">Module 02 · Analyse univariée</span>
-          <span className="eyebrow">Une variable à la fois</span>
+          <span className="eyebrow text-accent">{t('page.moduleEyebrow')}</span>
+          <span className="eyebrow">{t('page.moduleTagline')}</span>
         </motion.div>
 
         <motion.h1
@@ -159,7 +162,7 @@ function PageHeader() {
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           className="text-fg text-3xl lg:text-4xl font-semibold tracking-tight max-w-3xl"
         >
-          Avant de comparer, <span className="text-accent">décrire</span>.
+          {t('page.heroTitlePrefix')} <span className="text-accent">{t('page.heroTitleAccent')}</span>{t('page.heroTitleSuffix')}
         </motion.h1>
 
         <motion.p
@@ -168,8 +171,7 @@ function PageHeader() {
           transition={{ duration: 0.5, delay: 0.1 }}
           className="mt-3 text-muted max-w-2xl text-[14px] leading-relaxed"
         >
-          Quatre étapes. Pour chaque variable sélectionnée, on produit la forme, les statistiques
-          et les contrôles de qualité qui conditionnent ce que l'on pourra en faire ensuite.
+          {t('page.heroSubtitle')}
         </motion.p>
       </div>
     </div>
@@ -179,23 +181,21 @@ function PageHeader() {
 /* ---------- états vides ---------- */
 
 function EmptyAnalysisState({ loaded }) {
+  const { t } = useTranslation('univariate')
   return (
     <Empty
-      title={loaded ? "Sélectionnez puis lancez l'analyse." : 'Aucun dataset en session.'}
-      description={
-        loaded
-          ? 'Les résultats de chaque variable apparaîtront ici : graphique à gauche, statistiques à droite.'
-          : 'Passez par le module Traitement pour charger un fichier, puis revenez ici.'
-      }
+      title={loaded ? t('page.emptyAnalysisLoadedTitle') : t('page.emptyAnalysisNotLoadedTitle')}
+      description={loaded ? t('page.emptyAnalysisLoadedBody') : t('page.emptyAnalysisNotLoadedBody')}
     />
   )
 }
 
 function EmptyComparisonState() {
+  const { t } = useTranslation('univariate')
   return (
     <Empty
-      title="En attente d'une analyse"
-      description="Le tableau comparatif apparaîtra une fois l'analyse lancée."
+      title={t('page.emptyComparisonTitle')}
+      description={t('page.emptyComparisonBody')}
     />
   )
 }

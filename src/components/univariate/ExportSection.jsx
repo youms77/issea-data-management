@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Download } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Alert, Button, Card, CardBody, ArrowLink } from '../ui.jsx'
 import { useData } from '../../context/DataContext.jsx'
 import api from '../../lib/api.js'
 
 export default function ExportSection({ variables }) {
+  const { t } = useTranslation('univariate')
   const { sessionId } = useData()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -15,7 +17,7 @@ export default function ExportSection({ variables }) {
     try {
       await api.univariateExport(sessionId, variables, 'analyse_univariee')
     } catch (e) {
-      setError(e.message || "Erreur lors de l'export")
+      setError(e.message || t('export.error'))
     } finally {
       setBusy(false)
     }
@@ -29,12 +31,9 @@ export default function ExportSection({ variables }) {
         <CardBody>
           <div className="flex flex-col md:flex-row md:items-center gap-6">
             <div className="flex-1">
-              <div className="eyebrow mb-2">Rapport Excel</div>
+              <div className="eyebrow mb-2">{t('export.reportTitle')}</div>
               <p className="text-sm text-fg leading-relaxed max-w-xl">
-                Une feuille de synthèse récapitulant les {variables.length} variable
-                {variables.length > 1 ? 's' : ''} analysée{variables.length > 1 ? 's' : ''}, puis
-                une feuille par variable avec les percentiles (quantitatif) ou les effectifs par
-                modalité (qualitatif).
+                {t(variables.length > 1 ? 'export.reportBody_other' : 'export.reportBody_one', { count: variables.length })}
               </p>
             </div>
             <Button
@@ -45,7 +44,7 @@ export default function ExportSection({ variables }) {
               loading={busy}
               disabled={!variables.length}
             >
-              Télécharger
+              {t('export.download')}
             </Button>
           </div>
         </CardBody>
@@ -53,10 +52,10 @@ export default function ExportSection({ variables }) {
 
       <div className="flex flex-col md:flex-row md:items-center gap-4 p-5 rounded-token-md border border-dashed border-border">
         <div className="flex-1">
-          <div className="eyebrow mb-1">Prochaine étape</div>
-          <p className="text-fg text-[15px] font-medium">Explorez les relations entre variables.</p>
+          <div className="eyebrow mb-1">{t('export.nextStepTitle')}</div>
+          <p className="text-fg text-[15px] font-medium">{t('export.nextStepBody')}</p>
         </div>
-        <ArrowLink href="/bivariate">Analyse bivariée</ArrowLink>
+        <ArrowLink href="/bivariate">{t('export.goBivariate')}</ArrowLink>
       </div>
     </div>
   )

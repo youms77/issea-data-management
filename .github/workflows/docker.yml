@@ -1,0 +1,87 @@
+# Construit l'image du conteneur et la publie sur le registre de GitHub.
+#
+# Pourquoi construire ici plutôt que chez l'hébergeur : les journaux de
+# construction sont lisibles depuis `gh run view --log-failed`, l'image est
+# mise en cache entre deux exécutions, et le Space d'hébergement n'a plus qu'à
+# tirer une image déjà prête. La construction ne consomme donc rien sur la
+# connexion du développeur.
+
+name: Image Docker
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Préparer Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: S'authentifier auprès de ghcr.io
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Calculer les étiquettes
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest
+            type=sha,format=short
+
+      - name: Construire et publier
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Le cache du registre évite de recompiler les dépendances Python à
+          # chaque poussée : sans lui, chaque exécution réinstalle scikit-learn,
+          # statsmodels, xgboost et catboost depuis zéro.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Vérifier que l'image démarre et répond
+        run: |
+          docker run -d --name verif -p 7860:7860 \
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost:7860/api/health > /tmp/health.json; then
+              echo "L'API répond :"
+              cat /tmp/health.json
+              # Le frontend doit être présent dans l'image, sinon le conteneur
+              # servirait une API nue et la page d'accueil serait vide.
+              grep -q '"frontend_bundled":true' /tmp/health.json \
+                || { echo "ERREUR : dist/ absent de l'image"; exit 1; }
+              curl -fsS http://localhost:7860/ | grep -qi '<div id="root">' \
+                || { echo "ERREUR : la page d'accueil ne contient pas la racine React"; exit 1; }
+              echo "Vérification réussie."
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "ERREUR : l'API n'a pas répondu en 120 secondes."
+          docker logs verif
+          exit 1

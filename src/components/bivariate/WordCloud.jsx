@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Loader2, Wand2, Info } from 'lucide-react'
 import { Alert, Button, Panel, PanelBody, PanelHeader, Select } from '../ui.jsx'
 import { useData } from '../../context/DataContext.jsx'
@@ -15,6 +16,7 @@ function currentTheme() {
 }
 
 export default function WordCloud() {
+  const { t } = useTranslation('bivariate')
   const { sessionId, loaded } = useData()
   const [variables, setVariables] = useState([])
   const [loadingVars, setLoadingVars] = useState(false)
@@ -28,7 +30,7 @@ export default function WordCloud() {
     api
       .bivariateVariables(sessionId)
       .then((res) => { if (!cancelled) setVariables(res.variables || []) })
-      .catch((e) => { if (!cancelled) setError(e.message || 'Erreur de chargement des variables') })
+      .catch((e) => { if (!cancelled) setError(e.message || t('wordCloud.loadError')) })
       .finally(() => { if (!cancelled) setLoadingVars(false) })
     return () => { cancelled = true }
   }, [sessionId, loaded])
@@ -51,20 +53,19 @@ export default function WordCloud() {
   if (!loaded) {
     return (
       <Alert tone="neutral">
-        Chargez d'abord un dataset dans le module Traitement.
+        {t('wordCloud.noDataset')}
       </Alert>
     )
   }
 
   if (loadingVars) {
-    return <div className="py-8 text-center eyebrow">Chargement…</div>
+    return <div className="py-8 text-center eyebrow">{t('wordCloud.loading')}</div>
   }
 
   if (quantVars.length === 0) {
     return (
       <Alert tone="neutral">
-        Le nuage de mots pondère chaque mot par une variable quantitative. Aucune variable
-        quantitative n'est disponible dans ce dataset.
+        {t('wordCloud.noQuant')}
       </Alert>
     )
   }
@@ -73,30 +74,30 @@ export default function WordCloud() {
     <div className="space-y-6">
       {error && <Alert tone="danger" onClose={() => setError(null)}>{error}</Alert>}
 
-      <Alert tone="info" title="À quoi sert le nuage de mots ?">
-        Chaque mot est d'autant plus gros que la variable quantitative choisie y est élevée
-        (moyenne ou médiane). C'est une façon rapide de repérer les groupes ou les termes
-        associés aux valeurs les plus fortes.
+      <Alert tone="info" title={t('wordCloud.infoTitle')}>
+        {t('wordCloud.infoBody')}
       </Alert>
 
       <MethodBlock
         mode="categorical"
-        title="Méthode A · Modalités d'une variable catégorielle"
-        hint={`Pour les variables à beaucoup de catégories (plus de ${CARDINALITY_THRESHOLD} modalités) : ville, profession, produit… Chaque modalité devient un mot, dimensionné par la variable quantitative de ce groupe.`}
+        title={t('wordCloud.methodA.title')}
+        hint={t('wordCloud.methodA.hint', { threshold: CARDINALITY_THRESHOLD })}
         textVars={categoricalVars}
-        textEmptyHint={`Aucune variable catégorielle avec plus de ${CARDINALITY_THRESHOLD} modalités dans ce dataset.`}
+        textEmptyHint={t('wordCloud.methodA.emptyHint', { threshold: CARDINALITY_THRESHOLD })}
         quantVars={quantVars}
         sessionId={sessionId}
+        t={t}
       />
 
       <MethodBlock
         mode="text"
-        title="Méthode B · Mots d'une variable textuelle"
-        hint="Pour le texte libre : commentaires, opinions, descriptions… Le texte est découpé en mots, et chaque mot est dimensionné par la variable quantitative des lignes où il apparaît."
+        title={t('wordCloud.methodB.title')}
+        hint={t('wordCloud.methodB.hint')}
         textVars={textualVars}
-        textEmptyHint="Aucune variable textuelle disponible dans ce dataset."
+        textEmptyHint={t('wordCloud.methodB.emptyHint')}
         quantVars={quantVars}
         sessionId={sessionId}
+        t={t}
       />
     </div>
   )
@@ -104,7 +105,7 @@ export default function WordCloud() {
 
 /* ---------- un bloc = une méthode (A ou B) ---------- */
 
-function MethodBlock({ mode, title, hint, textVars, textEmptyHint, quantVars, sessionId }) {
+function MethodBlock({ mode, title, hint, textVars, textEmptyHint, quantVars, sessionId, t }) {
   const [textVar, setTextVar] = useState('')
   const [quantVar, setQuantVar] = useState('')
   const [estimator, setEstimator] = useState('mean') // 'mean' (défaut) | 'median'
@@ -140,9 +141,9 @@ function MethodBlock({ mode, title, hint, textVars, textEmptyHint, quantVars, se
       })
       setImage(res.image || null)
       setInfo(res)
-      if (!res.image) setError(res.message || 'Aucun mot à afficher pour cette combinaison.')
+      if (!res.image) setError(res.message || t('wordCloud.noWordsError'))
     } catch (e) {
-      setError(e.message || 'Erreur lors de la génération du nuage')
+      setError(e.message || t('wordCloud.generationError'))
     } finally {
       setBusy(false)
     }
@@ -150,7 +151,7 @@ function MethodBlock({ mode, title, hint, textVars, textEmptyHint, quantVars, se
 
   return (
     <Panel>
-      <PanelHeader aside={info?.n_words != null ? <span className="font-mono">{info.n_words} mots</span> : null}>
+      <PanelHeader aside={info?.n_words != null ? <span className="font-mono">{t('wordCloud.wordsCount', { count: info.n_words })}</span> : null}>
         {title}
       </PanelHeader>
       <PanelBody className="space-y-5">
@@ -166,22 +167,22 @@ function MethodBlock({ mode, title, hint, textVars, textEmptyHint, quantVars, se
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <div className="eyebrow mb-2">
-                  {mode === 'categorical' ? 'Variable catégorielle' : 'Variable textuelle'}
+                  {mode === 'categorical' ? t('wordCloud.categoricalVarLabel') : t('wordCloud.textualVarLabel')}
                 </div>
                 <Select value={textVar} onChange={(e) => setTextVar(e.target.value)}>
-                  <option value="">Sélectionner…</option>
+                  <option value="">{t('pairPicker.selectPlaceholder')}</option>
                   {textVars.map((v) => (
                     <option key={v.name} value={v.name}>
-                      {v.name} ({v.unique_count} modalités)
+                      {v.name} {t('wordCloud.modalitiesCount', { count: v.unique_count })}
                     </option>
                   ))}
                 </Select>
               </div>
 
               <div>
-                <div className="eyebrow mb-2">Variable quantitative (pondération)</div>
+                <div className="eyebrow mb-2">{t('wordCloud.quantVarLabel')}</div>
                 <Select value={quantVar} onChange={(e) => setQuantVar(e.target.value)}>
-                  <option value="">Sélectionner…</option>
+                  <option value="">{t('pairPicker.selectPlaceholder')}</option>
                   {quantVars.map((v) => (
                     <option key={v.name} value={v.name}>{v.name}</option>
                   ))}
@@ -189,10 +190,10 @@ function MethodBlock({ mode, title, hint, textVars, textEmptyHint, quantVars, se
               </div>
 
               <div>
-                <div className="eyebrow mb-2">Estimateur</div>
+                <div className="eyebrow mb-2">{t('wordCloud.estimatorLabel')}</div>
                 <Select value={estimator} onChange={(e) => setEstimator(e.target.value)}>
-                  <option value="mean">Moyenne</option>
-                  <option value="median">Médiane</option>
+                  <option value="mean">{t('wordCloud.estimatorMean')}</option>
+                  <option value="median">{t('wordCloud.estimatorMedian')}</option>
                 </Select>
               </div>
             </div>
@@ -206,7 +207,7 @@ function MethodBlock({ mode, title, hint, textVars, textEmptyHint, quantVars, se
                 disabled={disabled}
                 onClick={generate}
               >
-                Générer le nuage
+                {t('wordCloud.generateButton')}
               </Button>
             </div>
 
@@ -216,22 +217,22 @@ function MethodBlock({ mode, title, hint, textVars, textEmptyHint, quantVars, se
             {busy ? (
               <div className="border border-dashed border-border rounded-token-md py-16 text-center">
                 <Loader2 size={20} className="animate-spin text-subtle mx-auto" strokeWidth={1.75} />
-                <p className="mt-3 text-muted text-sm">Génération du nuage…</p>
+                <p className="mt-3 text-muted text-sm">{t('wordCloud.generatingText')}</p>
               </div>
             ) : image ? (
               <div className="rounded-token-md border border-border bg-surface-2 p-4">
                 <img
                   src={image}
-                  alt={`Nuage de mots : ${textVar} pondéré par ${quantVar}`}
+                  alt={t('wordCloud.imageAlt', { textVar, quantVar })}
                   className="w-full h-auto"
                 />
                 <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1 font-mono text-[10px] text-subtle">
                   <span>{textVar} × {quantVar}</span>
                   <span>·</span>
-                  <span>{estimator === 'mean' ? 'moyenne' : 'médiane'}</span>
+                  <span>{estimator === 'mean' ? t('wordCloud.estimatorMean') : t('wordCloud.estimatorMedian')}</span>
                   {info?.value_range && (
                     <span className="ml-auto">
-                      taille ∝ {info.value_range[0]} → {info.value_range[1]}
+                      {t('wordCloud.rangeLabel', { min: info.value_range[0], max: info.value_range[1] })}
                     </span>
                   )}
                 </div>
@@ -239,7 +240,7 @@ function MethodBlock({ mode, title, hint, textVars, textEmptyHint, quantVars, se
             ) : (
               <div className="border border-dashed border-border rounded-token-md py-16 text-center">
                 <p className="text-muted text-sm">
-                  Choisissez vos variables puis lancez la génération.
+                  {t('wordCloud.placeholderText')}
                 </p>
               </div>
             )}

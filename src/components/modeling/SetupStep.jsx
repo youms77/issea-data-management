@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChevronUp, ChevronDown, Lock, Play } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts'
 import { Alert, Button, Label, Panel, PanelBody, PanelHeader, Select, Skeleton, Badge, cn } from '../ui.jsx'
@@ -19,6 +20,7 @@ import api from '../../lib/api.js'
  *  - onSetup(res): remonte la réponse au parent
  */
 export default function SetupStep({ task, submodule, setup, onSetup }) {
+  const { t } = useTranslation('modeling')
   const { sessionId, loaded } = useData()
   const [variables, setVariables] = useState([])
   const [loadingVars, setLoadingVars] = useState(false)
@@ -38,7 +40,7 @@ export default function SetupStep({ task, submodule, setup, onSetup }) {
     api
       .multivariateVariables(sessionId)
       .then((res) => { if (!cancelled) setVariables(res.variables || []) })
-      .catch((e) => { if (!cancelled) setError(e.message || 'Erreur de chargement des variables') })
+      .catch((e) => { if (!cancelled) setError(e.message || t('setupStep.loadError')) })
       .finally(() => { if (!cancelled) setLoadingVars(false) })
     return () => { cancelled = true }
   }, [sessionId, loaded])
@@ -100,7 +102,7 @@ export default function SetupStep({ task, submodule, setup, onSetup }) {
   const prepare = async () => {
     if (!sessionId || !target || features.length === 0) return
     if (isOrdinal && classOrder.length === 0) {
-      setError("Renseignez l'ordre des modalités avant de préparer les données.")
+      setError(t('setupStep.needClassOrder'))
       return
     }
     setPreparing(true)
@@ -116,7 +118,7 @@ export default function SetupStep({ task, submodule, setup, onSetup }) {
       })
       onSetup?.(res)
     } catch (e) {
-      setError(e.message || 'La préparation des données a échoué')
+      setError(e.message || t('setupStep.prepareFailed'))
     } finally {
       setPreparing(false)
     }
@@ -125,21 +127,21 @@ export default function SetupStep({ task, submodule, setup, onSetup }) {
   if (!loaded) {
     return (
       <Alert tone="neutral">
-        Aucun dataset en session. Passez par le module Traitement pour charger un fichier, puis revenez ici.
+        {t('setupStep.noSession')}
       </Alert>
     )
   }
 
   const targetHint = () => {
     if (task === 'regression') {
-      if (submodule === 'count') return "Une variable de comptage : des entiers non négatifs (un nombre d'événements)."
-      if (submodule === 'skewed_positive') return 'Une variable numérique strictement positive et asymétrique (montants, durées, revenus).'
-      return 'La variable numérique que le modèle apprendra à prédire.'
+      if (submodule === 'count') return t('setupStep.targetHint.count')
+      if (submodule === 'skewed_positive') return t('setupStep.targetHint.skewedPositive')
+      return t('setupStep.targetHint.regression')
     }
-    if (submodule === 'binary') return 'Variable catégorielle à exactement 2 modalités.'
-    if (submodule === 'multinomial') return 'Variable catégorielle à 3 modalités ou plus, sans ordre naturel.'
-    if (submodule === 'ordinal') return 'Variable catégorielle à 3 modalités ou plus, avec un ordre naturel.'
-    return 'La variable catégorielle que le modèle apprendra à prédire.'
+    if (submodule === 'binary') return t('setupStep.targetHint.binary')
+    if (submodule === 'multinomial') return t('setupStep.targetHint.multinomial')
+    if (submodule === 'ordinal') return t('setupStep.targetHint.ordinal')
+    return t('setupStep.targetHint.classification')
   }
 
   return (
@@ -148,19 +150,19 @@ export default function SetupStep({ task, submodule, setup, onSetup }) {
 
       <Panel>
         <PanelHeader
-          aside={<span className="font-mono">{variables.length} variables</span>}
+          aside={<span className="font-mono">{t('setupStep.variablesAside', { count: variables.length })}</span>}
         >
-          Variables du modèle
+          {t('setupStep.panelTitle')}
         </PanelHeader>
         <PanelBody className="space-y-6">
           {loadingVars ? (
-            <div className="py-8 text-center eyebrow">Chargement…</div>
+            <div className="py-8 text-center eyebrow">{t('setupStep.loading')}</div>
           ) : (
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
                   <Label htmlFor="mod-target" hint={targetHint()}>
-                    Variable cible (à prédire)
+                    {t('setupStep.targetLabel')}
                   </Label>
                   <Select
                     id="mod-target"
@@ -170,7 +172,7 @@ export default function SetupStep({ task, submodule, setup, onSetup }) {
                       setFeatures((prev) => prev.filter((f) => f !== e.target.value))
                     }}
                   >
-                    <option value="">Choisir la cible…</option>
+                    <option value="">{t('setupStep.targetPlaceholder')}</option>
                     {targetCandidates.map((v) => (
                       <option key={v.name} value={v.name}>{v.name}</option>
                     ))}
@@ -178,17 +180,17 @@ export default function SetupStep({ task, submodule, setup, onSetup }) {
                   {targetCandidates.length === 0 && (
                     <p className="mt-1.5 text-[12px] text-subtle">
                       {task === 'regression'
-                        ? 'Aucune variable quantitative détectée dans les données.'
+                        ? t('setupStep.noTarget.regression')
                         : submodule === 'binary'
-                          ? 'Aucune variable à exactement 2 modalités détectée.'
-                          : 'Aucune variable qualitative à 3 modalités ou plus détectée.'}
+                          ? t('setupStep.noTarget.binary')
+                          : t('setupStep.noTarget.other')}
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <Label htmlFor="mod-train" hint="Part des observations servant à entraîner ; le reste est mis de côté pour l'évaluation finale.">
-                    Part d'entraînement : <span className="font-mono text-fg">{trainPct} %</span>
+                  <Label htmlFor="mod-train" hint={t('setupStep.trainHint')}>
+                    {t('setupStep.trainLabel')} <span className="font-mono text-fg">{trainPct} %</span>
                   </Label>
                   <input
                     id="mod-train"
@@ -208,8 +210,8 @@ export default function SetupStep({ task, submodule, setup, onSetup }) {
 
               {isOrdinal && target && (
                 <div>
-                  <Label hint="Cet ordre sera utilisé pour tous les résultats du logit ordonné : odds ratios, seuils, test de Brant.">
-                    Ordre des modalités (du plus bas au plus haut)
+                  <Label hint={t('setupStep.classOrderHint')}>
+                    {t('setupStep.classOrderLabel')}
                   </Label>
                   {loadingModalities ? (
                     <Skeleton className="h-24 w-full rounded-token-md" />
@@ -221,13 +223,13 @@ export default function SetupStep({ task, submodule, setup, onSetup }) {
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <Label>Variables explicatives</Label>
+                  <Label>{t('setupStep.featuresLabel')}</Label>
                   <button
                     type="button"
                     onClick={toggleAll}
                     className="text-[12px] text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded-token"
                   >
-                    {allSelected ? 'Tout désélectionner' : 'Tout sélectionner'}
+                    {allSelected ? t('setupStep.deselectAll') : t('setupStep.selectAll')}
                   </button>
                 </div>
                 <div className="max-h-56 overflow-y-auto border border-border rounded-token bg-surface divide-y divide-[var(--border)]">
@@ -244,16 +246,16 @@ export default function SetupStep({ task, submodule, setup, onSetup }) {
                       />
                       <span className="flex-1 text-fg font-mono text-[12px]">{v.name}</span>
                       <Badge tone={v.type === 'quantitative' ? 'accent' : 'neutral'}>
-                        {v.type === 'quantitative' ? 'quant' : 'qual'}
+                        {v.type === 'quantitative' ? t('setupStep.quant') : t('setupStep.qual')}
                       </Badge>
                     </label>
                   ))}
                   {featureCandidates.length === 0 && (
-                    <div className="px-3 py-4 text-[13px] text-subtle">Choisissez d'abord une cible.</div>
+                    <div className="px-3 py-4 text-[13px] text-subtle">{t('setupStep.pickTargetFirst')}</div>
                   )}
                 </div>
                 <p className="mt-1.5 text-[12px] text-subtle">
-                  {features.length} variable(s) explicative(s) sélectionnée(s).
+                  {t('setupStep.featuresCount', { count: features.length })}
                 </p>
               </div>
 
@@ -264,7 +266,7 @@ export default function SetupStep({ task, submodule, setup, onSetup }) {
                   disabled={!target || features.length === 0 || (isOrdinal && classOrder.length === 0)}
                   onClick={prepare}
                 >
-                  Préparer les données
+                  {t('setupStep.prepare')}
                 </Button>
               </div>
             </>
@@ -273,10 +275,8 @@ export default function SetupStep({ task, submodule, setup, onSetup }) {
       </Panel>
 
       {/* Garde-fou pédagogique : le test est mis de côté */}
-      <Alert tone="info" title="Le jeu de test est mis de côté">
-        Dès la préparation, une partie des observations est réservée et n'intervient plus dans
-        l'entraînement ni dans les réglages. Elle ne sera utilisée qu'une seule fois, à la toute
-        fin, pour l'évaluation finale du modèle retenu.
+      <Alert tone="info" title={t('setupStep.testAside.title')}>
+        {t('setupStep.testAside.body')}
         <span className="inline-flex items-center gap-1 ml-1 text-subtle"><Lock size={12} strokeWidth={2} /></span>
       </Alert>
 
@@ -295,6 +295,7 @@ function useRefLike(initial) {
 /* ---------- Ordre des modalités (logit ordonné) — liste réordonnable au clavier ---------- */
 
 function ModalityOrderPicker({ order, onChange }) {
+  const { t } = useTranslation('modeling')
   const move = (i, dir) => {
     const j = i + dir
     if (j < 0 || j >= order.length) return
@@ -312,7 +313,7 @@ function ModalityOrderPicker({ order, onChange }) {
             type="button"
             onClick={() => move(i, -1)}
             disabled={i === 0}
-            aria-label={`Monter « ${label} »`}
+            aria-label={t('setupStep.moveUp', { label })}
             className="p-1 rounded-token text-muted hover:text-fg disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
           >
             <ChevronUp size={14} strokeWidth={2} />
@@ -321,7 +322,7 @@ function ModalityOrderPicker({ order, onChange }) {
             type="button"
             onClick={() => move(i, 1)}
             disabled={i === order.length - 1}
-            aria-label={`Descendre « ${label} »`}
+            aria-label={t('setupStep.moveDown', { label })}
             className="p-1 rounded-token text-muted hover:text-fg disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
           >
             <ChevronDown size={14} strokeWidth={2} />
@@ -335,6 +336,7 @@ function ModalityOrderPicker({ order, onChange }) {
 /* ---------- Carte de résumé après préparation ---------- */
 
 function SetupSummary({ setup }) {
+  const { t } = useTranslation('modeling')
   const preview = setup.target_preview
   const imbalance = useMemo(() => {
     if (preview?.kind !== 'categorical' || !preview.classes?.length) return null
@@ -346,20 +348,20 @@ function SetupSummary({ setup }) {
 
   return (
     <Panel>
-      <PanelHeader aside={<span className="font-mono">{setup.reused_existing_split ? 'séparation conservée' : 'séparation créée'}</span>}>
-        Données préparées
+      <PanelHeader aside={<span className="font-mono">{setup.reused_existing_split ? t('setupStep.summary.reused') : t('setupStep.summary.created')}</span>}>
+        {t('setupStep.summary.title')}
       </PanelHeader>
       <PanelBody className="space-y-5">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Stat label="Entraînement" value={setup.n_train} suffix="obs." />
-          <Stat label="Test (réservé)" value={setup.n_test} suffix="obs." />
-          <Stat label="Cible" value={setup.target} mono />
-          <Stat label="Explicatives" value={setup.features.length} suffix="variables" />
+          <Stat label={t('setupStep.summary.train')} value={setup.n_train} suffix={t('setupStep.summary.obs')} />
+          <Stat label={t('setupStep.summary.test')} value={setup.n_test} suffix={t('setupStep.summary.obs')} />
+          <Stat label={t('setupStep.summary.target')} value={setup.target} mono />
+          <Stat label={t('setupStep.summary.features')} value={setup.features.length} suffix={t('setupStep.summary.variables')} />
         </div>
 
         {setup.class_order?.length > 0 && (
           <p className="text-[12.5px] text-muted">
-            Ordre retenu : <span className="font-mono text-fg">{setup.class_order.join(' < ')}</span>
+            {t('setupStep.summary.orderKept')} <span className="font-mono text-fg">{setup.class_order.join(' < ')}</span>
           </p>
         )}
 
@@ -373,7 +375,7 @@ function SetupSummary({ setup }) {
 
         {preview?.kind === 'numeric' && preview.histogram?.length > 0 && (
           <div>
-            <div className="eyebrow mb-2">Distribution de la cible (entraînement)</div>
+            <div className="eyebrow mb-2">{t('setupStep.summary.targetDist')}</div>
             <div className="h-[160px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={preview.histogram} margin={{ top: 4, right: 8, bottom: 4, left: 0 }}>
@@ -386,7 +388,7 @@ function SetupSummary({ setup }) {
                       borderRadius: 8, fontSize: 12, color: 'var(--fg)',
                     }}
                   />
-                  <Bar dataKey="count" name="Effectif" fill="var(--accent)" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="count" name={t('setupStep.summary.count')} fill="var(--accent)" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -395,7 +397,7 @@ function SetupSummary({ setup }) {
 
         {preview?.kind === 'categorical' && (
           <div>
-            <div className="eyebrow mb-2">Effectifs par classe (entraînement)</div>
+            <div className="eyebrow mb-2">{t('setupStep.summary.classCounts')}</div>
             <div style={{ height: Math.max(120, preview.classes.length * 34) }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={preview.classes} layout="vertical" margin={{ top: 4, right: 24, bottom: 4, left: 4 }}>
@@ -408,7 +410,7 @@ function SetupSummary({ setup }) {
                       borderRadius: 8, fontSize: 12, color: 'var(--fg)',
                     }}
                   />
-                  <Bar dataKey="count" name="Effectif" fill="var(--accent)" radius={[0, 3, 3, 0]} />
+                  <Bar dataKey="count" name={t('setupStep.summary.count')} fill="var(--accent)" radius={[0, 3, 3, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -421,25 +423,27 @@ function SetupSummary({ setup }) {
 }
 
 function ImbalanceWarning({ ratio }) {
+  const { t } = useTranslation('modeling')
   const [open, setOpen] = useState(false)
+  const r = ratio.toFixed(1)
   return (
     <div className="mt-3">
-      <Alert tone="warning" title={`Déséquilibre marqué (ratio ${ratio.toFixed(1)})`}>
-        La classe majoritaire est {ratio.toFixed(1)}× plus fréquente que la minoritaire.{' '}
+      <Alert tone="warning" title={t('setupStep.imbalance.title', { ratio: r })}>
+        {t('setupStep.imbalance.lead', { ratio: r })}{' '}
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           className="text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded-token"
         >
-          {open ? 'Masquer les recommandations' : 'Voir les recommandations'}
+          {open ? t('setupStep.imbalance.hide') : t('setupStep.imbalance.show')}
         </button>
       </Alert>
       {open && (
         <p className="mt-2 text-[12.5px] text-muted leading-relaxed border border-border rounded-token-md bg-surface-2 px-3 py-2.5">
-          Corrigez dans cet ordre (du moins invasif au plus invasif) :{' '}
-          <span className="text-fg font-medium">1) le seuil</span> de décision, après entraînement (étape « Diagnostics ») ;{' '}
-          <span className="text-fg font-medium">2) la pondération des classes</span> à « équilibré » (étape « Entraînement ») ;{' '}
-          <span className="text-fg font-medium">3) le rééchantillonnage</span> (type SMOTE), en dernier recours, non proposé ici.
+          {t('setupStep.imbalance.bodyPrefix')}{' '}
+          <span className="text-fg font-medium">{t('setupStep.imbalance.step1')}</span>{t('setupStep.imbalance.step1rest')}{' '}
+          <span className="text-fg font-medium">{t('setupStep.imbalance.step2')}</span>{t('setupStep.imbalance.step2rest')}{' '}
+          <span className="text-fg font-medium">{t('setupStep.imbalance.step3')}</span>{t('setupStep.imbalance.step3rest')}
         </p>
       )}
     </div>

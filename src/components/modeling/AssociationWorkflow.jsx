@@ -13,6 +13,7 @@
    ========================================================================== */
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Download, Eye, Play, ShoppingBasket, SlidersHorizontal } from 'lucide-react'
 import {
   Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -29,14 +30,15 @@ import StepNav from './StepNav.jsx'
 import ModelPicker from './ModelPicker.jsx'
 import { num } from './UnsupervisedResults.jsx'
 
-const STEPS = [
-  { id: 'data', label: 'Forme des données', icon: SlidersHorizontal, available: true },
-  { id: 'preview', label: 'Aperçu des transactions', icon: Eye, available: true },
-  { id: 'rules', label: 'Règles trouvées', icon: ShoppingBasket, available: true },
+const STEP_CODES = [
+  { id: 'data', icon: SlidersHorizontal, available: true },
+  { id: 'preview', icon: Eye, available: true },
+  { id: 'rules', icon: ShoppingBasket, available: true },
 ]
 
 export default function AssociationWorkflow({ models = [], variables = [] }) {
   const { sessionId } = useData()
+  const { t } = useTranslation('modeling')
 
   const [step, setStep] = useState('data')
   const [layout, setLayout] = useState('wide')
@@ -86,7 +88,7 @@ export default function AssociationWorkflow({ models = [], variables = [] }) {
       setStep('preview')
     } catch (e) {
       setPreview(null)
-      setError(e.message || "L'aperçu a échoué.")
+      setError(e.message || t('spe.association.errors.preview'))
     } finally {
       setBusy(null)
     }
@@ -99,16 +101,17 @@ export default function AssociationWorkflow({ models = [], variables = [] }) {
       setResult(await api.modeling.association.mine(sessionId, { ...payload, ...params }))
       setStep('rules')
     } catch (e) {
-      setError(e.message || 'La recherche de règles a échoué.')
+      setError(e.message || t('spe.association.errors.mine'))
     } finally {
       setBusy(null)
     }
   }, [sessionId, payload, params])
 
-  const steps = useMemo(() => STEPS.map((s) => ({
+  const steps = useMemo(() => STEP_CODES.map((s) => ({
     ...s,
+    label: t(`spe.association.steps.${s.id}`),
     done: s.id === 'data' ? ready : s.id === 'preview' ? !!preview : !!result,
-  })), [ready, preview, result])
+  })), [ready, preview, result, t])
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
@@ -118,8 +121,8 @@ export default function AssociationWorkflow({ models = [], variables = [] }) {
         {error && <Alert tone="danger" onClose={() => setError(null)}>{error}</Alert>}
 
         {step === 'data' && (
-          <Section eyebrow="Étape 1" title="Décrire la forme des données."
-            subtitle="Une transaction, c'est un ensemble d'éléments présents ensemble. Deux mises en forme existent, et il faut dire laquelle vous avez.">
+          <Section eyebrow={t('steps.eyebrow', { n: 1 })} title={t('spe.association.step1.title')}
+            subtitle={t('spe.association.step1.subtitle')}>
             <LayoutCard
               layout={layout} onLayout={setLayout}
               variables={variables}
@@ -137,11 +140,11 @@ export default function AssociationWorkflow({ models = [], variables = [] }) {
         )}
 
         {step === 'preview' && (
-          <Section eyebrow="Étape 2" title="Regarder les transactions avant de chercher."
-            subtitle="Cet écran existe pour une raison : lancer une recherche sur des données où chaque valeur forme un article unique consomme beaucoup de temps pour ne rien trouver.">
+          <Section eyebrow={t('steps.eyebrow', { n: 2 })} title={t('spe.association.step2.title')}
+            subtitle={t('spe.association.step2.subtitle')}>
             {!preview ? (
-              <Empty icon={Eye} title="Aucun aperçu pour l'instant"
-                     description="Revenez à l'étape 1 et lancez l'aperçu des transactions." />
+              <Empty icon={Eye} title={t('spe.association.step2.emptyTitle')}
+                     description={t('spe.association.step2.emptyDesc')} />
             ) : (
               <PreviewPanel
                 preview={preview}
@@ -155,11 +158,11 @@ export default function AssociationWorkflow({ models = [], variables = [] }) {
         )}
 
         {step === 'rules' && (
-          <Section eyebrow="Étape 3" title="Lire les règles."
-            subtitle="Triées par lift, pas par confiance : c'est le lift qui dit si une cooccurrence dépasse ce que le hasard produirait.">
+          <Section eyebrow={t('steps.eyebrow', { n: 3 })} title={t('spe.association.step3.title')}
+            subtitle={t('spe.association.step3.subtitle')}>
             {!result ? (
-              <Empty icon={ShoppingBasket} title="Aucune règle pour l'instant"
-                     description="Lancez la recherche depuis l'aperçu des transactions." />
+              <Empty icon={ShoppingBasket} title={t('spe.association.step3.emptyTitle')}
+                     description={t('spe.association.step3.emptyDesc')} />
             ) : (
               <RulesPanel result={result} sessionId={sessionId} />
             )}
@@ -176,6 +179,7 @@ export default function AssociationWorkflow({ models = [], variables = [] }) {
 
 function LayoutCard({ layout, onLayout, variables, transactionCol, onTransactionCol,
                       itemCol, onItemCol, columns, onColumns, ready, busy, onPreview }) {
+  const { t } = useTranslation('modeling')
   const toggle = (name) => {
     onColumns(columns.includes(name) ? columns.filter((n) => n !== name) : [...columns, name])
   }
@@ -186,37 +190,37 @@ function LayoutCard({ layout, onLayout, variables, transactionCol, onTransaction
         <LayoutOption
           active={layout === 'wide'}
           onSelect={() => onLayout('wide')}
-          title="Une ligne par observation"
-          description="Chaque colonne retenue apporte ses modalités comme éléments : « diplôme = supérieur », « milieu = rural ». C'est la forme d'un fichier d'enquête classique."
+          title={t('spe.association.layout.wideTitle')}
+          description={t('spe.association.layout.wideDesc')}
         />
         <LayoutOption
           active={layout === 'long'}
           onSelect={() => onLayout('long')}
-          title="Une ligne par élément"
-          description="Deux colonnes : l'identifiant de la transaction et l'élément qu'elle contient. C'est la forme d'un ticket de caisse ou d'un journal d'événements."
+          title={t('spe.association.layout.longTitle')}
+          description={t('spe.association.layout.longDesc')}
         />
       </div>
 
       <Panel>
-        <PanelHeader>Colonnes à utiliser</PanelHeader>
+        <PanelHeader>{t('spe.association.layout.columnsTitle')}</PanelHeader>
         <PanelBody className="space-y-4">
           {layout === 'long' ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="assoc-tid" hint="Ce qui regroupe les éléments">
-                  Identifiant de transaction
+                <Label htmlFor="assoc-tid" hint={t('spe.association.layout.tidHint')}>
+                  {t('spe.association.layout.tidLabel')}
                 </Label>
                 <Select id="assoc-tid" value={transactionCol} onChange={(e) => onTransactionCol(e.target.value)}>
-                  <option value="">Choisir la colonne…</option>
+                  <option value="">{t('spe.association.layout.colPlaceholder')}</option>
                   {variables.map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}
                 </Select>
               </div>
               <div>
-                <Label htmlFor="assoc-item" hint="L'élément présent dans la transaction">
-                  Élément
+                <Label htmlFor="assoc-item" hint={t('spe.association.layout.itemHint')}>
+                  {t('spe.association.layout.itemLabel')}
                 </Label>
                 <Select id="assoc-item" value={itemCol} onChange={(e) => onItemCol(e.target.value)}>
-                  <option value="">Choisir la colonne…</option>
+                  <option value="">{t('spe.association.layout.colPlaceholder')}</option>
                   {variables.map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}
                 </Select>
               </div>
@@ -246,22 +250,20 @@ function LayoutCard({ layout, onLayout, variables, transactionCol, onTransaction
                 })}
               </div>
               <p className="text-[12px] text-muted leading-relaxed">
-                Évitez les variables continues et les identifiants : chaque valeur y forme un
-                élément unique, qui n'apparaît qu'une fois et ne peut donc participer à aucune
-                régularité. Discrétisez-les d'abord au Prétraitement.
+                {t('spe.association.layout.wideNote')}
               </p>
             </>
           )}
 
           <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
             <Button onClick={onPreview} disabled={!ready || busy}>
-              <Eye size={15} />{busy ? 'Lecture…' : 'Voir les transactions'}
+              <Eye size={15} />{busy ? t('spe.association.layout.reading') : t('spe.association.layout.viewTransactions')}
             </Button>
             {!ready && (
               <span className="text-[12.5px] text-muted">
                 {layout === 'long'
-                  ? 'Choisissez les deux colonnes.'
-                  : 'Retenez au moins deux colonnes : une règle relie au moins deux éléments.'}
+                  ? t('spe.association.layout.pickTwoCols')
+                  : t('spe.association.layout.keepTwoCols')}
               </span>
             )}
           </div>
@@ -298,7 +300,8 @@ function LayoutOption({ active, onSelect, title, description }) {
 --------------------------------------------------------------------------- */
 
 function PreviewPanel({ preview, params, onParams, busy, onMine }) {
-  const t = useRechartsTheme()
+  const { t } = useTranslation('modeling')
+  const theme = useRechartsTheme()
 
   return (
     <div className="space-y-6">
@@ -306,33 +309,33 @@ function PreviewPanel({ preview, params, onParams, busy, onMine }) {
       {preview.warnings.map((w, i) => <Alert key={i} tone="warning">{w}</Alert>)}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Tile label="Transactions" value={preview.n_transactions} digits={0} />
-        <Tile label="Éléments distincts" value={preview.n_items} digits={0} />
-        <Tile label="Éléments par transaction" value={preview.mean_items} digits={2} hint="en moyenne" />
+        <Tile label={t('spe.association.preview.transactions')} value={preview.n_transactions} digits={0} />
+        <Tile label={t('spe.association.preview.distinctItems')} value={preview.n_items} digits={0} />
+        <Tile label={t('spe.association.preview.itemsPerTransaction')} value={preview.mean_items} digits={2} hint={t('spe.association.preview.onAverage')} />
       </div>
 
       <Panel>
         <PanelHeader aside={<span className="font-mono text-[11px] text-subtle">
-          {preview.top_items.length} plus fréquents
+          {t('spe.association.preview.topCount', { n: preview.top_items.length })}
         </span>}>
-          Éléments les plus fréquents
+          {t('spe.association.preview.topItemsTitle')}
         </PanelHeader>
         <PanelBody>
           <div style={{ height: Math.max(200, 22 * preview.top_items.length) }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={preview.top_items} layout="vertical"
                         margin={{ top: 4, right: 24, bottom: 4, left: 8 }}>
-                <CartesianGrid stroke={t.grid.stroke} horizontal={false} />
-                <XAxis type="number" tick={t.xAxis.tick} axisLine={t.xAxis.axisLine} tickLine={false}
+                <CartesianGrid stroke={theme.grid.stroke} horizontal={false} />
+                <XAxis type="number" tick={theme.xAxis.tick} axisLine={theme.xAxis.axisLine} tickLine={false}
                        tickFormatter={(v) => `${Math.round(100 * v)} %`} />
                 <YAxis type="category" dataKey="item" width={160}
-                       tick={{ ...t.yAxis.tick, fontSize: 11 }} axisLine={false} tickLine={false} />
-                <Tooltip cursor={{ fill: t.cursorFill }}
+                       tick={{ ...theme.yAxis.tick, fontSize: 11 }} axisLine={false} tickLine={false} />
+                <Tooltip cursor={{ fill: theme.cursorFill }}
                          content={<ChartTooltip rows={(p) => [
-                           { key: 's', label: 'Support', value: `${(100 * p.support).toFixed(1)} %` },
-                           { key: 'n', label: 'Transactions', value: p.count },
+                           { key: 's', label: t('spe.association.preview.support'), value: `${(100 * p.support).toFixed(1)} %` },
+                           { key: 'n', label: t('spe.association.preview.transactions'), value: p.count },
                          ]} />} />
-                <Bar dataKey="support" name="Support" radius={[0, 3, 3, 0]}>
+                <Bar dataKey="support" name={t('spe.association.preview.support')} radius={[0, 3, 3, 0]}>
                   {preview.top_items.map((it, i) => (
                     <Cell key={it.item}
                           fill={it.support >= params.min_support ? 'var(--accent)' : 'var(--fg-subtle)'} />
@@ -342,57 +345,46 @@ function PreviewPanel({ preview, params, onParams, busy, onMine }) {
             </ResponsiveContainer>
           </div>
           <p className="mt-2 text-[12px] text-muted leading-relaxed">
-            En couleur pleine, les éléments qui franchissent le support minimum actuel
-            ({(100 * params.min_support).toFixed(1)} %). Les autres disparaîtront de la recherche.
+            {t('spe.association.preview.colorNote', { pct: (100 * params.min_support).toFixed(1) })}
           </p>
         </PanelBody>
       </Panel>
 
       <Panel>
         <PanelHeader aside={
-          <InfoPopover ariaLabel="Comment choisir les seuils ?">
-            <p className="mb-2">
-              Le <strong>support</strong> est la part des transactions où la combinaison apparaît.
-              Il commande le coût du calcul : trop bas, le nombre de combinaisons explose.
-            </p>
-            <p className="mb-2">
-              La <strong>confiance</strong> est la probabilité de trouver la conclusion quand la
-              condition est présente. Elle trompe seule : un élément présent partout donne une
-              confiance élevée sans rien apprendre.
-            </p>
-            <p>
-              Le <strong>lift</strong> corrige ce biais en comparant à l'indépendance. C'est la
-              mesure à regarder en premier.
-            </p>
+          <InfoPopover ariaLabel={t('spe.association.thresholds.helpAria')}>
+            <p className="mb-2">{t('spe.association.thresholds.helpSupport')}</p>
+            <p className="mb-2">{t('spe.association.thresholds.helpConfidence')}</p>
+            <p>{t('spe.association.thresholds.helpLift')}</p>
           </InfoPopover>
         }>
-          Seuils de recherche
+          {t('spe.association.thresholds.title')}
         </PanelHeader>
         <PanelBody className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <NumberField
-              id="min-support" label="Support minimum" suffix="%"
+              id="min-support" label={t('spe.association.thresholds.minSupport')} suffix="%"
               value={Math.round(1000 * params.min_support) / 10}
               onChange={(v) => onParams({ ...params, min_support: v / 100 })}
               min={0.1} max={90} step={0.1}
-              hint={`Suggéré : ${(100 * preview.suggested_min_support).toFixed(1)} %`}
+              hint={t('spe.association.thresholds.suggested', { pct: (100 * preview.suggested_min_support).toFixed(1) })}
             />
             <NumberField
-              id="min-confidence" label="Confiance minimale" suffix="%"
+              id="min-confidence" label={t('spe.association.thresholds.minConfidence')} suffix="%"
               value={Math.round(100 * params.min_confidence)}
               onChange={(v) => onParams({ ...params, min_confidence: v / 100 })}
               min={10} max={100} step={5}
             />
             <NumberField
-              id="min-lift" label="Lift minimum"
+              id="min-lift" label={t('spe.association.thresholds.minLift')}
               value={params.min_lift}
               onChange={(v) => onParams({ ...params, min_lift: v })}
               min={0.5} max={5} step={0.05}
-              hint="1 = indépendance"
+              hint={t('spe.association.thresholds.liftHint')}
             />
             <div>
-              <Label htmlFor="max-size" hint="Le coût croît très vite au-delà de 3">
-                Éléments par combinaison
+              <Label htmlFor="max-size" hint={t('spe.association.thresholds.maxSizeHint')}>
+                {t('spe.association.thresholds.maxSize')}
               </Label>
               <Select id="max-size" value={String(params.max_size)}
                       onChange={(e) => onParams({ ...params, max_size: Number(e.target.value) })}>
@@ -403,10 +395,10 @@ function PreviewPanel({ preview, params, onParams, busy, onMine }) {
 
           <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
             <Button onClick={onMine} disabled={busy}>
-              <Play size={15} />{busy ? 'Recherche…' : 'Chercher les règles'}
+              <Play size={15} />{busy ? t('spe.association.thresholds.searching') : t('spe.association.thresholds.search')}
             </Button>
             <span className="text-[12px] text-muted">
-              La recherche porte sur {preview.n_transactions} transaction(s).
+              {t('spe.association.thresholds.scope', { n: preview.n_transactions })}
             </span>
           </div>
 
@@ -444,8 +436,10 @@ function NumberField({ id, label, value, onChange, min, max, step, suffix, hint 
 --------------------------------------------------------------------------- */
 
 function RulesPanel({ result, sessionId }) {
-  const t = useRechartsTheme()
+  const { t } = useTranslation('modeling')
+  const theme = useRechartsTheme()
   const [sort, setSort] = useState('lift')
+  const join = t('spe.association.itemJoin')
 
   const rules = useMemo(() => {
     const copy = [...result.rules]
@@ -474,8 +468,8 @@ function RulesPanel({ result, sessionId }) {
     return (
       <div className="space-y-4">
         <Alert tone="warning">{result.message_fr}</Alert>
-        <Empty icon={ShoppingBasket} title="Aucune règle ne franchit les seuils"
-               description="Baissez la confiance minimale avant de toucher au support : c'est elle qui filtre le plus fort." />
+        <Empty icon={ShoppingBasket} title={t('spe.association.rules.noneTitle')}
+               description={t('spe.association.rules.noneDesc')} />
       </div>
     )
   }
@@ -487,9 +481,9 @@ function RulesPanel({ result, sessionId }) {
       <Card>
         <CardBody className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap gap-2">
-            <Badge tone="neutral">{result.n_transactions} transactions</Badge>
-            <Badge tone="neutral">{result.n_itemsets} combinaisons fréquentes</Badge>
-            <Badge tone="accent">{result.n_rules} règles</Badge>
+            <Badge tone="neutral">{t('spe.association.rules.badgeTransactions', { n: result.n_transactions })}</Badge>
+            <Badge tone="neutral">{t('spe.association.rules.badgeItemsets', { n: result.n_itemsets })}</Badge>
+            <Badge tone="accent">{t('spe.association.rules.badgeRules', { n: result.n_rules })}</Badge>
           </div>
           <a
             href={api.modeling.association.exportUrl(sessionId)}
@@ -500,7 +494,7 @@ function RulesPanel({ result, sessionId }) {
                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
           >
             <Download size={15} strokeWidth={1.9} />
-            Exporter les règles
+            {t('spe.association.rules.export')}
           </a>
         </CardBody>
       </Card>
@@ -508,8 +502,8 @@ function RulesPanel({ result, sessionId }) {
       <Panel>
         <PanelHeader aside={
           <div className="flex items-center gap-2">
-            <span className="text-[11.5px] text-subtle">Trier par</span>
-            {[['lift', 'lift'], ['confidence', 'confiance'], ['support', 'support']].map(([id, label]) => (
+            <span className="text-[11.5px] text-subtle">{t('spe.association.rules.sortBy')}</span>
+            {[['lift', t('spe.association.rules.sortLift')], ['confidence', t('spe.association.rules.sortConfidence')], ['support', t('spe.association.rules.sortSupport')]].map(([id, label]) => (
               <button
                 key={id}
                 type="button"
@@ -526,26 +520,26 @@ function RulesPanel({ result, sessionId }) {
             ))}
           </div>
         }>
-          Règles trouvées
+          {t('spe.association.rules.title')}
         </PanelHeader>
         <PanelBody className="p-0">
           <div className="overflow-x-auto max-h-[520px] overflow-y-auto">
             <table className="w-full text-[12.5px] border-collapse">
               <thead className="sticky top-0 bg-surface-2">
                 <tr className="text-left text-subtle border-b border-border">
-                  <th className="py-2 px-3 font-medium">Si…</th>
-                  <th className="py-2 px-3 font-medium">alors…</th>
-                  <th className="py-2 px-3 font-medium text-right">Support</th>
-                  <th className="py-2 px-3 font-medium text-right">Confiance</th>
-                  <th className="py-2 px-3 font-medium text-right">Lift</th>
-                  <th className="py-2 px-3 font-medium text-right">Transactions</th>
+                  <th className="py-2 px-3 font-medium">{t('spe.association.rules.thIf')}</th>
+                  <th className="py-2 px-3 font-medium">{t('spe.association.rules.thThen')}</th>
+                  <th className="py-2 px-3 font-medium text-right">{t('spe.association.preview.support')}</th>
+                  <th className="py-2 px-3 font-medium text-right">{t('spe.association.rules.sortConfidence')}</th>
+                  <th className="py-2 px-3 font-medium text-right">{t('spe.association.rules.sortLift')}</th>
+                  <th className="py-2 px-3 font-medium text-right">{t('spe.association.preview.transactions')}</th>
                 </tr>
               </thead>
               <tbody>
                 {rules.map((r, i) => (
                   <tr key={i} className="border-b border-border last:border-0 hover:bg-surface-2">
-                    <td className="py-2 px-3 text-fg">{r.antecedent.join(' et ')}</td>
-                    <td className="py-2 px-3 text-fg font-medium">{r.consequent.join(' et ')}</td>
+                    <td className="py-2 px-3 text-fg">{r.antecedent.join(join)}</td>
+                    <td className="py-2 px-3 text-fg font-medium">{r.consequent.join(join)}</td>
                     <td className="py-2 px-3 text-right font-mono tabular-nums text-muted">
                       {(100 * r.support).toFixed(1)} %
                     </td>
@@ -570,7 +564,7 @@ function RulesPanel({ result, sessionId }) {
       </Panel>
 
       <Panel>
-        <PanelHeader>Lecture de la meilleure règle</PanelHeader>
+        <PanelHeader>{t('spe.association.rules.bestRuleTitle')}</PanelHeader>
         <PanelBody>
           <p className="text-[13px] text-fg leading-relaxed">{rules[0].reading_fr}</p>
         </PanelBody>
@@ -578,28 +572,26 @@ function RulesPanel({ result, sessionId }) {
 
       {liftBins.length > 0 && (
         <Panel>
-          <PanelHeader>Distribution du lift</PanelHeader>
+          <PanelHeader>{t('spe.association.rules.liftDistTitle')}</PanelHeader>
           <PanelBody className="space-y-3">
             <div style={{ height: 200 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={liftBins} margin={{ top: 8, right: 16, bottom: 8, left: 4 }}>
-                  <CartesianGrid stroke={t.grid.stroke} vertical={false} />
+                  <CartesianGrid stroke={theme.grid.stroke} vertical={false} />
                   <XAxis dataKey="center" tickFormatter={(v) => num(v, 2)}
-                         tick={t.xAxis.tick} axisLine={t.xAxis.axisLine} tickLine={false} />
-                  <YAxis tick={t.yAxis.tick} axisLine={false} tickLine={false} width={40} />
-                  <Tooltip cursor={{ fill: t.cursorFill }}
+                         tick={theme.xAxis.tick} axisLine={theme.xAxis.axisLine} tickLine={false} />
+                  <YAxis tick={theme.yAxis.tick} axisLine={false} tickLine={false} width={40} />
+                  <Tooltip cursor={{ fill: theme.cursorFill }}
                            content={<ChartTooltip rows={(p) => [
-                             { key: 'l', label: 'Lift', value: num(p.center, 3) },
-                             { key: 'n', label: 'Règles', value: p.count },
+                             { key: 'l', label: t('spe.association.rules.sortLift'), value: num(p.center, 3) },
+                             { key: 'n', label: t('spe.association.rules.rulesWord'), value: p.count },
                            ]} />} />
-                  <Bar dataKey="count" name="Règles" radius={[3, 3, 0, 0]} fill="var(--accent)" />
+                  <Bar dataKey="count" name={t('spe.association.rules.rulesWord')} radius={[3, 3, 0, 0]} fill="var(--accent)" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
             <p className="text-[12px] text-muted leading-relaxed">
-              Un lift qui se masse juste au-dessus de 1 signale des cooccurrences à peine
-              distinguables du hasard. Les règles qui méritent un commentaire sont celles de la
-              queue droite.
+              {t('spe.association.rules.liftDistNote')}
             </p>
           </PanelBody>
         </Panel>

@@ -1,0 +1,383 @@
+{
+  "page": {
+    "moduleEyebrow": "Module 03 · Bivariate analysis",
+    "taglineEyebrow": "Two variables, one relationship",
+    "heroTitlePrefix": "Describing isn't enough: you have to",
+    "heroTitleAccent": "connect",
+    "heroTitleSuffix": ".",
+    "heroSubtitle": "Four independent tool families: analyzing a pair, the global correlation matrix, the weighted word cloud, and export. Navigate freely.",
+    "analysisError": "Error during analysis",
+    "groups": {
+      "analysis": "Analysis & visualization",
+      "matrix": "Correlation matrix",
+      "wordcloud": "Word cloud",
+      "export": "Export"
+    },
+    "analysisSection": {
+      "eyebrow": "Analyzing a pair",
+      "title": "Choose the pair to analyze.",
+      "subtitle": "An explanatory variable (X), a variable to explain (Y). The type of analysis follows directly from the detected types."
+    },
+    "matrixSection": {
+      "eyebrow": "Overview",
+      "title": "Correlation matrix.",
+      "subtitle": "Co-variations between all quantitative variables at once, to spot pairs worth a closer look. Then refine with your own variables and method."
+    },
+    "wordcloudSection": {
+      "eyebrow": "Text variables × quantitative",
+      "title": "Weighted word cloud.",
+      "subtitle": "Link a text variable to a quantitative one: each word grows with the quantitative value it carries."
+    },
+    "exportSection": {
+      "eyebrow": "Take the results with you",
+      "title": "Export.",
+      "subtitle": "Download the current pair's analysis, or move on to modeling."
+    },
+    "exportEmpty": {
+      "title": "Nothing to export yet",
+      "description": "Run an analysis in the \"Analysis & visualization\" group first, then come back here."
+    },
+    "emptyAnalysis": {
+      "titleLoaded": "Choose a pair, then run the analysis.",
+      "titleNotLoaded": "No dataset in this session.",
+      "descriptionLoaded": "The chart, the tests, then the interpretation will appear here once a pair has been submitted.",
+      "descriptionNotLoaded": "Go through the Processing module to load a file, then come back here."
+    }
+  },
+  "sidebar": {
+    "summary": "Contents",
+    "activeSession": "Active session",
+    "rows": "rows",
+    "cols": "col.",
+    "noSession": "No session",
+    "noSessionBody": "Load a dataset in the Processing module first.",
+    "sections": {
+      "pair": { "label": "Pair", "tip": "Choice · Type" },
+      "analysis": { "label": "Analysis", "tip": "Tests · Effect" },
+      "matrix": { "label": "Matrix", "tip": "Correlations" },
+      "export": { "label": "Export", "tip": "XLSX" }
+    }
+  },
+  "typeLabel": {
+    "quant_quant": "Quantitative × Quantitative",
+    "quant_qual": "Quantitative × Qualitative",
+    "qual_qual": "Qualitative × Qualitative"
+  },
+  "pairPicker": {
+    "noDataset": "No dataset in this session. Go through the Processing module to load one.",
+    "loading": "Loading…",
+    "loadError": "Error loading variables",
+    "panelTitle": "Pair to analyze",
+    "panelAside": "{{count}} variables · {{quant}} quant. · {{qual}} qual.",
+    "varX": { "label": "Variable X", "hint": "Independent / explanatory" },
+    "varY": { "label": "Variable Y", "hint": "Dependent / to explain" },
+    "swapTitle": "Swap X and Y",
+    "sameVarWarning": "Select two different variables.",
+    "detectedTypeLabel": "Detected analysis type",
+    "typeHelp": {
+      "quant_quant": "We measure co-variation: Pearson, Spearman, Kendall, and a linear regression.",
+      "quant_qual": "We compare the distributions of X across Y's categories: ANOVA, Kruskal-Wallis, η².",
+      "qual_qual": "We test independence between categories: χ², Cramér's V, Fisher if 2×2."
+    },
+    "selectionLabel": "Selection",
+    "selectionPrompt": "Choose a variable X and a variable Y.",
+    "selectPlaceholder": "Select…",
+    "pillQuant": "Quant.",
+    "pillQual": "Qual.",
+    "optionQuant": "quant.",
+    "optionQual": "qual.",
+    "uniqueCount": "{{count}} unique",
+    "missingPct": "{{pct}}% ∅",
+    "analyzeButton": "Analyze"
+  },
+  "analysisCard": {
+    "nOfTotalDropped": "n = {{kept}} out of {{total}} ({{dropped}} pairs dropped for missing values)",
+    "nOnly": "n = {{kept}}",
+    "chartTypeAriaLabel": "Chart type",
+    "chartChangeError": "Error while changing the chart",
+    "statisticsPanelTitle": "Statistical tests",
+    "readingPanelTitle": "Reading",
+    "pistesLabel": "Suggestions",
+    "blocks": {
+      "correlations": "Correlations",
+      "regression": "Regression",
+      "normality": "Normality",
+      "meansComparison": "Comparison of means",
+      "varianceEquality": "Equality of variances",
+      "description": "Description",
+      "independence": "Independence",
+      "association": "Association",
+      "table": "Table",
+      "effectSizes": "Effect sizes"
+    },
+    "rows": {
+      "pearsonR": "Pearson r",
+      "spearmanRho": "Spearman ρ",
+      "kendallTau": "Kendall τ",
+      "slope": "Slope",
+      "intercept": "Intercept",
+      "rSquared": "R²",
+      "slopePValue": "p-value (slope)",
+      "shapiro": "Shapiro {{var}}",
+      "jarqueBera": "Jarque-Bera {{var}}",
+      "anovaF": "ANOVA F",
+      "welchT": "Welch t (2 grp.)",
+      "kruskalH": "Kruskal-Wallis H",
+      "levene": "Levene",
+      "bartlett": "Bartlett",
+      "quantVariable": "Quantitative variable",
+      "qualVariable": "Qualitative variable",
+      "nGroups": "Number of groups",
+      "chi2": "χ²",
+      "degreesFreedom": "Degrees of freedom",
+      "chi2Critical": "Critical χ² (α=5%)",
+      "fisherExact": "Fisher exact (2×2)",
+      "oddsRatio": "Odds ratio",
+      "cramersV": "Cramér's V",
+      "contingencyCoeff": "Contingency coeff.",
+      "lambdaGoodmanKruskal": "λ Goodman-Kruskal (Y|X)",
+      "rows": "Rows ({{var}})",
+      "cols": "Columns ({{var}})",
+      "totalObservations": "Total observations",
+      "lowFreqCells": "Cells <5 counts"
+    },
+    "humanKeys": {
+      "correlationInterpretation": "Correlation strength",
+      "varianceExplained": "Variance explained",
+      "rSquaredInterpretation": "R² effect size",
+      "etaSquaredInterpretation": "η² effect size",
+      "cramersVInterpretation": "Association strength"
+    },
+    "pValueLess": "p < {{threshold}}",
+    "pValueEq": "p = {{value}}"
+  },
+  "interpretation": {
+    "title": "Assistant's interpretation",
+    "generatedAutomatically": "Generated automatically",
+    "copy": "Copy",
+    "copied": "Copied",
+    "idleBody": "Get a plain-language reading of the relationship between these two variables: significance, effect size, and next steps. The figures remain your reference: the assistant complements them, it doesn't replace them.",
+    "generate": "Generate interpretation",
+    "unavailableBody": "Interpretation unavailable right now. The AI service isn't configured or returned no text.",
+    "retry": "Retry",
+    "errorBody": "The interpretation couldn't be generated. Check your connection, then retry."
+  },
+  "correlationMatrix": {
+    "noDataset": "Load a dataset in the Processing module first.",
+    "loading": "Loading…",
+    "loadError": "Error loading variables",
+    "computeError": "Error during computation",
+    "notEnoughVariables_none": "At least two quantitative variables are needed to compute a correlation matrix. None are available in this dataset.",
+    "notEnoughVariables_one": "At least two quantitative variables are needed to compute a correlation matrix. Only one is available in this dataset.",
+    "matrixTitle": "Global correlation matrix",
+    "matrixSubtitle": "{{method}} · {{count}} variables",
+    "matrixSubtitleComputing": "Computing",
+    "matrixHelp": "Each cell gives the correlation coefficient between two variables. Blue marks variables that move in the same direction, red the opposite direction, and the paler the color, the weaker the link. Only the lower triangle is shown, since the matrix is symmetric. Two reading warnings: a correlation near zero doesn't rule out a non-linear link, which this coefficient can't detect, and a strong correlation says nothing about the direction of causation. Rules of thumb: above 0.7 in absolute value the link is strong, above 0.5 moderate, above 0.3 weak.",
+    "placeholderText": "The correlation matrix will appear here.",
+    "rankedPairsTitle": "Notable pairs",
+    "rankedPairsEmpty": "No pair above |r| ≥ 0.7 or below |r| ≤ 0.3.",
+    "table": {
+      "variableA": "Variable A",
+      "variableB": "Variable B",
+      "r": "r",
+      "strength": "Strength",
+      "direction": "Direction"
+    },
+    "directionPositive": "positive",
+    "directionNegative": "negative",
+    "refineTitle": "Refine: choose the variables and method",
+    "aside": "{{selected}}/{{total}} variables",
+    "methodLabel": "Method",
+    "methodOptions": {
+      "pearson": "Pearson (linear)",
+      "spearman": "Spearman (ranks)",
+      "kendall": "Kendall (concordances)"
+    },
+    "methodHint": {
+      "pearson": "Linear: sensitive to outliers, assumes a linear relationship.",
+      "spearman": "Ranks: robust, captures any monotonic relationship (linear or not).",
+      "kendall": "Ranks: concordances and discordances. More stable on small samples."
+    },
+    "variablesLabel": "Quantitative variables",
+    "selectAll": "Select all ({{count}})",
+    "clear": "Clear",
+    "computeButton": "Compute matrix"
+  },
+  "wordCloud": {
+    "noDataset": "Load a dataset in the Processing module first.",
+    "loading": "Loading…",
+    "loadError": "Error loading variables",
+    "noQuant": "The word cloud weighs each word by a quantitative variable. No quantitative variable is available in this dataset.",
+    "infoTitle": "What is the word cloud for?",
+    "infoBody": "Each word grows larger as the chosen quantitative variable rises for it (mean or median). It's a quick way to spot the groups or terms tied to the highest values.",
+    "methodA": {
+      "title": "Method A · Categories of a categorical variable",
+      "hint": "For variables with many categories (more than {{threshold}} of them): city, occupation, product… Each category becomes a word, sized by the quantitative variable for that group.",
+      "emptyHint": "No categorical variable with more than {{threshold}} categories in this dataset."
+    },
+    "methodB": {
+      "title": "Method B · Words of a text variable",
+      "hint": "For free text: comments, opinions, descriptions… The text is split into words, and each word is sized by the quantitative variable of the rows where it appears.",
+      "emptyHint": "No text variable available in this dataset."
+    },
+    "categoricalVarLabel": "Categorical variable",
+    "textualVarLabel": "Text variable",
+    "quantVarLabel": "Quantitative variable (weighting)",
+    "estimatorLabel": "Estimator",
+    "estimatorMean": "Mean",
+    "estimatorMedian": "Median",
+    "generateButton": "Generate cloud",
+    "wordsCount": "{{count}} words",
+    "modalitiesCount": "({{count}} categories)",
+    "generatingText": "Generating the cloud…",
+    "noWordsError": "No word to display for this combination.",
+    "generationError": "Error while generating the cloud",
+    "imageAlt": "Word cloud: {{textVar}} weighted by {{quantVar}}",
+    "rangeLabel": "size ∝ {{min}} → {{max}}",
+    "placeholderText": "Choose your variables, then generate."
+  },
+  "exportSection": {
+    "reportTitle": "Excel report",
+    "reportBody": "Four sheets: a <accent>summary</accent> of the pair ({{x}} × {{y}}), the computed <accent>tests</accent>, the <accent>effect sizes</accent>, and the <accent>interpretation</accent> with recommendations. A fifth sheet (contingency table, per-group statistics, or regression residuals) is added depending on the analysis type.",
+    "downloadButton": "Download",
+    "exportError": "Error during export",
+    "nextStepLabel": "Next step",
+    "nextStepTitle": "Expand to more than two variables.",
+    "nextStepLink": "Multivariate analysis"
+  },
+  "charts": {
+    "groupCounts": "Counts: {{counts}}.",
+    "types": {
+      "scatter": "Scatter plot",
+      "residuals": "Regression residuals",
+      "density2d": "Joint density",
+      "boxplot": "Boxplots by group",
+      "violin": "Density by group",
+      "meanBar": "Means and confidence intervals",
+      "strip": "Observations by group",
+      "heatmap": "Cross-tabulation",
+      "groupedBar": "Counts by crossing",
+      "stackedBar": "Composition by category",
+      "mosaic": "Mosaic"
+    },
+    "meta": {
+      "scatter": {
+        "help": "Each point is an observation. The blue line is the least-squares linear fit, estimated on all observations even when the cloud only displays a sample of them. Look first at the SHAPE: a stretched-out cloud indicates a relationship, a round cloud no relationship, a curved cloud a real but non-linear relationship, which the correlation coefficient will underestimate. One or two far-off points can pivot the line on their own.",
+        "footnoteNoRegression": "n = {{n}}",
+        "footnote": "R² = {{r2}} · slope = {{slope}} · intercept = {{intercept}} · n = {{n}}{{sampled}}. Fit estimated on all {{n}} observations.",
+        "sampledSuffix": " · {{displayed}} points plotted out of {{total}}"
+      },
+      "residuals": {
+        "help": "The prediction error (residual) is plotted against the predicted value. The chart should look like a shapeless cloud, centered on the blue line. A funnel opening to the right signals non-constant variance: the regression's confidence intervals then become too optimistic. A curve signals a missing term in the model. The light band covers roughly two standard deviations of the residuals.",
+        "footnote": "Mean of residuals = {{mean}} · standard deviation = {{std}} · n = {{n}}. The band covers ± 2 standard deviations: a cloud that widens to the right signals non-constant variance."
+      },
+      "density2d": {
+        "help": "Where the scatter plot saturates, density takes over: it shows where observations actually concentrate. Useful when several thousand points overlap in the same spot and produce a uniform blur. Two separate dense zones can reveal two mixed sub-populations, which the overall correlation would hide.",
+        "footnoteKde": "Density estimated by Gaussian kernel",
+        "footnoteHistogram": "2D histogram (the kernel estimate did not converge)",
+        "footnote": "{{method}} · n = {{n}}. The more intense the area, the more observations concentrate there."
+      },
+      "boxplot": {
+        "help": "Each box summarizes a group with five numbers: the center line is the median, the box spans the first to third quartile (so it holds the central half of observations), the whiskers extend to 1.5 times the interquartile range. The isolated points are the values beyond those whiskers. Compare the medians' positions first, then the boxes' heights: very unequal spreads weaken the analysis of variance.",
+        "footnoteExtra": "The box covers the central 50%; the whiskers extend to 1.5 times the interquartile range."
+      },
+      "violin": {
+        "help": "The violin shows the full shape of each group's distribution, where the box only gives five numbers. It's the only chart that reveals a two-humped distribution, which a boxplot would present as perfectly ordinary. The dark bar at the center repeats the interquartile range, the light line the median.",
+        "footnoteExtra": "Density estimated by Gaussian kernel, computed by the server."
+      },
+      "meanBar": {
+        "help": "The bar gives the group's mean, the whisker its 95% confidence interval: the interval in which the true mean lies, at this confidence level. A wide interval comes from a small sample or high dispersion. Two clearly disjoint intervals indicate a solid gap, but the formal verdict remains the test shown below the chart.",
+        "footnote": "Bars: group mean. Whiskers: 95% confidence interval (Student's t distribution). Dashed line: overall mean. Two intervals that don't overlap signal a clear gap, but the formal test remains the one in the table below."
+      },
+      "strip": {
+        "help": "All the observations, spread out horizontally to avoid overlap. This is the most honest view for small samples, where a boxplot would give a false impression of robustness: with five observations, a median and quartiles don't mean much, and it's better to see the five points.",
+        "footnote": "Each point is an observation, spread out horizontally to avoid overlaps. At most 200 points per group are plotted."
+      },
+      "heatmap": {
+        "help": "The three views answer three questions. COUNTS give the raw table. PERCENTAGE OF TOTAL places each cell within the whole. STANDARDIZED RESIDUALS are the most informative: they measure how far each cell departs from what we'd observe if the two variables were independent. Beyond 2 in absolute value, the gap is worth commenting on; this is where the detail behind the chi-square test's single number can be read.",
+        "footnote": "{{nRows}} categories of {{xLabel}} × {{nCols}} of {{yLabel}} · {{total}} observations.",
+        "residualsHelp": "A residual above 2 in absolute value signals a cell that clearly departs from what we'd expect if the two variables were independent. Blue marks a higher count than expected, red a lower one."
+      },
+      "groupedBar": {
+        "help": "The bars sit side by side and are scaled to raw counts: two bars of equal length represent the same number of observations. This is the most direct reading of a cross-tabulation, one the other three views don't give. Stacked bars bring every category to 100% and make counts disappear; the mosaic restores them through column width, at the cost of a less immediate comparison. Look here to see if a group is too small for its composition to be worth commenting on: a group of ten observations produces percentages that swing by ten points as soon as one observation changes cell.",
+        "footnote": "Raw counts, not brought to 100%. Two bars of equal length represent the same number of observations, whatever their group's size.{{alerte}} {{total}} observations.",
+        "alerte": " The smallest category of {{xLabel}} has only {{count}} observations: read its bars with caution."
+      },
+      "stackedBar": {
+        "help": "Each bar is brought to 100%, which allows comparing compositions even when counts differ greatly. Watch the trade-off: a bar built on 12 observations occupies the same length as one built on 12,000. The actual count appears on hover, and the mosaic gives the view that accounts for sizes.",
+        "footnote": "Each bar brings a category of {{xLabel}} to 100%, to compare compositions even when counts differ sharply. Click a legend entry to remove it. {{total}} observations."
+      },
+      "mosaic": {
+        "help": "The mosaic corrects exactly what stacked bars hide: here a column's width is proportional to the category's count. A thin column rests on few observations, so its composition is fragile. Each cell's area is proportional to the crossing's count, which makes what really matters in the table visible at a glance.",
+        "footnote": "A column's width is proportional to the count of {{xLabel}}'s category; its vertical split gives the breakdown of {{yLabel}} within it. {{total}} observations."
+      },
+      "default": { "title": "Chart" }
+    },
+    "correlationMatrix": {
+      "footnote": "Only the lower triangle is shown: the matrix is symmetric. Blue, variables move in the same direction; red, in opposite directions; the paler the color, the weaker the link. {{methodSuffix}}",
+      "footnoteMethodSuffix": "Method: {{method}}.",
+      "ariaLabel": "Correlation matrix of {{count}} variables{{methodSuffix}}",
+      "ariaLabelMethodSuffix": ", method {{method}}",
+      "colorbarTitle": "r"
+    },
+    "traceNames": {
+      "observations": "Observations",
+      "linearFit": "Linear fit",
+      "residuals": "Residuals",
+      "twoStdBand": "± 2 standard deviations",
+      "outliers": "Outliers",
+      "mean": "Mean"
+    },
+    "hover": {
+      "xLabel": "{{label}}: %{x}",
+      "yLabel": "{{label}}: %{y}",
+      "residualValue": "Residual: %{y}",
+      "fitFormula": "Fit: y = {{slope}} x {{sign}} {{intercept}}",
+      "densityXY": "{{xLabel}}: %{x:.3g}<br>{{yLabel}}: %{y:.3g}<br>density: %{z:.3g}",
+      "violinTooltip": "{{label}}<br>median {{median}}<br>Q1 {{q1}} · Q3 {{q3}}<br>n = {{n}}",
+      "meanLabel": "mean",
+      "ci95Label": "95% CI:",
+      "rangeTo": "to",
+      "stripPoint": "{{label}}<br>{{quantLabel}}: %{y:.4g}",
+      "heatmapCounts": "{{xLabel}}: %{y}<br>{{yLabel}}: %{x}<br>count: %{z:.0f}",
+      "heatmapPct": "{{xLabel}}: %{y}<br>{{yLabel}}: %{x}<br>share: %{z:.2f} %",
+      "heatmapResiduals": "{{xLabel}}: %{y}<br>{{yLabel}}: %{x}<br>residual: %{z:.3f}",
+      "stackedBar": "{{xLabel}}: %{y}<br>{{yLabel}}: {{col}}<br>share: %{x:.1f} %<br>count: %{customdata[0]:.0f} out of %{customdata[1]:.0f}",
+      "groupedBar": "{{xLabel}}: %{y}<br>{{yLabel}}: {{col}}<br>count: %{x:.0f} out of %{customdata[0]:.0f}<br>share: %{customdata[1]:.1f} %",
+      "mosaic": "{{xLabel}}: %{customdata[0]}<br>{{yLabel}}: {{col}}<br>share: %{y:.1f} %<br>count: %{customdata[1]:.0f} out of %{customdata[2]:.0f}",
+      "correlation": "%{y} × %{x}<br>coefficient: %{z:.4f}"
+    },
+    "axis": {
+      "predicted": "Predicted ({{y}})",
+      "residual": "Residual",
+      "density": "Density",
+      "effective": "Count",
+      "compositionAccordingTo": "Composition by {{y}}",
+      "widthProportionalTo": "{{x}} · width proportional to count",
+      "partOf": "Share of {{y}}"
+    },
+    "colorbar": {
+      "counts": "Count",
+      "pct": "% of total",
+      "residual": "Residual"
+    },
+    "views": {
+      "counts": "Counts",
+      "pct": "% of total",
+      "residuals": "Standardized residuals"
+    },
+    "ariaLabels": {
+      "scatter": "Scatter plot of {{y}} against {{x}}, {{n}} observations",
+      "residuals": "Residuals against predicted values",
+      "density2d": "Joint density of {{x}} and {{y}}",
+      "boxplot": "Distribution of {{quant}} by {{qual}}",
+      "violin": "Density of {{quant}} by {{qual}}",
+      "meanBar": "Mean of {{quant}} by {{qual}}, with confidence intervals",
+      "strip": "Observations of {{quant}} by {{qual}}",
+      "heatmap": "Cross-tabulation of {{x}} and {{y}}",
+      "stackedBar": "Composition of {{y}} within each category of {{x}}",
+      "groupedBar": "Counts of {{y}} by category of {{x}}",
+      "mosaic": "Mosaic crossing {{x}} and {{y}}"
+    }
+  }
+}

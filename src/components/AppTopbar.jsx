@@ -1,7 +1,9 @@
 import { Link, useLocation } from 'react-router-dom'
 import { Sun, Moon, PanelLeft } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useTheme } from '../context/ThemeContext.jsx'
 import { findActivePage } from '../lib/nav.js'
+import LanguageToggle from './shared/LanguageToggle.jsx'
 
 /**
  * Barre supérieure horizontale.
@@ -11,6 +13,7 @@ import { findActivePage } from '../lib/nav.js'
  * Les états actif/survol des onglets utilisent un léger voile blanc (barre colorée).
  */
 export default function AppTopbar({ onToggleSidebar }) {
+  const { t } = useTranslation()
   const { theme, toggle } = useTheme()
   const { pathname } = useLocation()
   const page = findActivePage(pathname)
@@ -25,7 +28,7 @@ export default function AppTopbar({ onToggleSidebar }) {
       {/* Repli de la sidebar (utile sur petit écran) */}
       <button
         onClick={onToggleSidebar}
-        aria-label="Afficher ou masquer le menu"
+        aria-label={t('sidebar.toggleLabel')}
         className="grid place-items-center w-9 h-9 rounded-token hover:bg-white/10 transition-colors duration-token lg:hidden"
         style={{ color: 'var(--navbar-fg)' }}
       >
@@ -61,12 +64,13 @@ export default function AppTopbar({ onToggleSidebar }) {
         </>
       )}
 
-      {/* Bascule de thème (à droite) */}
+      {/* Bascules de langue et de thème (à droite) */}
       <div className="ml-auto flex items-center gap-2">
+        <LanguageToggle variant="navbar" />
         <button
           onClick={toggle}
-          aria-label="Changer le thème"
-          title={theme === 'dark' ? 'Passer en clair' : 'Passer en sombre'}
+          aria-label={t('theme.toggleLabel')}
+          title={theme === 'dark' ? t('theme.switchToLight') : t('theme.switchToDark')}
           className="grid place-items-center w-9 h-9 rounded-token bg-white/10 hover:bg-white/20 transition-colors duration-token"
           style={{ color: 'var(--navbar-fg)' }}
         >

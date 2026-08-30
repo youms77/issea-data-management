@@ -1768,6 +1768,105 @@ MODULE_LABELS = {
 }
 
 
+def _label_localized(key: str, fr_map: dict, en_attr: str, default: str | None = None) -> str:
+    """Libellé d'un identifiant partagé (métrique, diagnostic, sous-module…),
+    localisé à la lecture. ``en_attr`` est le nom du dict correspondant dans
+    ``ml_registry_en``. Retombe sur le français puis sur ``default``/la clé."""
+    from backend.i18n import lang_get
+
+    fallback = fr_map.get(key, default if default is not None else key)
+    if lang_get() != "en":
+        return fallback
+    from backend import ml_registry_en
+    en_map = getattr(ml_registry_en, en_attr, {})
+    return en_map.get(key, fr_map.get(key, default if default is not None else key))
+
+
+def metric_label(key: str) -> str:
+    return _label_localized(key, METRIC_LABELS, "METRIC_LABELS_EN", key.upper())
+
+
+def diagnostic_label(key: str) -> str:
+    return _label_localized(key, DIAGNOSTIC_LABELS, "DIAGNOSTIC_LABELS_EN")
+
+
+def precheck_label(key: str) -> str:
+    return _label_localized(key, PRECHECK_LABELS, "PRECHECK_LABELS_EN")
+
+
+def submodule_label(key: str) -> str:
+    return _label_localized(key, SUBMODULE_LABELS, "SUBMODULE_LABELS_EN")
+
+
+def module_label(key: str) -> str:
+    return _label_localized(key, MODULE_LABELS, "MODULE_LABELS_EN")
+
+
+def model_label(model_id: str) -> str:
+    """Libellé du modèle, localisé (FR par défaut, EN via la surcouche)."""
+    from backend.i18n import lang_get
+    entry = MODEL_REGISTRY.get(model_id, {})
+    fr = entry.get("label", model_id)
+    if lang_get() != "en":
+        return fr
+    from backend.ml_registry_en import MODEL_TEXT_EN
+    return MODEL_TEXT_EN.get(model_id, {}).get("label", fr)
+
+
+def _localize_entry(entry: dict) -> dict:
+    """Copie localisée d'une entrée du registre selon la langue courante.
+
+    Parade « source FR + surcouche EN + localisation à la lecture » : en
+    français, l'entrée est renvoyée telle quelle ; en anglais, une copie
+    profonde est faite et seules les feuilles de texte traduisibles
+    (``label``, ``description``, ``conditions``, ``limits``, ``notes``,
+    ``hypotheses`` et les ``label_fr``/``help_fr`` des hyperparamètres) sont
+    remplacées par leur version anglaise. Les listes de prechecks/diagnostics/
+    metrics, les ``choices`` (valeurs envoyées au backend), les presets et
+    toute la structure restent intacts. Toute clé absente de la surcouche
+    retombe sur le français.
+    """
+    from backend.i18n import lang_get
+
+    if lang_get() != "en":
+        return entry
+
+    import copy
+    from backend.ml_registry_en import MODEL_TEXT_EN, HP_TEXT_EN
+
+    e = copy.deepcopy(entry)
+    tx = MODEL_TEXT_EN.get(e.get("id"), {})
+    for key in ("label", "description", "conditions", "limits", "notes", "hypotheses"):
+        if key in tx:
+            e[key] = tx[key]
+
+    hp = HP_TEXT_EN.get(e.get("id"), {})
+    schema = e.get("hyperparams", {}).get("schema", {})
+    for field, spec in schema.items():
+        if field in hp and isinstance(spec, dict):
+            if "label" in hp[field]:
+                spec["label_fr"] = hp[field]["label"]
+            if "help" in hp[field]:
+                spec["help_fr"] = hp[field]["help"]
+    return e
+
+
+def _module_label(module_id: str) -> str:
+    from backend.i18n import lang_get
+    if lang_get() == "en":
+        from backend.ml_registry_en import MODULE_LABELS_EN
+        return MODULE_LABELS_EN.get(module_id, MODULE_LABELS.get(module_id, module_id))
+    return MODULE_LABELS.get(module_id, module_id)
+
+
+def _submodule_label(sub_id: str) -> str:
+    from backend.i18n import lang_get
+    if lang_get() == "en":
+        from backend.ml_registry_en import SUBMODULE_LABELS_EN
+        return SUBMODULE_LABELS_EN.get(sub_id, SUBMODULE_LABELS.get(sub_id, sub_id))
+    return SUBMODULE_LABELS.get(sub_id, sub_id)
+
+
 def registry_grouped() -> dict:
     """Registre groupé par module puis sous-module, prêt pour le frontend.
 
@@ -1775,12 +1874,17 @@ def registry_grouped() -> dict:
     liste) : les classifieurs ML sont partagés entre binaire et multinomial.
     Dans chaque sous-module, les modèles sont triés par ``priority`` croissant
     (0 = mis en avant, ex. logistique, multinomial, ordonné).
+
+    Localisé à la lecture (FR par défaut, EN via la surcouche
+    ``ml_registry_en.py``) : c'est le SEUL point où le texte du registre est
+    servi au client.
     """
     grouped: dict = {}
-    for entry in MODEL_REGISTRY.values():
+    for raw in MODEL_REGISTRY.values():
+        entry = _localize_entry(raw)
         mod = grouped.setdefault(entry["module"], {
             "id": entry["module"],
-            "label": MODULE_LABELS.get(entry["module"], entry["module"]),
+            "label": _module_label(entry["module"]),
             "submodules": {},
         })
         subs = entry["submodule"]
@@ -1789,7 +1893,7 @@ def registry_grouped() -> dict:
         for sub_id in subs:
             sub = mod["submodules"].setdefault(sub_id, {
                 "id": sub_id,
-                "label": SUBMODULE_LABELS.get(sub_id, sub_id),
+                "label": _submodule_label(sub_id),
                 "models": [],
             })
             sub["models"].append(entry)

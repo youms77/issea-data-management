@@ -21,6 +21,7 @@ from backend.utils.stats_utils import (
 )
 from backend.session_store import get_value
 from backend.serialization import clean
+from backend.i18n import tr
 
 router = APIRouter(prefix="/api/multivariate", tags=["multivariate"])
 
@@ -28,7 +29,7 @@ router = APIRouter(prefix="/api/multivariate", tags=["multivariate"])
 def _get_df(session_id: str) -> pd.DataFrame:
     df = get_value(session_id, "processed_data")
     if df is None:
-        raise HTTPException(status_code=404, detail="Session ou données introuvables")
+        raise HTTPException(status_code=404, detail=tr("mv.session_not_found"))
     return df
 
 
@@ -106,23 +107,23 @@ def pca_export(req: PCAExportReq):
     buf = io.BytesIO()
     with pd.ExcelWriter(buf, engine="openpyxl") as writer:
         pd.DataFrame([
-            ("Variables", ", ".join(result["columns"])),
-            ("Mise à l'échelle", result["scale"]),
-            ("Observations", result["n_obs"]),
-            ("Composantes retenues", result["n_components"]),
-        ], columns=["Indicateur", "Valeur"]).to_excel(writer, sheet_name="Résumé", index=False)
+            (tr("mv.export.row_variables"), ", ".join(result["columns"])),
+            (tr("mv.export.row_scaling"), result["scale"]),
+            (tr("mv.export.row_observations"), result["n_obs"]),
+            (tr("mv.export.row_components"), result["n_components"]),
+        ], columns=[tr("mv.export.col_indicator"), tr("mv.export.col_value")]).to_excel(writer, sheet_name=tr("mv.export.sheet_summary"), index=False)
 
         pd.DataFrame({
-            "Axe": result["axes"],
-            "Valeur propre": result["eigenvalues"],
-            "% variance": result["variance_pct"],
-            "% cumulé": result["cumulative_variance_pct"],
-        }).to_excel(writer, sheet_name="Valeurs propres", index=False)
+            tr("mv.export.col_axis"): result["axes"],
+            tr("mv.export.col_eigenvalue"): result["eigenvalues"],
+            tr("mv.export.col_variance_pct"): result["variance_pct"],
+            tr("mv.export.col_cumulative_pct"): result["cumulative_variance_pct"],
+        }).to_excel(writer, sheet_name=tr("mv.export.sheet_eigenvalues"), index=False)
 
-        pd.DataFrame(result["loadings"]).to_excel(writer, sheet_name="Loadings", index=False)
-        pd.DataFrame(result["variable_contributions"]).to_excel(writer, sheet_name="Contrib. variables", index=False)
-        pd.DataFrame(result["variable_cos2"]).to_excel(writer, sheet_name="Cos2 variables", index=False)
-        pd.DataFrame(result["individuals"]).to_excel(writer, sheet_name="Coordonnées individus", index=False)
+        pd.DataFrame(result["loadings"]).to_excel(writer, sheet_name=tr("mv.export.sheet_loadings"), index=False)
+        pd.DataFrame(result["variable_contributions"]).to_excel(writer, sheet_name=tr("mv.export.sheet_var_contrib"), index=False)
+        pd.DataFrame(result["variable_cos2"]).to_excel(writer, sheet_name=tr("mv.export.sheet_var_cos2"), index=False)
+        pd.DataFrame(result["individuals"]).to_excel(writer, sheet_name=tr("mv.export.sheet_ind_coords"), index=False)
 
     buf.seek(0)
     return StreamingResponse(
@@ -192,24 +193,24 @@ def ca_export(req: CAExportReq):
     buf = io.BytesIO()
     with pd.ExcelWriter(buf, engine="openpyxl") as writer:
         pd.DataFrame([
-            ("Variable lignes (X)", result["x"]),
-            ("Variable colonnes (Y)", result["y"]),
-            ("Observations", result["n_obs"]),
-            ("Inertie totale", result["total_inertia"]),
-        ], columns=["Indicateur", "Valeur"]).to_excel(writer, sheet_name="Résumé", index=False)
+            (tr("mv.export.row_row_var"), result["x"]),
+            (tr("mv.export.row_col_var"), result["y"]),
+            (tr("mv.export.row_observations"), result["n_obs"]),
+            (tr("mv.export.row_total_inertia"), result["total_inertia"]),
+        ], columns=[tr("mv.export.col_indicator"), tr("mv.export.col_value")]).to_excel(writer, sheet_name=tr("mv.export.sheet_summary"), index=False)
 
         pd.DataFrame({
-            "Axe": result["axes"],
-            "Valeur propre": result["eigenvalues"],
-            "% variance": result["variance_pct"],
-            "% cumulé": result["cumulative_variance_pct"],
-        }).to_excel(writer, sheet_name="Inertie", index=False)
+            tr("mv.export.col_axis"): result["axes"],
+            tr("mv.export.col_eigenvalue"): result["eigenvalues"],
+            tr("mv.export.col_variance_pct"): result["variance_pct"],
+            tr("mv.export.col_cumulative_pct"): result["cumulative_variance_pct"],
+        }).to_excel(writer, sheet_name=tr("mv.export.sheet_inertia"), index=False)
 
-        pd.DataFrame(result["row_coordinates"]).to_excel(writer, sheet_name="Coord. lignes", index=False)
-        pd.DataFrame(result["col_coordinates"]).to_excel(writer, sheet_name="Coord. colonnes", index=False)
-        pd.DataFrame(result["row_contributions"]).to_excel(writer, sheet_name="Contrib. lignes", index=False)
-        pd.DataFrame(result["col_contributions"]).to_excel(writer, sheet_name="Contrib. colonnes", index=False)
-        pd.DataFrame(result["contingency_table"]).to_excel(writer, sheet_name="Contingence", index=False)
+        pd.DataFrame(result["row_coordinates"]).to_excel(writer, sheet_name=tr("mv.export.sheet_row_coords"), index=False)
+        pd.DataFrame(result["col_coordinates"]).to_excel(writer, sheet_name=tr("mv.export.sheet_col_coords"), index=False)
+        pd.DataFrame(result["row_contributions"]).to_excel(writer, sheet_name=tr("mv.export.sheet_row_contrib"), index=False)
+        pd.DataFrame(result["col_contributions"]).to_excel(writer, sheet_name=tr("mv.export.sheet_col_contrib"), index=False)
+        pd.DataFrame(result["contingency_table"]).to_excel(writer, sheet_name=tr("mv.export.sheet_contingency"), index=False)
 
     buf.seek(0)
     return StreamingResponse(
@@ -274,22 +275,22 @@ def mca_export(req: MCAExportReq):
     buf = io.BytesIO()
     with pd.ExcelWriter(buf, engine="openpyxl") as writer:
         pd.DataFrame([
-            ("Variables", ", ".join(result["columns"])),
-            ("Observations", result["n_obs"]),
-            ("Composantes retenues", result["n_components"]),
-        ], columns=["Indicateur", "Valeur"]).to_excel(writer, sheet_name="Résumé", index=False)
+            (tr("mv.export.row_variables"), ", ".join(result["columns"])),
+            (tr("mv.export.row_observations"), result["n_obs"]),
+            (tr("mv.export.row_components"), result["n_components"]),
+        ], columns=[tr("mv.export.col_indicator"), tr("mv.export.col_value")]).to_excel(writer, sheet_name=tr("mv.export.sheet_summary"), index=False)
 
         pd.DataFrame({
-            "Axe": result["axes"],
-            "Valeur propre (brute)": result["eigenvalues"],
-            "Valeur propre (Benzécri)": result["eigenvalues_benzecri"],
-            "% variance (Benzécri)": result["variance_pct_benzecri"],
-        }).to_excel(writer, sheet_name="Valeurs propres", index=False)
+            tr("mv.export.col_axis"): result["axes"],
+            tr("mv.export.col_eigenvalue_raw"): result["eigenvalues"],
+            tr("mv.export.col_eigenvalue_benzecri"): result["eigenvalues_benzecri"],
+            tr("mv.export.col_variance_pct_benzecri"): result["variance_pct_benzecri"],
+        }).to_excel(writer, sheet_name=tr("mv.export.sheet_eigenvalues"), index=False)
 
-        pd.DataFrame(result["cronbach_alpha"]).to_excel(writer, sheet_name="Alpha de Cronbach", index=False)
-        pd.DataFrame(result["modalities"]).to_excel(writer, sheet_name="Coord. modalités", index=False)
-        pd.DataFrame(result["modalities_contributions"]).to_excel(writer, sheet_name="Contrib. modalités", index=False)
-        pd.DataFrame(result["individuals"]).to_excel(writer, sheet_name="Coord. individus", index=False)
+        pd.DataFrame(result["cronbach_alpha"]).to_excel(writer, sheet_name=tr("mv.export.sheet_cronbach"), index=False)
+        pd.DataFrame(result["modalities"]).to_excel(writer, sheet_name=tr("mv.export.sheet_mod_coords"), index=False)
+        pd.DataFrame(result["modalities_contributions"]).to_excel(writer, sheet_name=tr("mv.export.sheet_mod_contrib"), index=False)
+        pd.DataFrame(result["individuals"]).to_excel(writer, sheet_name=tr("mv.export.sheet_ind_coords_mca"), index=False)
 
     buf.seek(0)
     return StreamingResponse(

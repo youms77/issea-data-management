@@ -36,6 +36,10 @@
           // consultée, le thème clair étant la direction retenue au démarrage.
           if (saved === 'dark') document.documentElement.classList.add('dark');
         } catch (e) {}
+        try {
+          var savedLang = localStorage.getItem('issea-lang');
+          document.documentElement.lang = savedLang === 'en' ? 'en' : 'fr';
+        } catch (e) {}
       })();
     </script>
   </head>

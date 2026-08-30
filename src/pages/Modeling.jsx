@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import {
   SlidersHorizontal, Boxes, ListChecks, Play, Activity,
   GitCompare, Sparkles, Layers, Blocks,
@@ -25,23 +26,23 @@ import SpecializedWorkflow from '../components/modeling/SpecializedWorkflow.jsx'
 /* Les 4 modules de la page, en barre d'onglets horizontale (comme la bivariée).
  * Régression, Classification et Non supervisé sont opérationnels ; les modèles
  * spécialisés (survie, associations) arriveront ensuite. */
-const MODULES = [
-  { value: 'regression', label: 'Régression', icon: Layers, task: 'regression' },
-  { value: 'classification', label: 'Classification', icon: Blocks, task: 'classification' },
-  { value: 'unsupervised', label: 'Non supervisé', icon: Boxes, task: 'unsupervised' },
-  { value: 'specialized', label: 'Modèles spécialisés', icon: Sparkles, task: 'specialized' },
+const MODULE_CODES = [
+  { value: 'regression', icon: Layers, task: 'regression' },
+  { value: 'classification', icon: Blocks, task: 'classification' },
+  { value: 'unsupervised', icon: Boxes, task: 'unsupervised' },
+  { value: 'specialized', icon: Sparkles, task: 'specialized' },
 ]
 
 /* Les 8 étapes verticales du parcours de modélisation. */
 const STEP_DEFS = [
-  { id: 'setup', label: 'Préparation des données', icon: SlidersHorizontal, available: true },
-  { id: 'model', label: 'Choix du modèle', icon: Boxes, available: true },
-  { id: 'prechecks', label: 'Vérifications préalables', icon: ListChecks, available: true },
-  { id: 'train', label: 'Entraînement', icon: Play, available: true },
-  { id: 'diagnostics', label: 'Diagnostics & test', icon: Activity, available: true },
-  { id: 'compare', label: 'Comparaison des modèles', icon: GitCompare, available: true },
-  { id: 'effects', label: 'Effets & interprétation', icon: Sparkles, available: true },
-  { id: 'predict', label: 'Prédiction & export', icon: Sparkles, available: true },
+  { id: 'setup', icon: SlidersHorizontal, available: true },
+  { id: 'model', icon: Boxes, available: true },
+  { id: 'prechecks', icon: ListChecks, available: true },
+  { id: 'train', icon: Play, available: true },
+  { id: 'diagnostics', icon: Activity, available: true },
+  { id: 'compare', icon: GitCompare, available: true },
+  { id: 'effects', icon: Sparkles, available: true },
+  { id: 'predict', icon: Sparkles, available: true },
 ]
 
 export default function ModelingPage() {
@@ -53,7 +54,10 @@ export default function ModelingPage() {
 }
 
 function Inner() {
+  const { t } = useTranslation('modeling')
   const { loaded, sessionId } = useData()
+
+  const modules = MODULE_CODES.map((m) => ({ ...m, label: t(`modules.${m.value}`) }))
 
   const [registry, setRegistry] = useState(null)
   const [activeModule, setActiveModule] = useState('regression')
@@ -72,14 +76,14 @@ function Inner() {
   const [variables, setVariables] = useState([])
   const [error, setError] = useState(null)
 
-  const moduleDef = MODULES.find((m) => m.value === activeModule)
+  const moduleDef = modules.find((m) => m.value === activeModule)
   const task = moduleDef?.task || null
 
   /* Registre des modèles (une fois). */
   useEffect(() => {
     api.modeling.registry()
       .then((res) => setRegistry(res.modules || {}))
-      .catch((e) => setError(e.message || 'Chargement du registre impossible'))
+      .catch((e) => setError(e.message || t('page.registryError')))
   }, [])
 
   /* Variables de la session : leur type alimente le formulaire de prédiction,
@@ -179,8 +183,8 @@ function Inner() {
     else if (s.id === 'model') done = !!modelId
     else if (s.id === 'train') done = !!activeRun
     else if (s.id === 'diagnostics') done = !!activeRun?.is_frozen
-    return { ...s, done }
-  }), [setup, modelId, activeRun])
+    return { ...s, label: t(`steps.names.${s.id}`), done }
+  }), [setup, modelId, activeRun, t])
 
   const moduleReady = ['regression', 'classification', 'unsupervised', 'specialized']
     .includes(activeModule) && !!task
@@ -198,27 +202,27 @@ function Inner() {
 
         {/* Onglets des modules */}
         <div className="mb-6 overflow-x-auto">
-          <Tabs items={MODULES} value={activeModule} onChange={setActiveModule} />
+          <Tabs items={modules} value={activeModule} onChange={setActiveModule} />
         </div>
 
         {!moduleReady ? (
           <Empty
             icon={Boxes}
-            title="Module indisponible"
-            description="Ce module n'est pas reconnu. Régression, Classification, Non supervisé et Modèles spécialisés sont opérationnels."
+            title={t('moduleUnavailable.title')}
+            description={t('moduleUnavailable.description')}
           />
         ) : !loaded ? (
           <Empty
             icon={SlidersHorizontal}
-            title="Aucun jeu de données en session"
-            description="Passez par le module Prétraitement pour charger un fichier, puis revenez ici pour modéliser."
+            title={t('noDataset.title')}
+            description={t('noDataset.description')}
           />
         ) : (
           <div key={`${task}__${setup?.target || 'none'}`}>
             {/* Sélecteur de sous-module (familles de modèles) */}
             {submodules.length > 1 && (
               <div className="mb-8 flex flex-wrap items-center gap-2">
-                <span className="eyebrow mr-1">Famille</span>
+                <span className="eyebrow mr-1">{t('page.family')}</span>
                 {submodules.map((s) => (
                   <button
                     key={s.id}
@@ -256,15 +260,15 @@ function Inner() {
 
                 <div className="min-w-0">
                   {step === 'setup' && (
-                    <Section eyebrow="Étape 1" title="Préparer les données."
-                      subtitle="Choisissez la variable à prédire et les variables explicatives. Un jeu de test est mis de côté et ne servira qu'à la toute fin.">
+                    <Section eyebrow={t('steps.eyebrow', { n: 1 })} title={t('steps.setup.title')}
+                      subtitle={t('steps.setup.subtitle')}>
                       <SetupStep task={task} submodule={activeSubmodule} setup={setup} onSetup={handleSetup} />
                     </Section>
                   )}
 
                   {step === 'model' && (
-                    <Section eyebrow="Étape 2" title="Choisir un modèle."
-                      subtitle="Chaque modèle a ses conditions d'application et ses limites, rappelées dès la sélection.">
+                    <Section eyebrow={t('steps.eyebrow', { n: 2 })} title={t('steps.model.title')}
+                      subtitle={t('steps.model.subtitle')}>
                       <ModelPicker
                         models={models}
                         selectedModelId={modelId}
@@ -277,15 +281,15 @@ function Inner() {
                   )}
 
                   {step === 'prechecks' && (
-                    <Section eyebrow="Étape 3" title="Vérifications préalables."
-                      subtitle="Quelques contrôles sur le jeu d'entraînement, à garder en tête avant d'interpréter les résultats.">
+                    <Section eyebrow={t('steps.eyebrow', { n: 3 })} title={t('steps.prechecks.title')}
+                      subtitle={t('steps.prechecks.subtitle')}>
                       <PrechecksPanel modelId={modelId} modelLabel={selectedModel?.label} />
                     </Section>
                   )}
 
                   {step === 'train' && (
-                    <Section eyebrow="Étape 4" title="Régler et entraîner."
-                      subtitle="Un préréglage suffit pour commencer ; la performance est mesurée par validation croisée et comparée à une baseline.">
+                    <Section eyebrow={t('steps.eyebrow', { n: 4 })} title={t('steps.train.title')}
+                      subtitle={t('steps.train.subtitle')}>
                       <TrainPanel
                         model={selectedModel}
                         runs={runs}
@@ -298,15 +302,15 @@ function Inner() {
                   )}
 
                   {step === 'diagnostics' && (
-                    <Section eyebrow="Étape 5" title="Diagnostics et évaluation finale."
-                      subtitle="Inspectez la qualité du modèle, puis, une seule fois, mesurez-le sur le jeu de test.">
+                    <Section eyebrow={t('steps.eyebrow', { n: 5 })} title={t('steps.diagnostics.title')}
+                      subtitle={t('steps.diagnostics.subtitle')}>
                       <DiagnosticsPanel run={activeRun} onRunUpdated={handleRunUpdated} />
                     </Section>
                   )}
 
                   {step === 'compare' && (
-                    <Section eyebrow="Étape 6" title="Comparer et améliorer."
-                      subtitle="Mettez vos modèles côte à côte sur les mêmes métriques de validation, puis réglez les hyperparamètres du plus prometteur. Le jeu de test n'intervient toujours pas.">
+                    <Section eyebrow={t('steps.eyebrow', { n: 6 })} title={t('steps.compare.title')}
+                      subtitle={t('steps.compare.subtitle')}>
                       <ImprovePanel
                         runs={runs}
                         baseline={baseline}
@@ -327,15 +331,15 @@ function Inner() {
                   )}
 
                   {step === 'effects' && (
-                    <Section eyebrow="Étape 7" title="Effets & interprétation."
-                      subtitle="Pour le logit multinomial et le logit ordonné, les effets marginaux (modèles économétriques), importance par permutation, dépendance partielle (PDP) et valeurs de Shapley (SHAP). Ces mesures disent quelles variables aident le modèle à prédire.">
+                    <Section eyebrow={t('steps.eyebrow', { n: 7 })} title={t('steps.effects.title')}
+                      subtitle={t('steps.effects.subtitle')}>
                       <EffectsPanel run={activeRun} features={setup?.features || []} />
                     </Section>
                   )}
 
                   {step === 'predict' && (
-                    <Section eyebrow="Étape 8" title="Prédire et exporter."
-                      subtitle="Appliquez le modèle à de nouvelles données, puis emportez un rapport de résultats.">
+                    <Section eyebrow={t('steps.eyebrow', { n: 8 })} title={t('steps.predict.title')}
+                      subtitle={t('steps.predict.subtitle')}>
                       <div className="space-y-8">
                         <PredictPanel run={activeRun} features={setup?.features || []} varTypes={varTypes} />
                         <ExportPanel run={activeRun} />
@@ -356,6 +360,7 @@ function Inner() {
    En-tête de module — aligné sur les pages univariée / bivariée.
 --------------------------------------------------------------------------- */
 function PageHeader() {
+  const { t } = useTranslation('modeling')
   return (
     <div className="relative border-b border-border overflow-hidden">
       <div className="absolute inset-0 bg-grid opacity-30 pointer-events-none" aria-hidden="true" />
@@ -367,8 +372,8 @@ function PageHeader() {
           className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4"
         >
           <span className="h-px w-8" style={{ background: 'var(--accent)' }} />
-          <span className="eyebrow text-accent">Module 05 · Modélisation</span>
-          <span className="eyebrow">Prédire, mesurer, comparer</span>
+          <span className="eyebrow text-accent">{t('page.moduleEyebrow')}</span>
+          <span className="eyebrow">{t('page.taglineEyebrow')}</span>
         </motion.div>
 
         <motion.h1
@@ -377,7 +382,7 @@ function PageHeader() {
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           className="text-fg text-3xl lg:text-4xl font-semibold tracking-tight max-w-3xl"
         >
-          Passer de la description à la <span className="text-accent">prédiction</span>.
+          {t('page.heroTitlePrefix')}<span className="text-accent">{t('page.heroTitleAccent')}</span>{t('page.heroTitleSuffix')}
         </motion.h1>
 
         <motion.p
@@ -386,10 +391,7 @@ function PageHeader() {
           transition={{ duration: 0.5, delay: 0.1 }}
           className="mt-3 text-muted max-w-2xl text-[14px] leading-relaxed"
         >
-          Un parcours guidé et honnête : le jeu de test reste à l'écart jusqu'au bout, chaque modèle
-          est comparé à une baseline, et ses conditions d'application sont rappelées. Régression,
-          classification, analyses non supervisées et modèles spécialisés (survie, règles
-          d'association) sont opérationnels.
+          {t('page.heroSubtitle')}
         </motion.p>
       </div>
     </div>

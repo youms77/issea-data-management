@@ -36,17 +36,16 @@ import numpy as np
 import pandas as pd
 from fastapi import HTTPException
 
+from backend.i18n import tr
 from backend.ml_registry import MODEL_REGISTRY
 from backend.session_store import set_value
 
 RANDOM_STATE = 42
 
-# Deux rappels non négociables, joints à chaque réponse.
-GUARDRAILS_FR = (
-    "Ces mesures indiquent quelles variables aident le modèle à prédire. "
-    "Elles ne donnent ni le sens ni la force d'un effet, et n'établissent "
-    "pas de lien de cause à effet."
-)
+
+def _guardrails() -> str:
+    """Deux rappels non négociables, joints à chaque réponse (localisés)."""
+    return tr("mdl.eff.guardrail")
 
 # Modèles sklearn pour lesquels un expliqueur SHAP existe.
 _SHAP_TREE_IDS = {
@@ -105,7 +104,7 @@ def _predict_fn(run: dict):
         return lambda X: ml_skewed._predict_new(run, X)
     pipe = run.get("_pipeline")
     if pipe is None:
-        raise HTTPException(status_code=400, detail="Ce modèle entraîné ne permet pas de nouvelles prédictions.")
+        raise HTTPException(status_code=400, detail=tr("mdl.eff.no_new_predictions"))
     return lambda X: np.asarray(pipe.predict(X))
 
 
@@ -168,31 +167,27 @@ def permutation_importance_effect(session_id: str, run: dict, n_repeats: int = 1
         from sklearn.metrics import balanced_accuracy_score
         metric = lambda y, p: float(balanced_accuracy_score(np.asarray(y).astype(str), np.asarray(p).astype(str)))
         higher_is_better, metric_id = True, "balanced_accuracy"
-        metric_label = "baisse de la balanced accuracy quand la variable est permutée"
     elif run["model_id"] == "reg_quantile":
         metric = lambda y, p: float(np.mean(np.abs(np.asarray(y, float) - np.asarray(p, float))))
         higher_is_better, metric_id = False, "mae"
-        metric_label = "hausse de la MAE quand la variable est permutée"
     else:
         metric = lambda y, p: float(np.sqrt(np.mean((np.asarray(y, float) - np.asarray(p, float)) ** 2)))
         higher_is_better, metric_id = False, "rmse"
-        metric_label = "hausse du RMSE quand la variable est permutée"
+    metric_label = tr(f"mdl.eff.perm.metric_{metric_id}")
 
     # --- Où mesurer : pli de validation dédié si possible, sinon train + avertissement ---
     warning_fr = None
     held = _refit_holdout(run, X_train, y_train, task)
     if held is not None:
         predict, X_eval, y_eval = held
-        evaluation_fr = ("Mesurée sur un pli de validation dédié : une copie du modèle est ré-entraînée "
-                         "sur 75 % du jeu d'entraînement, puis chaque variable est permutée sur les 25 % restants. "
-                         "Le jeu de test n'est jamais utilisé.")
+        evaluation_kind = "holdout"
+        evaluation_fr = tr("mdl.eff.perm.eval_holdout")
     else:
         predict = _predict_fn(run)
         X_eval, y_eval = X_train, y_train
-        evaluation_fr = "Mesurée sur le jeu d'entraînement complet, avec le modèle déjà ajusté."
-        warning_fr = ("Ce modèle ne peut pas être ré-ajusté sur un pli interne : l'importance est mesurée "
-                      "sur les données qui ont servi à l'entraîner. Si le modèle surapprend, ces importances "
-                      "peuvent être un peu flattées.")
+        evaluation_kind = "full_train"
+        evaluation_fr = tr("mdl.eff.perm.eval_full_train")
+        warning_fr = tr("mdl.eff.perm.warning")
 
     # Borne de coût : au plus 2000 observations pour l'évaluation.
     rng = np.random.default_rng(RANDOM_STATE)
@@ -224,16 +219,14 @@ def permutation_importance_effect(session_id: str, run: dict, n_repeats: int = 1
         "kind": "permutation_importance",
         "metric": metric_id,
         "metric_label_fr": metric_label,
+        "evaluation_kind": evaluation_kind,       # code stable (pour le rapport)
         "baseline_score": base,
         "n_repeats": n_repeats,
         "n_eval": int(len(X_eval)),
         "evaluation_fr": evaluation_fr,
         "warning_fr": warning_fr,
         "items": items,
-        "message_fr": ("Chaque variable est mélangée aléatoirement (ses valeurs sont permutées entre les "
-                       "observations) : plus la performance se dégrade, plus le modèle s'appuyait sur elle. "
-                       "Les variables catégorielles sont permutées en bloc (toutes leurs modalités ensemble). "
-                       + GUARDRAILS_FR),
+        "message_fr": tr("mdl.eff.perm.message", guardrail=_guardrails()),
     }
 
 
@@ -247,14 +240,14 @@ def _pdp_predictor(run: dict, y_train: pd.Series, target_class: str | None):
     if entry.get("task") == "classification":
         proba, classes = _proba_fn(run)
         if proba is None or not classes:
-            raise HTTPException(status_code=400, detail="Ce modèle n'expose pas de probabilités : la dépendance partielle n'est pas disponible.")
+            raise HTTPException(status_code=400, detail=tr("mdl.eff.no_probabilities"))
         tclass = str(target_class) if target_class else _default_target_class(run, classes, y_train)
         if tclass not in classes:
-            raise HTTPException(status_code=400, detail=f"Modalité inconnue de la cible : « {tclass} ».")
+            raise HTTPException(status_code=400, detail=tr("mdl.eff.unknown_target_class", klass=tclass))
         j = classes.index(tclass)
-        return (lambda X: float(np.mean(proba(X)[:, j]))), f"Probabilité moyenne prédite de « {tclass} »", tclass, classes
+        return (lambda X: float(np.mean(proba(X)[:, j]))), tr("mdl.eff.pdp.y_label_class", klass=tclass), tclass, classes
     predict = _predict_fn(run)
-    return (lambda X: float(np.mean(np.asarray(predict(X), dtype=float)))), "Prédiction moyenne", None, None
+    return (lambda X: float(np.mean(np.asarray(predict(X), dtype=float)))), tr("mdl.eff.pdp.y_label_mean"), None, None
 
 
 def _grid_for(X: pd.DataFrame, feature: str, categorical: list[str], n_points: int):
@@ -270,11 +263,11 @@ def _grid_for(X: pd.DataFrame, feature: str, categorical: list[str], n_points: i
 
 def pdp_effect(session_id: str, run: dict, features: list[str], target_class: str | None = None) -> dict:
     if not features or len(features) > 2:
-        raise HTTPException(status_code=400, detail="Choisissez une ou deux variables pour la dépendance partielle.")
+        raise HTTPException(status_code=400, detail=tr("mdl.eff.pdp.bad_feature_count"))
     all_feats = run["_features"]["all"]
     for f in features:
         if f not in all_feats:
-            raise HTTPException(status_code=400, detail=f"La variable « {f} » ne fait pas partie du modèle.")
+            raise HTTPException(status_code=400, detail=tr("mdl.eff.pdp.feature_not_in_model", feature=f))
 
     X_train, y_train = _train_frames(session_id, run)
     mean_pred, y_label_fr, tclass, classes = _pdp_predictor(run, y_train, target_class)
@@ -295,9 +288,7 @@ def pdp_effect(session_id: str, run: dict, features: list[str], target_class: st
         "classes": classes,
         "y_label_fr": y_label_fr,
         "n_background": int(len(X_bg)),
-        "message_fr": ("La courbe montre la prédiction moyenne du modèle quand on fixe la variable à chaque "
-                       "valeur de la grille, toutes les autres variables restant telles qu'observées. "
-                       "C'est une description du MODÈLE, pas des données. " + GUARDRAILS_FR),
+        "message_fr": tr("mdl.eff.pdp.message", guardrail=_guardrails()),
     }
 
     if len(features) == 1:
@@ -334,15 +325,11 @@ def _shap_unavailable_message(run: dict) -> str | None:
     """None si SHAP est disponible, sinon un message poli et honnête."""
     mid = run["model_id"]
     if mid in _SHAP_TREE_IDS or mid in _SHAP_LINEAR_IDS:
-        return None if run.get("_pipeline") is not None else \
-            "Expliqueur non disponible pour ce modèle : utilisez l'importance par permutation."
+        return None if run.get("_pipeline") is not None else tr("mdl.eff.shap.explainer_unavailable")
     entry = MODEL_REGISTRY.get(mid, {})
     if entry.get("engine") == "statsmodels":
-        return ("Les valeurs de Shapley ne sont pas proposées pour ce modèle économétrique : ses "
-                "coefficients (et, selon le modèle, ses effets marginaux, RRR ou IRR) sont déjà "
-                "directement interprétables. L'importance par permutation reste disponible ci-dessus.")
-    return ("Expliqueur SHAP non disponible pour ce modèle (il n'est ni à base d'arbres, ni linéaire) : "
-            "utilisez l'importance par permutation, qui fonctionne pour tous les modèles.")
+        return tr("mdl.eff.shap.econometric")
+    return tr("mdl.eff.shap.not_tree_or_linear")
 
 
 def _orig_variable_map(preprocessor) -> list[str]:
@@ -396,9 +383,7 @@ def shap_effect(session_id: str, run: dict, max_samples: int = 500,
     try:
         import shap  # import paresseux
     except ImportError:
-        raise HTTPException(status_code=400,
-                            detail="Le paquet « shap » n'est pas installé sur le serveur. "
-                                   "Installez-le (pip install shap) puis relancez le backend.")
+        raise HTTPException(status_code=400, detail=tr("mdl.eff.shap_missing"))
 
     max_samples = int(min(max(max_samples, 50), 2000))
     entry = MODEL_REGISTRY.get(run["model_id"], {})
@@ -417,9 +402,7 @@ def shap_effect(session_id: str, run: dict, max_samples: int = 500,
     Xt = np.asarray(pre.transform(X_raw), dtype=float)
     orig_map = _orig_variable_map(pre)
     if len(orig_map) != Xt.shape[1]:  # garde-fou : jamais d'attribution fausse
-        return {"kind": "shap", "available": False,
-                "message_fr": ("Le regroupement des indicatrices par variable d'origine n'a pas pu être établi "
-                               "pour ce modèle : utilisez l'importance par permutation.")}
+        return {"kind": "shap", "available": False, "message_fr": tr("mdl.eff.shap.grouping_failed")}
 
     wrapper = pipe.named_steps["model"]
     model = _unwrap_estimator(wrapper)
@@ -430,7 +413,7 @@ def shap_effect(session_id: str, run: dict, max_samples: int = 500,
         classes = [str(c) for c in getattr(wrapper, "classes_", [])]
         tclass = str(target_class) if target_class else _default_target_class(run, classes, y_train)
         if tclass not in classes:
-            raise HTTPException(status_code=400, detail=f"Modalité inconnue de la cible : « {tclass} ».")
+            raise HTTPException(status_code=400, detail=tr("mdl.eff.unknown_target_class", klass=tclass))
         class_idx = classes.index(tclass)
 
     # --- Expliqueur ---
@@ -443,8 +426,7 @@ def shap_effect(session_id: str, run: dict, max_samples: int = 500,
             sv_raw = explainer.shap_values(Xt)
     except Exception as e:  # honnête plutôt que silencieux
         return {"kind": "shap", "available": False,
-                "message_fr": ("Le calcul SHAP a échoué sur ce modèle (" + type(e).__name__ + ") : "
-                               "utilisez l'importance par permutation.")}
+                "message_fr": tr("mdl.eff.shap.compute_failed", error=type(e).__name__)}
 
     sv = _normalize_shap_values(sv_raw, Xt.shape[1], class_idx)
     # Sortie unique en binaire (gradient boosting, XGBoost) : elle explique la
@@ -502,10 +484,7 @@ def shap_effect(session_id: str, run: dict, max_samples: int = 500,
         "n_samples": int(len(X_raw)),
         "global_importance": global_importance,
         "beeswarm": {"variables": top, "points": points},
-        "message_fr": ("Pour chaque observation, la valeur de Shapley d'une variable mesure sa contribution "
-                       "à la prédiction, par rapport à la prédiction moyenne. L'importance globale est la "
-                       "moyenne des contributions en valeur absolue (indicatrices one-hot regroupées par "
-                       "variable d'origine). " + GUARDRAILS_FR),
+        "message_fr": tr("mdl.eff.shap.message", guardrail=_guardrails()),
     }
 
 
@@ -528,7 +507,7 @@ def compute_effects(session_id: str, run_id: str, kind: str,
     elif kind == "shap":
         options = {"max_samples": int(min(max(max_samples, 50), 2000)), "target_class": target_class}
     else:
-        raise HTTPException(status_code=400, detail=f"Type de calcul inconnu : {kind}.")
+        raise HTTPException(status_code=400, detail=tr("mdl.eff.unknown_kind", kind=kind))
 
     key = kind + "|" + json.dumps(options, sort_keys=True, ensure_ascii=False, default=str)
     cache = run.setdefault("_effects_cache", {})
@@ -545,12 +524,14 @@ def compute_effects(session_id: str, run_id: str, kind: str,
     cache[key] = result
 
     # Résumé public pour le rapport exporté (jamais de calcul implicite à l'export).
+    # On ne stocke QUE des codes stables : le rapport reconstruit le texte à la langue
+    # du moment de l'export (parade « champ traduit stocké en session »).
     summary = run.get("effects_summary") or {}
     if kind == "permutation_importance":
         summary["permutation"] = {
-            "metric_label_fr": result["metric_label_fr"],
-            "evaluation_fr": result["evaluation_fr"],
-            "warning_fr": result.get("warning_fr"),
+            "metric": result["metric"],
+            "evaluation_kind": result["evaluation_kind"],
+            "has_warning": bool(result.get("warning_fr")),
             "items": result["items"][:15],
         }
     elif kind == "shap" and result.get("available"):
@@ -572,10 +553,9 @@ def effects_report_html(run: dict) -> str:
     summary = run.get("effects_summary") or {}
     if not summary:
         return ""
-    parts = ["<h2>Importance des variables (étape 7)</h2>",
-             "<p class='note'>Ces mesures indiquent quelles variables aident le modèle à prédire. "
-             "Elles ne donnent ni le sens ni la force d'un effet, et n'établissent pas de lien de "
-             "cause à effet.</p>"]
+    v = tr("mdl.eff.report.col_variable")
+    parts = [f"<h2>{tr('mdl.eff.report.importance_title')}</h2>",
+             f"<p class='note'>{_guardrails()}</p>"]
     perm = summary.get("permutation")
     if perm:
         rows = "".join(
@@ -583,10 +563,14 @@ def effects_report_html(run: dict) -> str:
             f"<td class='num'>± {r['importance_std']:.3g}</td></tr>"
             for r in perm["items"]
         )
-        note = perm["evaluation_fr"] + ((" " + perm["warning_fr"]) if perm.get("warning_fr") else "")
+        metric_label = tr(f"mdl.eff.perm.metric_{perm.get('metric', 'rmse')}")
+        note = tr(f"mdl.eff.perm.eval_{perm.get('evaluation_kind', 'full_train')}")
+        if perm.get("has_warning"):
+            note += " " + tr("mdl.eff.perm.warning")
+        col = tr("mdl.eff.report.perm_col", label=metric_label)
         parts.append(
-            "<h3>Importance par permutation</h3>"
-            f"<table><tr><th>Variable</th><th>Importance ({perm['metric_label_fr']})</th><th>Écart-type</th></tr>{rows}</table>"
+            f"<h3>{tr('mdl.eff.report.perm_title')}</h3>"
+            f"<table><tr><th>{v}</th><th>{col}</th><th>{tr('mdl.eff.report.col_std')}</th></tr>{rows}</table>"
             f"<p class='note'>{note}</p>"
         )
     sh = summary.get("shap")
@@ -595,11 +579,10 @@ def effects_report_html(run: dict) -> str:
             f"<tr><td>{r['variable']}</td><td class='num'>{r['mean_abs_shap']:.4g}</td></tr>"
             for r in sh["items"]
         )
-        extra = f" · classe expliquée : {sh['target_class']}" if sh.get("target_class") else ""
+        extra = tr("mdl.eff.report.shap_class_extra", klass=sh["target_class"]) if sh.get("target_class") else ""
         parts.append(
-            "<h3>Importance globale SHAP (moyenne des |valeurs de Shapley|)</h3>"
-            f"<table><tr><th>Variable</th><th>Importance</th></tr>{rows}</table>"
-            f"<p class='note'>Calculée sur {sh['n_samples']} observations du jeu d'entraînement{extra} ; "
-            "indicatrices one-hot regroupées par variable d'origine.</p>"
+            f"<h3>{tr('mdl.eff.report.shap_title')}</h3>"
+            f"<table><tr><th>{v}</th><th>{tr('mdl.eff.report.col_importance')}</th></tr>{rows}</table>"
+            f"<p class='note'>{tr('mdl.eff.report.shap_note', n=sh['n_samples'], extra=extra)}</p>"
         )
     return "".join(parts)

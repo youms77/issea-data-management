@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Sparkles, Copy, Check, Wand2 } from 'lucide-react'
 import { Button, Skeleton } from '../ui.jsx'
 import api from '../../lib/api.js'
@@ -42,6 +43,7 @@ function buildContext(analysis) {
 }
 
 export default function Interpretation({ analysis }) {
+  const { t } = useTranslation('bivariate')
   const [status, setStatus] = useState('idle') // idle | loading | streaming | done | unavailable | error
   const [text, setText] = useState('')
   const [copied, setCopied] = useState(false)
@@ -104,15 +106,15 @@ export default function Interpretation({ analysis }) {
           </span>
           <div>
             <div className="text-[14px] font-semibold text-fg leading-tight">
-              Interprétation de l'assistant
+              {t('interpretation.title')}
             </div>
-            <div className="eyebrow mt-0.5">Générée automatiquement</div>
+            <div className="eyebrow mt-0.5">{t('interpretation.generatedAutomatically')}</div>
           </div>
         </div>
 
         {showText && (
           <Button variant="ghost" size="sm" icon={copied ? Check : Copy} onClick={copy}>
-            {copied ? 'Copié' : 'Copier'}
+            {copied ? t('interpretation.copied') : t('interpretation.copy')}
           </Button>
         )}
       </div>
@@ -122,12 +124,10 @@ export default function Interpretation({ analysis }) {
         {status === 'idle' && (
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             <p className="text-[13px] text-muted flex-1 leading-relaxed">
-              Obtenez une lecture en français de la relation entre ces deux variables :
-              significativité, taille d'effet et pistes. Les chiffres restent votre référence :
-              l'assistant les accompagne, il ne les remplace pas.
+              {t('interpretation.idleBody')}
             </p>
             <Button variant="secondary" size="md" icon={Wand2} onClick={generate}>
-              Générer l'interprétation
+              {t('interpretation.generate')}
             </Button>
           </div>
         )}
@@ -156,11 +156,10 @@ export default function Interpretation({ analysis }) {
         {status === 'unavailable' && (
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             <p className="text-[13px] text-muted flex-1 leading-relaxed">
-              Interprétation indisponible pour le moment. Le service d'IA n'est pas configuré
-              ou n'a renvoyé aucun texte.
+              {t('interpretation.unavailableBody')}
             </p>
             <Button variant="secondary" size="md" icon={Wand2} onClick={generate}>
-              Réessayer
+              {t('interpretation.retry')}
             </Button>
           </div>
         )}
@@ -168,10 +167,10 @@ export default function Interpretation({ analysis }) {
         {status === 'error' && (
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             <p className="text-[13px] text-muted flex-1 leading-relaxed">
-              L'interprétation n'a pas pu être générée. Vérifiez votre connexion, puis réessayez.
+              {t('interpretation.errorBody')}
             </p>
             <Button variant="secondary" size="md" icon={Wand2} onClick={generate}>
-              Réessayer
+              {t('interpretation.retry')}
             </Button>
           </div>
         )}

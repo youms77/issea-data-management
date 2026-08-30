@@ -32,6 +32,7 @@ from backend.utils.stats_utils import (
 )
 from backend.session_store import get_value
 from backend.serialization import clean
+from backend.i18n import tr
 
 router = APIRouter(prefix="/api/univariate", tags=["univariate"])
 
@@ -43,7 +44,7 @@ router = APIRouter(prefix="/api/univariate", tags=["univariate"])
 def _get_df(session_id: str) -> pd.DataFrame:
     df = get_value(session_id, "processed_data")
     if df is None:
-        raise HTTPException(status_code=404, detail="Session ou données introuvables")
+        raise HTTPException(status_code=404, detail=tr("core.session_not_found"))
     return df
 
 
@@ -65,7 +66,7 @@ def _default_graph_type(var_type: str) -> str:
 def _build_quant_chart(series: pd.Series, graph_type: str) -> dict:
     s = pd.to_numeric(series, errors="coerce").dropna()
     if len(s) == 0:
-        return {"graph_type": graph_type, "empty": True, "reason": "Aucune valeur numérique"}
+        return {"graph_type": graph_type, "empty": True, "reason": tr("uv.reason.no_numeric_value")}
 
     if graph_type == "histogram":
         counts, edges = np.histogram(s, bins=_sturges(len(s)))
@@ -102,7 +103,7 @@ def _build_quant_chart(series: pd.Series, graph_type: str) -> dict:
         try:
             kde = sstats.gaussian_kde(s)
         except Exception:
-            return {"graph_type": graph_type, "empty": True, "reason": "Variance nulle"}
+            return {"graph_type": graph_type, "empty": True, "reason": tr("uv.reason.zero_variance")}
         x_min, x_max = float(s.min()), float(s.max())
         pad = (x_max - x_min) * 0.08 if x_max > x_min else 1.0
         xs = np.linspace(x_min - pad, x_max + pad, 180)
@@ -120,7 +121,7 @@ def _build_quant_chart(series: pd.Series, graph_type: str) -> dict:
 
     if graph_type == "qq_plot":
         if len(s) < 3:
-            return {"graph_type": "qq_plot", "empty": True, "reason": "Trop peu d'observations"}
+            return {"graph_type": "qq_plot", "empty": True, "reason": tr("uv.reason.too_few_observations")}
         (theoretical, sample), (slope, intercept, r) = sstats.probplot(s, dist="norm")
         # Sub-sample heavy sets for rendering
         if len(theoretical) > 500:
@@ -162,9 +163,9 @@ def _build_quant_chart(series: pd.Series, graph_type: str) -> dict:
 
         points = [{"x": float(x), "p": float(p)} for x, p in zip(values, proportions)]
         quartiles = [
-            {"label": "Q1", "value": float(s.quantile(0.25)), "p": 0.25},
-            {"label": "Médiane", "value": float(s.quantile(0.5)), "p": 0.5},
-            {"label": "Q3", "value": float(s.quantile(0.75)), "p": 0.75},
+            {"label": tr("uv.quartile_q1"), "value": float(s.quantile(0.25)), "p": 0.25},
+            {"label": tr("uv.quartile_median"), "value": float(s.quantile(0.5)), "p": 0.5},
+            {"label": tr("uv.quartile_q3"), "value": float(s.quantile(0.75)), "p": 0.75},
         ]
         return {
             "graph_type": "ecdf",
@@ -174,13 +175,13 @@ def _build_quant_chart(series: pd.Series, graph_type: str) -> dict:
             "n": int(len(s)),
         }
 
-    raise HTTPException(400, f"graph_type '{graph_type}' inconnu pour quantitatif")
+    raise HTTPException(400, tr("uv.graph_type_unknown_quant", type=graph_type))
 
 
 def _build_qual_chart(series: pd.Series, graph_type: str, top_n: int = 20) -> dict:
     vc = series.dropna().astype(str).value_counts()
     if len(vc) == 0:
-        return {"graph_type": graph_type, "empty": True, "reason": "Colonne vide"}
+        return {"graph_type": graph_type, "empty": True, "reason": tr("uv.reason.empty_column")}
     total = int(vc.sum())
     head = vc.head(top_n)
 
@@ -193,7 +194,7 @@ def _build_qual_chart(series: pd.Series, graph_type: str, top_n: int = 20) -> di
     if len(vc) > top_n:
         other_count = int(vc.iloc[top_n:].sum())
         categories.append({
-            "label": f"Autres ({len(vc) - top_n} modalités)",
+            "label": tr("uv.other_categories", count=len(vc) - top_n),
             "count": other_count,
             "percentage": round(other_count / total * 100, 2),
             "is_other": True,
@@ -243,7 +244,7 @@ def _build_qual_chart(series: pd.Series, graph_type: str, top_n: int = 20) -> di
             "share_of_modalities_for_80": round(100.0 * n_for_80 / max(len(rows), 1), 1),
         }
 
-    raise HTTPException(400, f"graph_type '{graph_type}' inconnu pour qualitatif")
+    raise HTTPException(400, tr("uv.graph_type_unknown_qual", type=graph_type))
 
 # Mots vides français les plus courants — on les retire avant de compter les
 # mots d'un texte libre, pour ne pas remplir le nuage de "de", "la", "et"...
@@ -285,7 +286,7 @@ def _build_wordcloud_chart(series: pd.Series, top_n: int = 100) -> dict:
     """
     non_null = series.dropna().astype(str)
     if len(non_null) == 0:
-        return {"graph_type": "wordcloud", "empty": True, "reason": "Colonne vide"}
+        return {"graph_type": "wordcloud", "empty": True, "reason": tr("uv.reason.empty_column")}
 
     avg_length = non_null.str.len().mean()
     unique_ratio = non_null.nunique() / len(non_null)
@@ -299,7 +300,7 @@ def _build_wordcloud_chart(series: pd.Series, top_n: int = 100) -> dict:
         mode = "categories"
 
     if not counts:
-        return {"graph_type": "wordcloud", "empty": True, "reason": "Aucun mot exploitable"}
+        return {"graph_type": "wordcloud", "empty": True, "reason": tr("uv.reason.no_usable_word")}
 
     total = sum(counts.values())
     top_items = sorted(counts.items(), key=lambda kv: kv[1], reverse=True)[:top_n]
@@ -378,9 +379,9 @@ def analyze(req: AnalyzeReq):
     df = _get_df(req.session_id)
     missing = [v for v in req.variables if v not in df.columns]
     if missing:
-        raise HTTPException(400, f"Variables introuvables: {missing}")
+        raise HTTPException(400, tr("uv.variables_not_found", names=", ".join(missing)))
     if not req.variables:
-        raise HTTPException(400, "Aucune variable sélectionnée")
+        raise HTTPException(400, tr("uv.no_variable_selected"))
 
     results = {}
     counts = {"quantitative": 0, "qualitative": 0, "texte": 0}
@@ -426,7 +427,7 @@ def chart(req: ChartReq):
     """Recompute just the chart payload for a single (variable, graph_type)."""
     df = _get_df(req.session_id)
     if req.variable not in df.columns:
-        raise HTTPException(400, f"Variable '{req.variable}' introuvable")
+        raise HTTPException(400, tr("uv.variable_not_found", name=req.variable))
     s = df[req.variable]
     vt = detect_univariate_variable_type(s)
     data = _build_chart(s, vt, req.graph_type)
@@ -439,7 +440,7 @@ def export(req: ExportReq):
     df = _get_df(req.session_id)
     missing = [v for v in req.variables if v not in df.columns]
     if missing:
-        raise HTTPException(400, f"Variables introuvables: {missing}")
+        raise HTTPException(400, tr("uv.variables_not_found", names=", ".join(missing)))
 
     buf = io.BytesIO()
     with pd.ExcelWriter(buf, engine="openpyxl") as writer:
@@ -457,45 +458,45 @@ def export(req: ExportReq):
 
             if vt == "quantitative":
                 rows.append({
-                    "Variable": var,
-                    "Type": "quantitative",
-                    "N": stats_data.get("count"),
-                    "Manquants %": round(float(stats_data.get("missing_percentage", 0) or 0), 2),
-                    "Moyenne": stats_data.get("mean"),
-                    "Médiane": stats_data.get("median"),
-                    "Écart-type": stats_data.get("std"),
-                    "Min": stats_data.get("min"),
-                    "Max": stats_data.get("max"),
-                    "Q1": stats_data.get("q1"),
-                    "Q3": stats_data.get("q3"),
-                    "Asymétrie": stats_data.get("skewness"),
-                    "Aplatissement": stats_data.get("kurtosis"),
+                    tr("uv.export.col_variable"): var,
+                    tr("uv.export.col_type"): "quantitative",
+                    tr("uv.export.col_n"): stats_data.get("count"),
+                    tr("uv.export.col_missing_pct"): round(float(stats_data.get("missing_percentage", 0) or 0), 2),
+                    tr("uv.export.col_mean"): stats_data.get("mean"),
+                    tr("uv.export.col_median"): stats_data.get("median"),
+                    tr("uv.export.col_std"): stats_data.get("std"),
+                    tr("uv.export.col_min"): stats_data.get("min"),
+                    tr("uv.export.col_max"): stats_data.get("max"),
+                    tr("uv.export.col_q1"): stats_data.get("q1"),
+                    tr("uv.export.col_q3"): stats_data.get("q3"),
+                    tr("uv.export.col_skewness"): stats_data.get("skewness"),
+                    tr("uv.export.col_kurtosis"): stats_data.get("kurtosis"),
                 })
             elif vt == "texte":
                 rows.append({
-                    "Variable": var,
-                    "Type": "texte",
-                    "N": stats_data.get("count"),
-                    "Manquants %": round(float(stats_data.get("missing_percentage", 0) or 0), 2),
-                    "Modalités distinctes": stats_data.get("unique_count"),
-                    "% valeurs uniques": stats_data.get("unique_percentage"),
-                    "Longueur moyenne": stats_data.get("avg_length"),
-                    "Mots par valeur (moy.)": stats_data.get("avg_word_count"),
+                    tr("uv.export.col_variable"): var,
+                    tr("uv.export.col_type"): "texte",
+                    tr("uv.export.col_n"): stats_data.get("count"),
+                    tr("uv.export.col_missing_pct"): round(float(stats_data.get("missing_percentage", 0) or 0), 2),
+                    tr("uv.export.col_unique_count"): stats_data.get("unique_count"),
+                    tr("uv.export.col_unique_pct"): stats_data.get("unique_percentage"),
+                    tr("uv.export.col_avg_length"): stats_data.get("avg_length"),
+                    tr("uv.export.col_avg_word_count"): stats_data.get("avg_word_count"),
                 })
             else:
                 rows.append({
-                    "Variable": var,
-                    "Type": "qualitative",
-                    "N": stats_data.get("count"),
-                    "Manquants %": round(float(stats_data.get("missing_percentage", 0) or 0), 2),
-                    "Modalités": stats_data.get("unique_count"),
-                    "Mode": stats_data.get("mode"),
-                    "Fréquence mode": stats_data.get("mode_frequency"),
-                    "Concentration %": round(float(stats_data.get("concentration", 0) or 0), 2),
-                    "Entropie": stats_data.get("entropy"),
-                    "Indice de Gini": stats_data.get("gini_index"),
+                    tr("uv.export.col_variable"): var,
+                    tr("uv.export.col_type"): "qualitative",
+                    tr("uv.export.col_n"): stats_data.get("count"),
+                    tr("uv.export.col_missing_pct"): round(float(stats_data.get("missing_percentage", 0) or 0), 2),
+                    tr("uv.export.col_modalities"): stats_data.get("unique_count"),
+                    tr("uv.export.col_mode"): stats_data.get("mode"),
+                    tr("uv.export.col_mode_frequency"): stats_data.get("mode_frequency"),
+                    tr("uv.export.col_concentration_pct"): round(float(stats_data.get("concentration", 0) or 0), 2),
+                    tr("uv.export.col_entropy"): stats_data.get("entropy"),
+                    tr("uv.export.col_gini"): stats_data.get("gini_index"),
                 })
-        pd.DataFrame(rows).to_excel(writer, sheet_name="Résumé", index=False)
+        pd.DataFrame(rows).to_excel(writer, sheet_name=tr("uv.export.sheet_summary"), index=False)
 
         # ---- One sheet per variable ----
         used = set()
@@ -514,19 +515,20 @@ def export(req: ExportReq):
                 sc = pd.to_numeric(s, errors="coerce").dropna()
                 if len(sc):
                     percentiles = [0.01, 0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99]
-                    data_rows = [{"Percentile": f"P{int(p*100)}", "Valeur": float(sc.quantile(p))}
+                    data_rows = [{tr("uv.export.col_percentile"): f"P{int(p*100)}",
+                                  tr("uv.export.col_value"): float(sc.quantile(p))}
                                  for p in percentiles]
                     pd.DataFrame(data_rows).to_excel(writer, sheet_name=sheet, index=False)
                 else:
-                    pd.DataFrame({"Info": ["Aucune donnée numérique"]}).to_excel(
+                    pd.DataFrame({tr("uv.export.col_info"): [tr("uv.export.no_numeric_data")]}).to_excel(
                         writer, sheet_name=sheet, index=False)
             else:
                 vc = s.dropna().astype(str).value_counts().head(50)
                 total = int(vc.sum()) or 1
                 pd.DataFrame({
-                    "Modalité": vc.index,
-                    "Effectif": vc.values,
-                    "Fréquence %": [round(v / total * 100, 2) for v in vc.values],
+                    tr("uv.export.col_category"): vc.index,
+                    tr("uv.export.col_count"): vc.values,
+                    tr("uv.export.col_frequency_pct"): [round(v / total * 100, 2) for v in vc.values],
                 }).to_excel(writer, sheet_name=sheet, index=False)
 
     buf.seek(0)

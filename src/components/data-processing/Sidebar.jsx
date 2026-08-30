@@ -1,20 +1,13 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useData } from '../../context/DataContext.jsx'
+import { fmtInt } from '../../lib/format.js'
 
-const SECTIONS = [
-  { id: 'import',       num: '01', label: 'Import',          tip: 'CSV · XLSX' },
-  { id: 'overview',     num: '02', label: 'Aperçu',          tip: 'Résumé · Doublons' },
-  { id: 'columns',      num: '03', label: 'Colonnes',        tip: 'Renommer · Supprimer' },
-  { id: 'types',        num: '04', label: 'Types',           tip: 'Conversion forcée' },
-  { id: 'categorical',  num: '05', label: 'Catégorielles',   tip: 'Distribution · Recodage' },
-  { id: 'discretize',   num: '06', label: 'Discrétisation',  tip: 'Découpage en classes' },
-  { id: 'missing',      num: '07', label: 'Manquants',       tip: 'Imputation · Suppression' },
-  { id: 'outliers',     num: '08', label: 'Outliers',        tip: 'Détection · Traitement' },
-  { id: 'prepare',      num: '09', label: 'Préparation',     tip: 'Normalisation · Encodage' },
-  { id: 'export',       num: '10', label: 'Export',          tip: 'CSV · XLSX' },
-]
+const SECTION_IDS = ['import', 'overview', 'columns', 'types', 'categorical', 'discretize', 'missing', 'outliers', 'prepare', 'export']
+const SECTION_NUMS = { import: '01', overview: '02', columns: '03', types: '04', categorical: '05', discretize: '06', missing: '07', outliers: '08', prepare: '09', export: '10' }
 
 export default function Sidebar() {
+  const { t } = useTranslation('dataProcessing')
   const { loaded } = useData()
   const [active, setActive] = useState('import')
 
@@ -27,8 +20,8 @@ export default function Sidebar() {
       },
       { rootMargin: '-20% 0px -70% 0px' }
     )
-    SECTIONS.forEach((s) => {
-      const el = document.getElementById(s.id)
+    SECTION_IDS.forEach((id) => {
+      const el = document.getElementById(id)
       if (el) observer.observe(el)
     })
     return () => observer.disconnect()
@@ -36,16 +29,16 @@ export default function Sidebar() {
 
   return (
     <aside className="hidden lg:block sticky top-20 self-start w-64 shrink-0">
-      <div className="eyebrow fg-subtle mb-4">Sommaire</div>
+      <div className="eyebrow fg-subtle mb-4">{t('sidebar.summary')}</div>
 
       <nav className="flex flex-col">
-        {SECTIONS.map((s) => {
-          const isActive = active === s.id
-          const gated = !loaded && s.id !== 'import'
+        {SECTION_IDS.map((id) => {
+          const isActive = active === id
+          const gated = !loaded && id !== 'import'
           return (
             <a
-              key={s.id}
-              href={`#${s.id}`}
+              key={id}
+              href={`#${id}`}
               aria-current={isActive ? 'true' : undefined}
               onClick={(e) => {
                 if (gated) e.preventDefault()
@@ -55,16 +48,16 @@ export default function Sidebar() {
               style={isActive ? { borderColor: 'var(--accent)' } : undefined}
             >
               <div className="flex items-baseline gap-2.5">
-                <span className="font-mono text-[10px] fg-subtle">{s.num}</span>
+                <span className="font-mono text-[10px] fg-subtle">{SECTION_NUMS[id]}</span>
                 <span
                   className={`text-[13px] transition-colors ${
                     isActive ? 'fg-default font-medium' : 'fg-muted group-hover:fg-default'
                   }`}
                 >
-                  {s.label}
+                  {t(`sidebar.sections.${id}.label`)}
                 </span>
               </div>
-              <div className="font-mono text-[10px] fg-subtle mt-0.5 pl-[22px] tracking-wide">{s.tip}</div>
+              <div className="font-mono text-[10px] fg-subtle mt-0.5 pl-[22px] tracking-wide">{t(`sidebar.sections.${id}.tip`)}</div>
             </a>
           )
         })}
@@ -76,26 +69,27 @@ export default function Sidebar() {
 }
 
 function SessionBadge() {
+  const { t } = useTranslation('dataProcessing')
   const { sessionId, filename, summary } = useData()
   if (!sessionId) {
     return (
       <div className="mt-8 p-4 border border-dashed border-app rounded-token-md">
-        <div className="eyebrow fg-subtle mb-1">Aucune session</div>
+        <div className="eyebrow fg-subtle mb-1">{t('sidebar.noSession')}</div>
         <div className="text-[12px] fg-muted leading-relaxed">
-          Importez un fichier pour commencer.
+          {t('sidebar.noSessionBody')}
         </div>
       </div>
     )
   }
   return (
     <div className="mt-8 p-4 border border-app bg-inset rounded-token-md shadow-token-sm">
-      <div className="eyebrow fg-subtle mb-2">Session active</div>
+      <div className="eyebrow fg-subtle mb-2">{t('sidebar.activeSession')}</div>
       <div className="text-[13px] fg-default font-medium truncate">{filename}</div>
       {summary && (
         <div className="mt-2 flex items-center gap-2 font-mono text-[10px] fg-muted">
-          <span>{summary.n_rows?.toLocaleString('fr-FR')} lignes</span>
+          <span>{fmtInt(summary.n_rows)} {t('sidebar.rows')}</span>
           <span className="fg-subtle">·</span>
-          <span>{summary.n_cols} col.</span>
+          <span>{summary.n_cols} {t('sidebar.cols')}</span>
         </div>
       )}
       <div className="mt-3 flex items-center gap-1.5 font-mono text-[10px] fg-subtle">

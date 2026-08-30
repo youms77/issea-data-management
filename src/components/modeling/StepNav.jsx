@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Check } from 'lucide-react'
 import { Select, cn } from '../ui.jsx'
 
@@ -14,21 +15,22 @@ import { Select, cn } from '../ui.jsx'
  *  - onChange(id)
  */
 export default function StepNav({ steps = [], current, onChange }) {
+  const { t } = useTranslation('modeling')
   return (
     <>
       {/* Mobile : menu déroulant compact */}
       <div className="lg:hidden mb-6">
-        <Select value={current} onChange={(e) => onChange?.(e.target.value)} aria-label="Étape">
+        <Select value={current} onChange={(e) => onChange?.(e.target.value)} aria-label={t('stepNav.mobileLabel')}>
           {steps.map((s, i) => (
             <option key={s.id} value={s.id}>
-              {i + 1}. {s.label}{s.done ? ' ✓' : ''}{!s.available ? ' (à venir)' : ''}
+              {i + 1}. {s.label}{s.done ? ' ✓' : ''}{!s.available ? ` (${t('stepNav.upcoming')})` : ''}
             </option>
           ))}
         </Select>
       </div>
 
       {/* Desktop : barre verticale */}
-      <nav className="hidden lg:block sticky top-24" aria-label="Étapes de la modélisation">
+      <nav className="hidden lg:block sticky top-24" aria-label={t('stepNav.label')}>
         <ol className="space-y-0.5">
           {steps.map((s, i) => {
             const active = s.id === current

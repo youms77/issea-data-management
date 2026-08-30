@@ -1,0 +1,46 @@
+# Tout ce qui n'a rien à faire dans le contexte de construction : ce qui est
+# reconstruit dans l'image, ce qui est secret, et ce qui n'est pas publié.
+
+.git
+.gitignore
+.gitattributes
+node_modules
+dist
+.vite
+
+# Secrets. Redondant avec .gitignore, volontairement : le contexte Docker se
+# construit depuis le disque, pas depuis git, donc un fichier non versionné
+# mais présent en local entrerait sans cette liste.
+.env
+.env.local
+.env.*.local
+backend/.env
+Key API.txt
+*.key
+*.pem
+
+# Environnements Python locaux, inutilisables sous Linux
+backend/venv
+venv
+**/__pycache__
+*.pyc
+
+# Documents de travail non publiés
+Prompts/
+Skills/
+To_delete/
+*.docx
+docs/
+scripts/
+
+# Jeux de test bruts. Le jeu de démonstration servi par l'application vit
+# dans backend/demo/ et reste, lui, dans l'image.
+backend/Base_test/
+
+# Divers
+*.log
+.DS_Store
+.claude/
+markmap.html
+README.md
+deploy/

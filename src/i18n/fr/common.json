@@ -1,0 +1,19 @@
+{
+  "theme": {
+    "toggleLabel": "Changer le thème",
+    "switchToLight": "Passer en clair",
+    "switchToDark": "Passer en sombre"
+  },
+  "lang": {
+    "toggleLabel": "Changer de langue",
+    "switchToFr": "Passer en français",
+    "switchToEn": "Passer en anglais"
+  },
+  "sidebar": {
+    "toggleLabel": "Afficher ou masquer le menu"
+  },
+  "table": {
+    "noData": "Aucune donnée."
+  },
+  "close": "Fermer"
+}

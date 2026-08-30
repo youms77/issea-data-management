@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Check, Play, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Alert, Button, Card, CardHeader, CardBody, Badge, Input, Tabs, Skeleton } from '../ui.jsx'
 import { TYPE_META } from '../charts/univariate/index.jsx'
 import { useData } from '../../context/DataContext.jsx'
 import api from '../../lib/api.js'
 
 export default function VariablePicker({ onAnalyze, analyzing }) {
+  const { t } = useTranslation('univariate')
   const { sessionId, loaded } = useData()
   const [variables, setVariables] = useState([])
   const [selected, setSelected] = useState([])
@@ -25,7 +27,7 @@ export default function VariablePicker({ onAnalyze, analyzing }) {
         if (!cancelled) setVariables(res.variables || [])
       })
       .catch((e) => {
-        if (!cancelled) setError(e.message || 'Erreur de chargement des variables')
+        if (!cancelled) setError(e.message || t('picker.loadError'))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -33,12 +35,12 @@ export default function VariablePicker({ onAnalyze, analyzing }) {
     return () => {
       cancelled = true
     }
-  }, [sessionId, loaded])
+  }, [sessionId, loaded, t])
 
   if (!loaded) {
     return (
       <Alert tone="neutral">
-        Aucun dataset en session. Passez par le module Traitement pour en charger un.
+        {t('picker.noDataset')}
       </Alert>
     )
   }
@@ -76,31 +78,31 @@ export default function VariablePicker({ onAnalyze, analyzing }) {
         <CardHeader
           aside={
             <span className="font-mono">
-              {variables.length} variables · {counts.quant} quant · {counts.qual} catégo · {counts.texte} texte
+              {t('picker.counts', { total: variables.length, quant: counts.quant, qual: counts.qual, texte: counts.texte })}
             </span>
           }
         >
-          Disponibles
+          {t('picker.available')}
         </CardHeader>
         <CardBody className="space-y-5">
           {/* Barre de filtre */}
           <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center">
             <Input
               type="text"
-              placeholder="Filtrer par nom…"
+              placeholder={t('picker.filterPlaceholder')}
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               className="flex-1"
-              aria-label="Filtrer les variables par nom"
+              aria-label={t('picker.filterAriaLabel')}
             />
             <Tabs
               value={typeFilter}
               onChange={setTypeFilter}
               items={[
-                { value: 'all', label: 'Toutes' },
-                { value: 'quantitative', label: TYPE_META.quantitative.short },
-                { value: 'qualitative', label: TYPE_META.qualitative.short },
-                { value: 'texte', label: TYPE_META.texte.short },
+                { value: 'all', label: t('picker.all') },
+                { value: 'quantitative', label: t('charts.typeMeta.quantitative.short') },
+                { value: 'qualitative', label: t('charts.typeMeta.qualitative.short') },
+                { value: 'texte', label: t('charts.typeMeta.texte.short') },
               ]}
             />
           </div>
@@ -114,12 +116,13 @@ export default function VariablePicker({ onAnalyze, analyzing }) {
             </div>
           ) : filtered.length === 0 ? (
             <div className="py-8 text-center text-muted text-sm">
-              Aucune variable ne correspond au filtre.
+              {t('picker.noMatch')}
             </div>
           ) : (
             <ul className="divide-y divide-[var(--border)] max-h-[420px] overflow-y-auto -mx-5">
               {filtered.map((v) => {
                 const isOn = selected.includes(v.name)
+                const meta = TYPE_META[v.type] || TYPE_META.qualitative
                 return (
                   <li key={v.name}>
                     <button
@@ -141,11 +144,11 @@ export default function VariablePicker({ onAnalyze, analyzing }) {
                       <span className="flex-1 min-w-0 truncate text-[14px] font-mono text-fg">
                         {v.name}
                       </span>
-                      <Badge tone={(TYPE_META[v.type] || TYPE_META.qualitative).tone}>
-                        {(TYPE_META[v.type] || TYPE_META.qualitative).short}
+                      <Badge tone={meta.tone}>
+                        {t(`charts.typeMeta.${v.type in TYPE_META ? v.type : 'qualitative'}.short`)}
                       </Badge>
                       <span className="font-mono text-[10px] text-subtle w-20 text-right">
-                        {v.unique_count} uniques
+                        {t('picker.uniqueCount', { count: v.unique_count })}
                       </span>
                       <span className="font-mono text-[10px] text-subtle w-16 text-right">
                         {v.missing_pct}% ∅
@@ -165,11 +168,11 @@ export default function VariablePicker({ onAnalyze, analyzing }) {
                 disabled={!filtered.length}
                 className="hover:text-fg disabled:opacity-40 transition-colors duration-token"
               >
-                Tout sélectionner ({filtered.length})
+                {t('picker.selectAll', { count: filtered.length })}
               </button>
               {selected.length > 0 && (
                 <button onClick={clearAll} className="hover:text-fg transition-colors duration-token">
-                  Effacer
+                  {t('picker.clear')}
                 </button>
               )}
             </div>
@@ -180,10 +183,10 @@ export default function VariablePicker({ onAnalyze, analyzing }) {
       {/* Récapitulatif de sélection + bouton d'analyse */}
       <div className="flex flex-col md:flex-row md:items-center gap-4 p-5 rounded-token-md border border-border bg-surface-2">
         <div className="flex-1 min-w-0">
-          <div className="eyebrow mb-2">Sélection</div>
+          <div className="eyebrow mb-2">{t('picker.selectionTitle')}</div>
           {selected.length === 0 ? (
             <p className="text-muted text-[13px]">
-              Cochez une ou plusieurs variables dans la liste ci-dessus.
+              {t('picker.selectionEmpty')}
             </p>
           ) : (
             <div className="flex flex-wrap gap-1.5">
@@ -208,7 +211,7 @@ export default function VariablePicker({ onAnalyze, analyzing }) {
           disabled={!selected.length}
           onClick={() => onAnalyze(selected)}
         >
-          Analyser {selected.length ? `(${selected.length})` : ''}
+          {selected.length ? t('picker.analyzeCount', { count: selected.length }) : t('picker.analyze')}
         </Button>
       </div>
     </div>
