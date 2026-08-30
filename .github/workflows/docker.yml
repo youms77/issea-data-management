@@ -85,3 +85,12 @@ jobs:
           echo "ERREUR : l'API n'a pas répondu en 120 secondes."
           docker logs verif
           exit 1
+
+      - name: Taille de l'image
+        # Chiffre à reporter dans ETAT_DU_CHANTIER.md : c'est lui qui décide
+        # quels hébergeurs restent possibles, et il permet de comparer cette
+        # image Python aux deux images R, bien plus lourdes.
+        run: |
+          docker image inspect ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest \
+            --format '{{.Size}}' \
+            | awk '{printf "Taille décompressée de l image : %.2f Go\n", $1/1024/1024/1024}'
