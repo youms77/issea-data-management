@@ -1,0 +1,56 @@
+{
+  "id": "issea-data-management",
+  "type": "platform",
+  "title": {
+    "fr": "ISSEA Data Management",
+    "en": "ISSEA Data Management"
+  },
+  "summary": {
+    "fr": "Plateforme statistique sans code, des données brutes au modèle interprété.",
+    "en": "No-code statistics platform, from raw data to an interpreted model."
+  },
+  "description": {
+    "fr": [
+      "Comment aller d'un fichier brut à un modèle interprété sans programmer ? La plateforme propose le nettoyage des données, la description univariée et bivariée et trois méthodes d'analyse factorielle.",
+      "Elle offre 44 modèles de régression, de classification, de partitionnement et de familles spécialisées, avec un assistant qui commente les résultats en français ou en anglais."
+    ],
+    "en": [
+      "How can one get from a raw file to an interpreted model without programming? The platform offers data cleaning, univariate and bivariate description and three factor analysis methods.",
+      "It provides 44 models across regression, classification, clustering and specialised families, with an assistant that explains the results in French or English."
+    ]
+  },
+  "methods": [
+    "Factor analysis",
+    "Regression",
+    "Classification",
+    "Clustering"
+  ],
+  "tools": [
+    "React",
+    "FastAPI",
+    "Python"
+  ],
+  "date": "2026",
+  "authors": [
+    "YOUMBI BILLONG Joël"
+  ],
+  "role": {
+    "fr": "Auteur.",
+    "en": "Author."
+  },
+  "languages": {
+    "report": [],
+    "app": [
+      "fr",
+      "en"
+    ]
+  },
+  "links": {
+    "repo": "https://github.com/youms77/issea-data-management",
+    "demo": null,
+    "report_fr": null,
+    "report_en": null
+  },
+  "cover": null,
+  "status": "finished"
+}

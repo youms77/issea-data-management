@@ -1,3 +1,5 @@
+[Version française](README.fr.md)
+
 # ISSEA Data Management
 
 **A no-code statistics platform. Import a dataset, and get from raw file to interpreted model without writing a line of code.**
