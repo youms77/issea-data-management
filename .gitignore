@@ -60,3 +60,6 @@ Skills/
 # Le modèle sans valeurs, lui, doit bien être publié
 !backend/.env.example
 !.env.example
+# Fichiers de travail locaux
+.claude/
+CLAUDE.md
